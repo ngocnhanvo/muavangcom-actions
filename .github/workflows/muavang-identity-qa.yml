@@ -1,0 +1,128 @@
+name: Mua Vang composite identity verification (NO DEPLOY)
+on:
+  push:
+    branches: ['work/muavang-identity-20261226']
+    paths: ['.github/workflows/muavang-identity-qa.yml']
+permissions:
+  contents: read
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: guard_test
+          MYSQL_DATABASE: guard_test
+          MYSQL_ROOT_HOST: '%'
+        ports: [3306:3306]
+        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: control
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: actions
+          ref: 82a044974d44bd6e24fb855c32a3d4f258b80f9d
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: a1327a85f10c7ac7c146dd62d16c34b25bb71587
+          path: astro
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-php
+          ref: b32b4aaf1823f612bc70c23690dc50ad3b81ec00
+          path: php
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - name: Transform first-party source and verify scope
+        run: python3 control/migration/verify-muavang.py
+      - name: Publish isolated review branches only
+        env:
+          GH_TOKEN: ${{ secrets.SOURCE_REPO_PAT }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh auth setup-git
+          for repo in astro php actions; do
+            git -C "$repo" config user.name "github-actions[bot]"
+            git -C "$repo" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            if git -C "$repo" diff --cached --quiet; then continue; fi
+            git -C "$repo" commit -m "refactor: personalize Mua Vang ${repo} source identity"
+            git -C "$repo" push origin HEAD:refs/heads/work/muavang-personalized-20261226
+            echo "STAGED_$(echo "$repo" | tr '[:lower:]' '[:upper:]')=$(git -C "$repo" rev-parse HEAD)"
+          done
+      - name: PHP contracts (no network, CMS writes, or deploy)
+        id: phpqa
+        continue-on-error: true
+        working-directory: php
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --name-only HEAD^ HEAD --diff-filter=AMR -z | while IFS= read -r -d '' file; do
+            if [[ "$file" == *.php ]]; then php -l "$file" >/dev/null; fi
+          done
+          failed=0
+          for test in tests/muavang-*.php tests/wordpress-sitemap-source.test.php; do echo "TEST $test"; php "$test" || failed=1; done
+          php wp-content/mu-plugins/tests/esc-agent-product-spec-regression.php
+          php wp-content/mu-plugins/tests/esc-agent-product-compare-regression.php
+          php wp-content/plugins/github-trigger/tests/build-status-portable.test.php
+          php wp-content/plugins/esc-table/tests/column-schema.test.php
+          for test in item-fields-label item-configured-input-types column-schema-version section-visibility seasonal-scheduler entrypoint-includes items-and-sections; do
+            php "wp-content/plugins/esc-visual-builder/tests/$test.test.php"
+          done
+          php wp-content/plugins/esc-visual-builder/tests/seasonal-settings-batch.php
+          php wp-content/plugins/esc-visual-builder/tests/item-ui-script.test.php | node --check
+          test "$failed" = 0
+          echo 'MUA_VANG_PHP_CONTRACTS_PASS'
+      - name: Actions transport and harness contracts
+        id: actionsqa
+        continue-on-error: true
+        working-directory: actions
+        shell: bash
+        env:
+          MUAVANG_PHP_SOURCE: ../php
+        run: |
+          set -euo pipefail
+          bash -n scripts/muavang-resumable-ftp.sh
+          python3 harness/checkpoint.py check
+          python3 -m unittest discover -s harness -p 'test_*.py' -v
+          python3 -m unittest discover -s scripts -p 'test_dispatch_bridge.py' -v
+          python3 -m unittest discover -s scripts/muavang-mini -v
+          for test in tests/muavang-*.test.py; do python3 "$test" -v; done
+          echo 'MUA_VANG_ACTIONS_CONTRACTS_PASS'
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+          package_json_file: astro/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+          cache-dependency-path: astro/pnpm-lock.yaml
+      - name: Astro full source unit suite
+        id: astroqa
+        continue-on-error: true
+        working-directory: astro
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm install --frozen-lockfile
+          pnpm test:run
+          node scripts/muavang-mini-fragment.mjs --batch-probe
+          echo 'MUA_VANG_ASTRO_CONTRACTS_PASS'
+
+      - name: Require all contracts
+        if: always()
+        env:
+          PHP: ${{ steps.phpqa.outcome }}
+          ACTIONS: ${{ steps.actionsqa.outcome }}
+          ASTRO: ${{ steps.astroqa.outcome }}
+        run: test "$PHP/$ACTIONS/$ASTRO" = success/success/success
