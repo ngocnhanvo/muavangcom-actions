@@ -1,0 +1,57 @@
+name: Mua Vang identity audit (source only)
+on:
+  push:
+    branches: ['work/muavang-identity-20261226']
+    paths: ['.github/workflows/muavang-identity-audit.yml']
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: actions
+          ref: main
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: main
+          path: astro
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-php
+          ref: main
+          path: php
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - name: Inventory project-specific identifiers only
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import subprocess, pathlib, re, collections
+          ext={'.php','.js','.cjs','.mjs','.ts','.tsx','.astro','.html','.htm','.css','.scss','.md','.json','.yaml','.yml','.py','.sh','.txt','.csv','.ready','.svg','.config'}
+          useful=re.compile(r'\b(?:TEMPLATE[A-Z_][A-Z0-9_]*|template[-_][A-Za-z0-9_-]+|Template[A-Z][A-Za-z0-9]*|template[A-Z][A-Za-z0-9]*)\b')
+          roots=('wp-content/mu-plugins/','wp-content/plugins/github-trigger/','wp-content/plugins/esc-table/','wp-content/plugins/esc-visual-builder/','wp-content/plugins/cloudflare-trigger/','wp-content/plugins/gitlocal/','wp-content/themes/vibe-code-theme/','tests/','docs/')
+          for repo in ('astro','php','actions'):
+              base=pathlib.Path(repo)
+              names=collections.Counter()
+              files=0
+              for f in subprocess.check_output(['git','-C',repo,'ls-files','-z']).decode().split('\0'):
+                  if not f: continue
+                  p=base/f
+                  if p.suffix.lower() not in ext and p.name not in ('.htaccess','.gitignore','.npmrc'):continue
+                  if repo=='php' and '/' in f and not f.startswith(roots):continue
+                  if any(x in f.split('/') for x in ('vendor','node_modules','libraries','fonts','i18n')):continue
+                  if p.stat().st_size>2500000:continue
+                  try: txt=p.read_text(encoding='utf-8')
+                  except UnicodeError:continue
+                  files+=1
+                  for token in useful.findall(txt): names[token]+=1
+              print(repo,'SOURCE_FILES',files,'IDENTIFIERS',len(names))
+              print(repo,'TOKEN_COUNTS', ' '.join(f'{k}:{v}' for k,v in sorted(names.items())))
+          PY
