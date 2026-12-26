@@ -1,0 +1,139 @@
+name: Mua Vang final identity verification (NO DEPLOY)
+on:
+  push:
+    branches: ['work/muavang-identity-20261226']
+    paths: ['.github/workflows/muavang-identity-final.yml']
+permissions:
+  contents: read
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: guard_test
+          MYSQL_DATABASE: guard_test
+          MYSQL_ROOT_HOST: '%'
+        ports: [3306:3306]
+        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: control
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: actions
+          ref: a6a2a91d024e3ae69e794cd27d9f825fea7b1dc8
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: 23ab9a1a1f9e1556909efbd4eedd83edccf0c3d8
+          path: astro
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-php
+          ref: d0887c628ad78d9fa7f8ec8451207b24b05ea8c4
+          path: php
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - name: Audit remaining identity strings (without displaying source or secrets)
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import subprocess, pathlib, re, collections
+          roots=('wp-content/mu-plugins/','wp-content/plugins/github-trigger/','wp-content/plugins/esc-table/','wp-content/plugins/esc-visual-builder/','wp-content/plugins/cloudflare-trigger/','wp-content/plugins/gitlocal/','wp-content/themes/vibe-code-theme/','tests/','docs/')
+          ext={'.php','.js','.cjs','.mjs','.ts','.tsx','.astro','.html','.htm','.css','.scss','.md','.json','.yaml','.yml','.py','.sh','.txt','.csv','.ready','.svg','.config'}
+          generic={'template-columns','templateStr','templateThumb','template-autosaves-controller','template-revisions-controller','template-loader','template-structure','template-tag-functions','template-utils','template_redirect'}
+          pat=re.compile(r'(?:TEMPLATE[A-Z_][A-Z0-9_]*|template[-_][A-Za-z0-9_-]*|Template[A-Z][A-Za-z0-9]*|template[A-Z][A-Za-z0-9]*|(?<=[\x27\x22])template(?=[\x27\x22]))')
+          for repo in ('astro','php','actions'):
+              found=collections.Counter()
+              for f in subprocess.check_output(['git','-C',repo,'ls-files','-z']).decode().split('\0'):
+                  if not f:continue
+                  p=pathlib.Path(repo)/f
+                  if repo=='php' and '/' in f and not f.startswith(roots):continue
+                  if any(x in f.split('/') for x in ('vendor','node_modules','libraries','fonts','i18n')):continue
+                  if p.suffix.lower() not in ext and p.name not in ('.htaccess','.gitignore','.npmrc'):continue
+                  if p.is_symlink() or p.stat().st_size>2500000:continue
+                  if 'template' in f.lower(): print('PATH',repo,f)
+                  try: s=p.read_text(encoding='utf-8')
+                  except UnicodeError:continue
+                  for n,line in enumerate(s.splitlines(),1):
+                      for token in pat.findall(line):
+                          if token in generic:continue
+                          found[token]+=1
+                          if found[token]<=8: print('CHECK',repo,f,n,token)
+              print('REMAINING',repo,dict(found))
+          PY
+      - name: PHP contracts (no network, CMS writes, or deploy)
+        id: phpqa
+        continue-on-error: true
+        working-directory: php
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --name-only 6fdb54b64b5d77e734805851884c2de376c8e976 HEAD --diff-filter=AMR -z | while IFS= read -r -d '' file; do
+            if [[ "$file" == *.php ]]; then php -l "$file" >/dev/null; fi
+          done
+          failed=0
+          for test in tests/muavang-*.php tests/wordpress-sitemap-source.test.php; do echo "TEST $test"; php "$test" || failed=1; done
+          php wp-content/mu-plugins/tests/esc-agent-product-spec-regression.php
+          php wp-content/mu-plugins/tests/esc-agent-product-compare-regression.php
+          php wp-content/plugins/github-trigger/tests/build-status-portable.test.php
+          php wp-content/plugins/esc-table/tests/column-schema.test.php
+          for test in item-fields-label item-configured-input-types column-schema-version section-visibility seasonal-scheduler entrypoint-includes items-and-sections; do
+            php "wp-content/plugins/esc-visual-builder/tests/$test.test.php"
+          done
+          php wp-content/plugins/esc-visual-builder/tests/seasonal-settings-batch.php
+          php wp-content/plugins/esc-visual-builder/tests/item-ui-script.test.php | node --check
+          test "$failed" = 0
+          echo 'MUA_VANG_PHP_CONTRACTS_PASS'
+      - name: Actions transport and harness contracts
+        id: actionsqa
+        continue-on-error: true
+        working-directory: actions
+        shell: bash
+        env:
+          MUAVANG_PHP_SOURCE: ../php
+        run: |
+          set -euo pipefail
+          bash -n scripts/muavang-resumable-ftp.sh
+          python3 harness/checkpoint.py check
+          python3 -m unittest discover -s harness -p 'test_*.py' -v
+          python3 -m unittest discover -s scripts -p 'test_dispatch_bridge.py' -v
+          python3 -m unittest discover -s scripts/muavang-mini -v
+          for test in tests/muavang-*.test.py; do python3 "$test" -v; done
+          echo 'MUA_VANG_ACTIONS_CONTRACTS_PASS'
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+          package_json_file: astro/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+          cache-dependency-path: astro/pnpm-lock.yaml
+      - name: Astro full source unit suite
+        id: astroqa
+        continue-on-error: true
+        working-directory: astro
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm install --frozen-lockfile
+          pnpm test:run
+          node scripts/muavang-mini-fragment.mjs --batch-probe
+          echo 'MUA_VANG_ASTRO_CONTRACTS_PASS'
+
+      - name: Require all contracts
+        if: always()
+        env:
+          PHP: ${{ steps.phpqa.outcome }}
+          ACTIONS: ${{ steps.actionsqa.outcome }}
+          ASTRO: ${{ steps.astroqa.outcome }}
+        run: test "$PHP/$ACTIONS/$ASTRO" = success/success/success
