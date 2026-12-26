@@ -11,7 +11,7 @@
     },
     "ngocnhanvo/muavangcom-php": {
       "branch": "main",
-      "sha": "da14d68c213d86f030e204406ca01badca73dbf0"
+      "sha": "6fdb54b64b5d77e734805851884c2de376c8e976"
     }
   },
   "decisions": [
@@ -30,6 +30,10 @@
     {
       "decision": "Rename only Mua Vang package and PM2 application identities; retain shared Template protocol names.",
       "reason": "Three-file commit c16c5060487c24dcd5a4b13e7bc43896bd5e0f2e verified by exact main readback; original snapshot export evidence remains at https://github.com/ngocnhanvo/template-actions/actions/runs/51930272745. Full source CI at new HEAD is not tested."
+    },
+    {
+      "decision": "Rename the Mua Vang WordPress theme and three MU-plugin display labels.",
+      "reason": "PHP commit 6fdb54b64b5d77e734805851884c2de376c8e976 verified on main; only metadata changed, no filenames, hooks, option keys, deploy protocols, or WordPress data changed."
     }
   ],
   "checks": {
