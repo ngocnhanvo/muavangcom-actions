@@ -93,7 +93,7 @@ class BridgeTests(unittest.TestCase):
             with self.assertRaises(BridgeError):
                 bridge.configured_client_host(text)
 
-    def test_template_sample_is_disabled_by_default(self):
+    def test_muavang_sample_is_disabled_by_default(self):
         if bridge.CONFIG["actions_repo"] == "ngocnhanvo/muavangcom-actions":
             self.assertFalse(self.old_enabled)
         else:

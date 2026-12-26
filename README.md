@@ -51,7 +51,7 @@ Source-gate requests should also be built from the exact fetched target HEAD and
 ## Reusable source regression (NO BUILD OR DEPLOY)
 
 `.github/workflows/muavang-source-regression.yml` runs read-only source checks
-against the current `muavang-astro/main` and `muavang-php/main`: all Astro
+against the current `muavangcom-astro/main` and `muavangcom-php/main`: all Astro
 Vitest tests, source-level removal of the bottom contact bar, PHP syntax,
 and tenant-neutral Marketing/SEO/Agent contracts. It can run manually or when
 its own workflow contract changes, and **never** uploads PHP or builds Astro.
@@ -102,3 +102,11 @@ documented in `docs/dispatch-bridge.md`. GitHub's normal `push` event invokes
 the bridge, which checks SHA, active runs, event parameters and target jobs.
 Never create a no-op commit or modify workflow triggers to circumvent permissions.
 MuaVang source commits alone never cause production dispatch.
+
+## First deployment of Mua Vang source
+
+Provision the Mua Vang-only WordPress configuration and ENV_FILE before enabling deployment.
+Project-specific runtime variables/options use the MUAVANG prefix; common VCS/FTP/WooCommerce
+settings and SOURCE_REPO_PAT retain their names. Deploy the PHP endpoint bundle first,
+then invoke Build Website. Do not enable Live Build or AI until the tenant configuration and
+source/deployment checks are complete. No CMS data or secret values were migrated with this source.
