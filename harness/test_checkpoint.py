@@ -23,7 +23,7 @@ class TestCheckpoint(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.fixture = {
             "version": 1, "id": FIXTURE_ID, "status": "active",
-            "goal": "Verify the chatbox", "scope": "Template only",
+            "goal": "Verify the chatbox", "scope": "MuaVang only",
             "repositories": {
                 "ngocnhanvo/muavangcom-astro": {"branch": "main", "sha": "a" * 40},
                 "ngocnhanvo/muavangcom-php": {"branch": "main", "sha": "b" * 40},

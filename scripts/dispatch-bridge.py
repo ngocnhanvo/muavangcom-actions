@@ -18,7 +18,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
-# Template is inert until its *own* project explicitly enables a reviewed configuration.
+# MuaVang is inert until its *own* project explicitly enables a reviewed configuration.
 CONFIG_PATH = Path(__file__).resolve().parent.parent / "dispatch-bridge.config.json"
 CONFIG = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
 REPO_PATTERN = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
@@ -177,7 +177,7 @@ class GitHub:
 def execute(doc: dict, gh: GitHub, *, sleeper=time.sleep) -> dict:
     doc = valid_request(doc)
     if not CONFIG["enabled"]:
-        raise BridgeError("Template bridge is disabled; bind the project first")
+        raise BridgeError("MuaVang bridge is disabled; bind the project first")
     target = TARGETS[doc["action"]]
     current = gh.source_head(target["source_repo"], target["source_branch"])
     if current != doc["source_sha"]:
@@ -258,7 +258,7 @@ def main() -> int:
             print("NO_DISPATCH_REQUEST: workflow/script update only")
             return 0
         if not CONFIG["enabled"]:
-            raise BridgeError("Template bridge not activated by reviewed project config")
+            raise BridgeError("MuaVang bridge not activated by reviewed project config")
         if doc["action"] == "repository_dispatch":
             expected_host = configured_client_host(os.environ.get("ENV_FILE", ""))
             if (doc["client_payload"]["site_domain"] != expected_host or

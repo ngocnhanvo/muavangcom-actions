@@ -1,0 +1,111 @@
+name: MuaVang Visual Builder contracts (NO BUILD OR DEPLOY)
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/muavang-visual-builder-ci.yml'
+      - 'scripts/muavang-visual-builder-browser.mjs'
+      - 'scripts/muavang-visual-builder-save-browser.mjs'
+      - 'tests/muavang-visual-builder-save-readback.php'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cms-readback-fixture:
+    name: Visual Builder save/readback (isolated WP fixture)
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    outputs:
+      php_sha: ${{ steps.readback.outputs.php_sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-php
+          ref: main
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: source-php
+          persist-credentials: false
+      - name: Verify real PHP callbacks against disposable CMS doubles
+        id: readback
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/visual-builder-source
+          php_sha="$(git -C source-php rev-parse HEAD)"
+          printf 'php_sha=%s\n' "$php_sha" >> "$GITHUB_OUTPUT"
+          PHP_SOURCE_SHA="$php_sha" php tests/muavang-visual-builder-save-readback.php > artifacts/visual-builder-source/readback.json
+          php -r '$e=json_decode(file_get_contents("artifacts/visual-builder-source/readback.json"),true,512,JSON_THROW_ON_ERROR); if (($e["status"] ?? "") !== "PASS") exit(1); echo "MUAVANG_VB_CMS_SAVE_READBACK=PASS\n";'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: muavang-visual-builder-disposable-readback
+          path: artifacts/visual-builder-source/readback.json
+          if-no-files-found: error
+  preview-browser:
+    needs: cms-readback-fixture
+    name: Preview browser contract (${{ matrix.astro_ref }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        astro_ref: [main]
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    steps:
+      - name: Checkout approved browser contract
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Checkout MuaVang Astro source (no build)
+        uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: ${{ matrix.astro_ref }}
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: source-astro
+          persist-credentials: false
+      - name: Checkout MuaVang PHP source (no deployment)
+        uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-php
+          ref: ${{ needs.cms-readback-fixture.outputs.php_sha }}
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: source-php
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Restore small npm driver cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: muavang-vb-playwright-1.64.0-ts-5.8.3-${{ runner.os }}
+      - name: Install matching driver (Chromium preinstalled)
+        run: npm install --prefix .qa --no-save --no-package-lock --ignore-scripts --no-audit --no-fund --prefer-offline playwright@1.64.0 typescript@5.8.3
+      - name: Exercise actual preview guards in Chromium
+        run: node scripts/muavang-visual-builder-browser.mjs
+        env:
+          ASTRO_SOURCE: source-astro
+          PHP_SOURCE: source-php
+      - name: Download independent CMS readback
+        if: matrix.astro_ref == 'main'
+        uses: actions/download-artifact@v4
+        with:
+          name: muavang-visual-builder-disposable-readback
+          path: artifacts/visual-builder-source
+      - name: Verify saved values in the actual Preview message adapter
+        if: matrix.astro_ref == 'main'
+        run: node scripts/muavang-visual-builder-save-browser.mjs
+        env:
+          ASTRO_SOURCE: source-astro
+          PHP_SOURCE: source-php
+      - name: Upload synthetic preview evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: template-visual-builder-preview-contract-${{ matrix.astro_ref }}
+          path: artifacts/visual-builder
+          if-no-files-found: ignore

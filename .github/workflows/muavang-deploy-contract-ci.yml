@@ -1,0 +1,51 @@
+name: MuaVang deploy transport contracts (NO BUILD OR FTP)
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/muavang-production-deploy.yml'
+      - '.github/workflows/muavang-php-release.yml'
+      - '.github/workflows/muavang-deploy-contract-ci.yml'
+      - 'scripts/muavang-*-delta-package.py'
+      - 'scripts/muavang-remote-unzip.py'
+      - 'scripts/muavang-resumable-ftp.sh'
+      - 'scripts/muavang-php-live-release.py'
+      - 'tests/muavang-*.test.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Checkout MuaVang PHP contract source (no deployment)
+        uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-php
+          ref: main
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: source-php
+          persist-credentials: false
+      - name: PHP syntax and signed staging reconstruction contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          php -l source-php/muavang-unzip.php
+          php -l source-php/muavang-image-delta.php
+          php source-php/tests/muavang-image-delta.php
+          php source-php/tests/muavang-static-delta.php
+      - name: Python packaging, compatibility and ZIP roundtrip contracts
+        shell: bash
+        env:
+          MUAVANG_PHP_SOURCE: source-php
+        run: |
+          set -euo pipefail
+          command -v php
+          bash -n scripts/muavang-resumable-ftp.sh
+          for test in tests/muavang-*.test.py; do
+            python3 "$test" -v
+          done

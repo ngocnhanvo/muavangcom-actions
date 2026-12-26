@@ -3,7 +3,7 @@
   "enabled": false,
   "actions_repo": "ngocnhanvo/muavangcom-actions",
   "php": {
-    "workflow": "template-php-release.yml",
+    "workflow": "muavang-php-release.yml",
     "source_repo": "ngocnhanvo/muavangcom-php",
     "source_branch": "main",
     "ref": "main",
@@ -12,7 +12,7 @@
     }
   },
   "astro": {
-    "workflow": "template-production-deploy.yml",
+    "workflow": "muavang-production-deploy.yml",
     "source_repo": "ngocnhanvo/muavangcom-astro",
     "source_branch": "main",
     "event_type": "wp_trigger_build",

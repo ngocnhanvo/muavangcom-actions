@@ -1,8 +1,8 @@
 # Mua Vang initial source snapshot
 
-- astro: ngocnhanvo/template-astro@c4cc744ea6685514cbbd4a95fa104bc81fd6b9e7
-- php: ngocnhanvo/template-php@b73c1563407d73a666f141227d97892d41fe5da1
-- actions: ngocnhanvo/template-actions@4d4747a0a57a01300d3a1d8abeda1c13355aa706
+- astro: baseline commit c4cc744ea6685514cbbd4a95fa104bc81fd6b9e7
+- php: baseline commit b73c1563407d73a666f141227d97892d41fe5da1
+- actions: baseline commit 4d4747a0a57a01300d3a1d8abeda1c13355aa706
 
 Target repositories: ngocnhanvo/muavangcom-{astro,php,actions}, main.
 Frontend: https://muavang.ap.vn

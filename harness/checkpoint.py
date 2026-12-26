@@ -1,4 +1,4 @@
-"""Validate and resume Template checkpoints; no network access or writes."""
+"""Validate and resume MuaVang checkpoints; no network access or writes."""
 import argparse
 import json
 import re

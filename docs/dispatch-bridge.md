@@ -1,4 +1,4 @@
-# GitHub-only Dispatch Bridge — Template reusable source
+# GitHub-only Dispatch Bridge — MuaVang reusable source
 
 This **is not MCP** and does not replace a production deploy pipeline.
 It is a control-plane workflow in each project's own `-actions` repository

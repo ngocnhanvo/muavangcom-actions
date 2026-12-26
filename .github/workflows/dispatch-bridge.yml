@@ -1,4 +1,4 @@
-name: Template Actions approved dispatch bridge (NO PIPELINE REPLACEMENT)
+name: MuaVang Actions approved dispatch bridge (NO PIPELINE REPLACEMENT)
 on:
   push:
     branches: [main]
@@ -11,7 +11,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: template-approved-dispatch-bridge
+  group: muavang-approved-dispatch-bridge
   cancel-in-progress: false
 jobs:
   check:

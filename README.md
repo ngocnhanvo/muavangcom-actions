@@ -12,10 +12,10 @@ Repository: `ngocnhanvo/muavangcom-actions` (branch `main`).
 ## Build Website
 
 The WordPress admin **Build Website** control normally dispatches `wp_trigger_build` to
-`.github/workflows/template-production-deploy.yml`. The workflow checks out Astro
+`.github/workflows/muavang-production-deploy.yml`. The workflow checks out Astro
 `main`, validates `WC_URL` and `WC_URL_CLIENT` from `ENV_FILE`, builds the
 production source, packages the public Astro assets, and activates the archive
-through the signed `template-unzip.php` endpoint. No site domain, FTP target,
+through the signed `muavang-unzip.php` endpoint. No site domain, FTP target,
 WordPress database name, or Google OAuth credential is hardcoded.
 
 WordPress must configure `VCS_GH_OWNER` and `VCS_GH_REPO` in its own
@@ -32,12 +32,12 @@ the existing activation/rollback. Server output, the new client index and SEO
 metadata retain their existing release rules.
 
 Older PHP without inventory support falls back to the full ZIP. Authentication,
-destination and checksum errors still fail closed. Deploy `template-image-delta.php`
-before `template-unzip.php` using the manual PHP release before expecting delta
+destination and checksum errors still fail closed. Deploy `muavang-image-delta.php`
+before `muavang-unzip.php` using the manual PHP release before expecting delta
 savings. The resumable FTPS client uses a 4 MiB socket buffer; lftp preparation
 overlaps Astro build and must succeed before upload.
 
-`template-deploy-contract-ci.yml` runs offline Python/PHP contracts and a real ZIP
+`muavang-deploy-contract-ci.yml` runs offline Python/PHP contracts and a real ZIP
 reconstruction test. It never uploads FTP files or builds Astro.
 
 ## CMS automation write scope
@@ -50,8 +50,8 @@ Source-gate requests should also be built from the exact fetched target HEAD and
 
 ## Reusable source regression (NO BUILD OR DEPLOY)
 
-`.github/workflows/template-source-regression.yml` runs read-only source checks
-against the current `template-astro/main` and `template-php/main`: all Astro
+`.github/workflows/muavang-source-regression.yml` runs read-only source checks
+against the current `muavang-astro/main` and `muavang-php/main`: all Astro
 Vitest tests, source-level removal of the bottom contact bar, PHP syntax,
 and tenant-neutral Marketing/SEO/Agent contracts. It can run manually or when
 its own workflow contract changes, and **never** uploads PHP or builds Astro.
@@ -59,13 +59,13 @@ A successful source test is not a production deployment or visual QA pass.
 
 ## Separate operations
 
-- `template-shared-playwright.yml`: manual, read-only `smoke`,
+- `muavang-shared-playwright.yml`: manual, read-only `smoke`,
   `wordpress-site-health` or `wordpress-build-trigger-audit`. It derives both
   origins from `ENV_FILE`; WordPress checks require `WP_ADMIN_USERNAME` and
   `WP_ADMIN_PASSWORD`. To compare DB identities without baking in old tenant
   values, configure optional GitHub Actions repository **Variables**
-  `TEMPLATE_EXPECTED_DB_SHA256` and `TEMPLATE_DISALLOWED_DB_SHA256`.
-- `template-php-release.yml`: manual PHP-only FTPS deployment, requires
+  `MUAVANG_EXPECTED_DB_SHA256` and `MUAVANG_DISALLOWED_DB_SHA256`.
+- `muavang-php-release.yml`: manual PHP-only FTPS deployment, requires
   `confirm=DEPLOY_PHP`. It does **not** build Astro.
 
 Expected repo secrets for supported operations: `ENV_FILE`, `SOURCE_REPO_PAT`,
@@ -81,13 +81,13 @@ live WordPress database.
 
 ## Reusable GitHub-only Dispatch Bridge (inherited by future projects)
 
-This Template includes `.github/workflows/dispatch-bridge.yml`, `scripts/dispatch-bridge.py`,
+This MuaVang includes `.github/workflows/dispatch-bridge.yml`, `scripts/dispatch-bridge.py`,
 `scripts/test_dispatch_bridge.py`, and `dispatch-bridge.config.json`. It sends
 **only** `workflow_dispatch` or `repository_dispatch` events into the existing
 PHP release / Astro production workflow. It is not a second build/deploy pipeline
 and requires no MCP, additional hosting or ChatGPT plugin.
 
-**Disabled by default** (`"enabled": false`). After copying template-actions
+**Disabled by default** (`"enabled": false`). After copying muavang-actions
 to a new project's actual `-actions` repo, review/edit *all* bindings in
 `dispatch-bridge.config.json`: `actions_repo`, both source repos, workflow IDs,
 branch, `client_payload.site_domain` matching `WC_URL_CLIENT`. Confirm
@@ -101,4 +101,4 @@ connection, create one **real, new, single-purpose** request JSON file
 documented in `docs/dispatch-bridge.md`. GitHub's normal `push` event invokes
 the bridge, which checks SHA, active runs, event parameters and target jobs.
 Never create a no-op commit or modify workflow triggers to circumvent permissions.
-Template source commits alone never cause production dispatch.
+MuaVang source commits alone never cause production dispatch.

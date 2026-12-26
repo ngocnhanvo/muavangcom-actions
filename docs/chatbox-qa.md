@@ -1,6 +1,6 @@
-# Template Chatbox QA · no production release
+# MuaVang Chatbox QA · no production release
 
-Run **Template Chatbox contracts** for source and isolated browser verification;
+Run **MuaVang Chatbox contracts** for source and isolated browser verification;
 the workflow does not build Astro, access WordPress, invoke a live model, or
 deploy. The source job identifies the actual checked-out Astro/PHP SHAs.
 The browser job loads source modules in a local, mobile-sized Chromium fixture
