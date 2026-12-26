@@ -1,0 +1,110 @@
+name: Template PHP deployment (manual opt-in)
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type DEPLOY_PHP to allow WordPress PHP upload (no Astro build)'
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: template-wp-php-release
+  cancel-in-progress: false
+jobs:
+  wordpress-php:
+    if: github.repository == 'ngocnhanvo/muavangcom-actions' && inputs.confirm == 'DEPLOY_PHP'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout TEMPLATE Actions deploy script
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Checkout only TEMPLATE WordPress PHP main
+        uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-php
+          ref: main
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: source-php
+          persist-credentials: false
+      - name: PHP syntax and tenant isolation
+        shell: bash
+        run: |
+          set -euo pipefail
+          php -l source-php/template-image-delta.php
+          php -l source-php/template-unzip.php
+          php source-php/tests/template-image-delta.php
+          php source-php/tests/template-static-delta.php
+          php source-php/tests/template-mini-events.test.php
+          php source-php/tests/template-live-build.test.php
+          for file in source-php/wp-content/plugins/github-trigger/esc-live-*.php; do php -l "$file"; done
+          php -l source-php/wp-content/plugins/github-trigger/vcs-build-trigger.php
+          php -l source-php/wp-content/mu-plugins/esc-github-trigger-config.php
+          php -l source-php/wp-content/mu-plugins/esc-seo-files.php
+          php -l source-php/wp-content/mu-plugins/esc-security-hardening.php
+          php source-php/tests/template-security-wordpress.test.php
+          php source-php/tests/template-tenant-isolation.test.php
+          php source-php/tests/template-agent-public-settings.test.php
+          php source-php/tests/template-agent-stream.test.php
+          php source-php/wp-content/plugins/esc-table/tests/column-schema.test.php
+          php source-php/wp-content/plugins/esc-visual-builder/tests/item-fields-label.test.php
+          php source-php/wp-content/plugins/esc-visual-builder/tests/item-configured-input-types.test.php
+          php source-php/wp-content/plugins/esc-visual-builder/tests/section-visibility.test.php
+          php source-php/wp-content/plugins/esc-visual-builder/tests/seasonal-settings-batch.php
+          php source-php/wp-content/plugins/esc-visual-builder/tests/seasonal-scheduler.test.php
+          php source-php/wp-content/plugins/esc-visual-builder/tests/entrypoint-includes.test.php
+          php source-php/wp-content/plugins/esc-visual-builder/tests/items-and-sections.test.php
+          php -l source-php/wp-content/plugins/github-trigger/tests/build-status-portable.test.php
+          php source-php/wp-content/plugins/github-trigger/tests/build-status-portable.test.php
+          test "$(cat source-php/template-unzip-v2.ready)" = 'TEMPLATE_ASTRO_UNZIP_PROTOCOL=2'
+          python3 -m py_compile scripts/template-php-live-release.py
+      - name: Release only TEMPLATE WordPress PHP files with protected FTPS
+        shell: bash
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          python3 scripts/template-php-live-release.py
+      - name: Probe configured WordPress unzip ready marker (NO BUILD)
+        shell: bash
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, ssl, time
+          from urllib.parse import urlsplit
+          from urllib.request import HTTPSHandler, HTTPRedirectHandler, Request, build_opener
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):
+                  return None
+          values=[]
+          for line in os.environ['ENV_FILE'].splitlines():
+              if line.strip().startswith('WC_URL='):
+                  values.append(line.split('=',1)[1].strip().strip('"').strip("'"))
+          if len(values)!=1:
+              raise RuntimeError('Expected one WordPress WC_URL in ENV_FILE')
+          parsed=urlsplit(values[0])
+          if not (parsed.scheme=='https' and parsed.hostname
+              and not parsed.username and not parsed.password and parsed.port in (None,443)
+              and parsed.path in ('','/') and not parsed.query and not parsed.fragment):
+              raise RuntimeError('Invalid WordPress HTTPS origin in ENV_FILE')
+          client=build_opener(HTTPSHandler(context=ssl.create_default_context()),NoRedirect)
+          url=parsed.geturl().rstrip('/')+'/template-unzip-v2.ready'
+          for attempt in range(3):
+              try:
+                  with client.open(Request(url,method='GET'),timeout=20) as response:
+                      if response.status==200 and response.read(100).strip()==b'TEMPLATE_ASTRO_UNZIP_PROTOCOL=2':
+                          print('TEMPLATE_WP_UNZIP_READY_MARKER=PASS')
+                          break
+              except Exception:
+                  pass
+              if attempt==2:
+                  raise RuntimeError('Configured WP unzip readiness endpoint unavailable')
+              time.sleep(3)
+          PY

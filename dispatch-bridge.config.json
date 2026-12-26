@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "enabled": false,
+  "actions_repo": "ngocnhanvo/muavangcom-actions",
+  "php": {
+    "workflow": "template-php-release.yml",
+    "source_repo": "ngocnhanvo/muavangcom-php",
+    "source_branch": "main",
+    "ref": "main",
+    "inputs": {
+      "confirm": "DEPLOY_PHP"
+    }
+  },
+  "astro": {
+    "workflow": "template-production-deploy.yml",
+    "source_repo": "ngocnhanvo/muavangcom-astro",
+    "source_branch": "main",
+    "event_type": "wp_trigger_build",
+    "client_payload": {
+      "site_domain": "muavang.ap.vn"
+    }
+  }
+}
