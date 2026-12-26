@@ -121,9 +121,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: source/.cache
-          key: template-prod-dot-cache-v2-${{ runner.os }}-${{ github.run_id }}
+          key: muavang-prod-dot-cache-v2-${{ runner.os }}-${{ github.run_id }}
           restore-keys: |
-            template-prod-dot-cache-v2-${{ runner.os }}-
+            muavang-prod-dot-cache-v2-${{ runner.os }}-
       - name: Build Astro Production (incremental WordPress data cache)
         shell: bash
         working-directory: source

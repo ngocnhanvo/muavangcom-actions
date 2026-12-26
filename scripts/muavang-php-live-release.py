@@ -165,8 +165,8 @@ try:
         if exists(name) and remote_hash(name)==digest:
             print("MUAVANG_PHP_RELEASE unchanged="+rel)
             continue
-        tmp=f".template-release-{id}-{name}.tmp"
-        bak=f".template-release-{id}-{name}.backup"
+        tmp=f".muavang-release-{id}-{name}.tmp"
+        bak=f".muavang-release-{id}-{name}.backup"
         assert not exists(tmp) and not exists(bak), "Unexpected release tmp/backup collision"
         entry={"dir":directory,"name":name,"tmp":tmp,"bak":bak,"was_there":False,"activated":False}
         processed.append(entry)

@@ -56,7 +56,7 @@ jobs:
           import { syncSeoFiles } from "./scripts/sync-seo-files.mjs";
           const fixtures = JSON.parse(readFileSync(join(process.env.RUNNER_TEMP, "muavang-wp-sitemap-fixtures.json"), "utf8"));
           for (const [name, fixture] of Object.entries(fixtures)) {
-            const out = mkdtempSync(join(process.env.RUNNER_TEMP, "template-sitemap-"));
+            const out = mkdtempSync(join(process.env.RUNNER_TEMP, "muavang-sitemap-"));
             try {
               await syncSeoFiles({ distDir: out, wpUrl: "https://wp.example.com", fetchImpl: async () => Response.json(fixture) });
               const result = readFileSync(join(out, "sitemap.xml"), "utf8");

@@ -106,6 +106,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: template-visual-builder-preview-contract-${{ matrix.astro_ref }}
+          name: muavang-visual-builder-preview-contract-${{ matrix.astro_ref }}
           path: artifacts/visual-builder
           if-no-files-found: ignore
