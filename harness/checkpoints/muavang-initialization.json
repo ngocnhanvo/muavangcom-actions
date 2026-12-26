@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "id": "muavang-initialization",
+  "status": "active",
+  "goal": "Prepare Mua Vang source foundation for implementation of approved demo",
+  "scope": "Source snapshot and offline checks only; no production release or CMS writes.",
+  "repositories": {
+    "ngocnhanvo/muavangcom-astro": {
+      "branch": "main",
+      "sha": "485d2fe926b236c1a94341de63681b51a5d92473"
+    },
+    "ngocnhanvo/muavangcom-php": {
+      "branch": "main",
+      "sha": "da14d68c213d86f030e204406ca01badca73dbf0"
+    }
+  },
+  "decisions": [
+    {
+      "decision": "Inherit Template source without Git history, database or tenant credentials",
+      "reason": "Retain the reusable features while avoiding transfer of historical customer data."
+    },
+    {
+      "decision": "Keep all production workflows bound to main and bridge disabled",
+      "reason": "Mua Vang deployment configuration must be independently verified."
+    },
+    {
+      "decision": "Use the approved GitHub Pages demo as visual reference",
+      "reason": "Mua Vang content, navigation and editable sections will be managed in its own WordPress."
+    }
+  ],
+  "checks": {
+    "source": {
+      "status": "pass",
+      "url": "https://github.com/ngocnhanvo/template-actions/actions/runs/51930272745",
+      "summary": "Pinned snapshot export, PHP tenant/security/Live Build contracts, 22 offline Python tests, and remote SHA readback passed; not full Astro CI.",
+      "shas": {
+        "ngocnhanvo/muavangcom-astro": "485d2fe926b236c1a94341de63681b51a5d92473",
+        "ngocnhanvo/muavangcom-php": "da14d68c213d86f030e204406ca01badca73dbf0"
+      }
+    },
+    "staging": {
+      "status": "not_tested"
+    },
+    "deployment": {
+      "status": "not_applicable"
+    },
+    "live": {
+      "status": "not_applicable"
+    }
+  },
+  "blockers": [],
+  "next_step": "Configure Mua Vang repository secrets and verify source CI before implementing the approved theme."
+}
