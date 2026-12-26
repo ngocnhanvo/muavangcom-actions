@@ -7,7 +7,7 @@
   "repositories": {
     "ngocnhanvo/muavangcom-astro": {
       "branch": "main",
-      "sha": "485d2fe926b236c1a94341de63681b51a5d92473"
+      "sha": "c16c5060487c24dcd5a4b13e7bc43896bd5e0f2e"
     },
     "ngocnhanvo/muavangcom-php": {
       "branch": "main",
@@ -26,17 +26,15 @@
     {
       "decision": "Use the approved GitHub Pages demo as visual reference",
       "reason": "Mua Vang content, navigation and editable sections will be managed in its own WordPress."
+    },
+    {
+      "decision": "Rename only Mua Vang package and PM2 application identities; retain shared Template protocol names.",
+      "reason": "Three-file commit c16c5060487c24dcd5a4b13e7bc43896bd5e0f2e verified by exact main readback; original snapshot export evidence remains at https://github.com/ngocnhanvo/template-actions/actions/runs/51930272745. Full source CI at new HEAD is not tested."
     }
   ],
   "checks": {
     "source": {
-      "status": "pass",
-      "url": "https://github.com/ngocnhanvo/template-actions/actions/runs/51930272745",
-      "summary": "Pinned snapshot export, PHP tenant/security/Live Build contracts, 22 offline Python tests, and remote SHA readback passed; not full Astro CI.",
-      "shas": {
-        "ngocnhanvo/muavangcom-astro": "485d2fe926b236c1a94341de63681b51a5d92473",
-        "ngocnhanvo/muavangcom-php": "da14d68c213d86f030e204406ca01badca73dbf0"
-      }
+      "status": "not_tested"
     },
     "staging": {
       "status": "not_tested"
@@ -49,5 +47,5 @@
     }
   },
   "blockers": [],
-  "next_step": "Configure Mua Vang repository secrets and verify source CI before implementing the approved theme."
+  "next_step": "Configure actual Mua Vang secrets, run source CI and then implement the approved theme."
 }
