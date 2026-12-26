@@ -7,16 +7,16 @@
   "repositories": {
     "ngocnhanvo/muavangcom-astro": {
       "branch": "main",
-      "sha": "c16c5060487c24dcd5a4b13e7bc43896bd5e0f2e"
+      "sha": "b4ff845fc5ef18dd0ee5f86ca990d416179979e4"
     },
     "ngocnhanvo/muavangcom-php": {
       "branch": "main",
-      "sha": "6fdb54b64b5d77e734805851884c2de376c8e976"
+      "sha": "5d64a942b0e724076e10a56889fd9b47a2b1e7a6"
     }
   },
   "decisions": [
     {
-      "decision": "Inherit MuaVang source without Git history, database or tenant credentials",
+      "decision": "Inherit reusable predecessor source without Git history, database or tenant credentials",
       "reason": "Retain the reusable features while avoiding transfer of historical customer data."
     },
     {
@@ -28,17 +28,27 @@
       "reason": "Mua Vang content, navigation and editable sections will be managed in its own WordPress."
     },
     {
-      "decision": "Rename only Mua Vang package and PM2 application identities; retain shared MuaVang protocol names.",
+      "decision": "Initially rename Mua Vang package and PM2 application identities",
       "reason": "Three-file commit c16c5060487c24dcd5a4b13e7bc43896bd5e0f2e verified by exact main readback; original snapshot export evidence remains at predecessor run 51930272745. Full source CI at new HEAD is not tested."
     },
     {
       "decision": "Rename the Mua Vang WordPress theme and three MU-plugin display labels.",
       "reason": "PHP commit 6fdb54b64b5d77e734805851884c2de376c8e976 verified on main; only metadata changed, no filenames, hooks, option keys, deploy protocols, or WordPress data changed."
+    },
+    {
+      "decision": "Personalize all first-party project-specific names and synchronized protocols across PHP, Astro and Actions",
+      "reason": "Offline coordinated source acceptance passed; standard HTML, WP, CSS and third-party terms preserved. No real config, CMS data, credentials or deployed files changed."
     }
   ],
   "checks": {
     "source": {
-      "status": "not_tested"
+      "status": "pass",
+      "url": "https://github.com/ngocnhanvo/muavangcom-actions/actions/runs/51940199924",
+      "summary": "Astro 51 suites/294 tests, PHP contracts and Actions contracts PASS on the exact source commits; no production deploy.",
+      "shas": {
+        "ngocnhanvo/muavangcom-astro": "b4ff845fc5ef18dd0ee5f86ca990d416179979e4",
+        "ngocnhanvo/muavangcom-php": "5d64a942b0e724076e10a56889fd9b47a2b1e7a6"
+      }
     },
     "staging": {
       "status": "not_tested"
@@ -51,5 +61,5 @@
     }
   },
   "blockers": [],
-  "next_step": "Configure actual Mua Vang secrets, run source CI and then implement the approved theme."
+  "next_step": "Provision independent runtime configuration, then implement the approved Mua Vang demo; deploy PHP endpoint bundle before invoking Build Website."
 }
