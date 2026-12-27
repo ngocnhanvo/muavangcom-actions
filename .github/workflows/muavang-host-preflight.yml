@@ -42,11 +42,15 @@ jobs:
                       ftp.connect(u.hostname,u.port or 21)
                       ftp.login(os.environ['FTP_USERNAME'],os.environ['FTP_PASSWORD'])
                       ftp.prot_p()
+                      ftp.voidcmd('TYPE I')
                       print('FTPS_TLS_LOGIN=PASS')
                       for host,files in [('admin.muavang.ap.vn',['wp-login.php','wp-config.php','wp-includes/version.php','wp-admin/index.php']),('muavang.ap.vn',['client/index.html','server/entry.mjs'])]:
                           try:
                               ftp.cwd('/domains/'+host+'/public_html')
                               print('DOCROOT '+host+'=PASS')
+                              names={x.rsplit('/',1)[-1] for x in ftp.nlst() if x.rsplit('/',1)[-1] not in ('.','..')}
+                              print('DOCROOT '+host+' entries='+str(len(names)))
+                              print('DOCROOT '+host+' wp-login-present='+str('wp-login.php' in names)+' wp-config-present='+str('wp-config.php' in names))
                               for f in files:
                                   try:
                                       exact=ftp.size(f)
