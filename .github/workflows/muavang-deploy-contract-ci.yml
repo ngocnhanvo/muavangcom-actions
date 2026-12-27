@@ -9,6 +9,7 @@ on:
       - 'scripts/muavang-*-delta-package.py'
       - 'scripts/muavang-remote-unzip.py'
       - 'scripts/muavang-resumable-ftp.sh'
+      - 'scripts/muavang-resumable-ftps.py'
       - 'scripts/muavang-php-live-release.py'
       - 'tests/muavang-*.test.py'
   workflow_dispatch:
@@ -38,6 +39,8 @@ jobs:
           php -l source-php/muavang-image-delta.php
           php source-php/tests/muavang-image-delta.php
           php source-php/tests/muavang-static-delta.php
+          php source-php/tests/muavang-ftps-chunks.test.php | tee "$RUNNER_TEMP/muavang-ftps-chunk-test.log"
+          grep -q MUAVANG_FTPS_CHUNK_MERGE_PASS "$RUNNER_TEMP/muavang-ftps-chunk-test.log"
       - name: Python packaging, compatibility and ZIP roundtrip contracts
         shell: bash
         env:
@@ -46,6 +49,7 @@ jobs:
           set -euo pipefail
           command -v php
           bash -n scripts/muavang-resumable-ftp.sh
+          python3 -m py_compile scripts/muavang-resumable-ftps.py scripts/muavang-remote-unzip.py
           for test in tests/muavang-*.test.py; do
             python3 "$test" -v
           done

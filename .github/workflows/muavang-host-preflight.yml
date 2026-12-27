@@ -1,0 +1,68 @@
+name: Mua Vang hosting preflight (read only)
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/muavang-host-preflight.yml'
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+    steps:
+      - name: Check project-specific config, existing WordPress root and HTTP routing
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os, ssl, ftplib, urllib.request, urllib.error
+          from urllib.parse import urlsplit
+          vals={}
+          for line in os.environ.get('ENV_FILE','').splitlines():
+              line=line.strip().removeprefix('export ')
+              if '=' in line:
+                  k,v=line.split('=',1)
+                  if k in ('WC_URL','WC_URL_CLIENT'):
+                      vals[k]=v.strip().strip('\"\'')
+          expected={'WC_URL':'https://admin.muavang.ap.vn','WC_URL_CLIENT':'https://muavang.ap.vn'}
+          ok=all(vals.get(k,'').rstrip('/')==v for k,v in expected.items())
+          print('PROJECT_ORIGINS_MATCH='+str(ok))
+          raw=os.environ.get('FTP_SERVER','').strip()
+          u=urlsplit(raw if '://' in raw else 'ftp://'+raw)
+          valid=bool(u.hostname and u.scheme in ('ftp','ftps') and u.port in (None,21) and not u.username and not u.password and not u.path.strip('/') and os.environ.get('FTP_USERNAME') and os.environ.get('FTP_PASSWORD'))
+          print('FTP_CONFIG_PRESENT='+str(valid))
+          if ok and valid:
+              try:
+                  with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=15) as ftp:
+                      ftp.connect(u.hostname,u.port or 21)
+                      ftp.login(os.environ['FTP_USERNAME'],os.environ['FTP_PASSWORD'])
+                      ftp.prot_p()
+                      print('FTPS_TLS_LOGIN=PASS')
+                      for host,files in [('admin.muavang.ap.vn',['wp-login.php','wp-config.php','wp-includes/version.php','wp-admin/index.php']),('muavang.ap.vn',['client/index.html','server/entry.mjs'])]:
+                          try:
+                              ftp.cwd('/domains/'+host+'/public_html')
+                              print('DOCROOT '+host+'=PASS')
+                              for f in files:
+                                  try:
+                                      exact=ftp.size(f)
+                                      print('FILE '+host+'/'+f+'='+('PRESENT' if exact and exact>0 else 'EMPTY'))
+                                  except ftplib.all_errors:
+                                      print('FILE '+host+'/'+f+'=NOT_VERIFIED')
+                          except ftplib.all_errors:
+                              print('DOCROOT '+host+'=NOT_VERIFIED')
+              except Exception as e:
+                  print('FTPS_TLS_LOGIN=FAIL '+type(e).__name__)
+          for url in ['https://muavang.ap.vn/','https://admin.muavang.ap.vn/','https://admin.muavang.ap.vn/wp-login.php','https://admin.muavang.ap.vn/wp-json/']:
+              try:
+                  with urllib.request.urlopen(url,timeout=12) as r:
+                      print('HTTP '+url+' '+str(r.status))
+              except urllib.error.HTTPError as e:
+                  print('HTTP '+url+' '+str(e.code))
+              except Exception as e:
+                  print('HTTP '+url+' '+type(e).__name__)
+          PY

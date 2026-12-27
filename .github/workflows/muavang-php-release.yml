@@ -33,10 +33,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          echo "MUAVANG_RELEASED_PHP_SOURCE=$(git -C source-php rev-parse HEAD)"
           php -l source-php/muavang-image-delta.php
           php -l source-php/muavang-unzip.php
           php source-php/tests/muavang-image-delta.php
           php source-php/tests/muavang-static-delta.php
+          php source-php/tests/muavang-ftps-chunks.test.php | tee "$RUNNER_TEMP/muavang-ftps-chunk-test.log"
+          grep -q MUAVANG_FTPS_CHUNK_MERGE_PASS "$RUNNER_TEMP/muavang-ftps-chunk-test.log"
           php source-php/tests/muavang-mini-events.test.php
           php source-php/tests/muavang-live-build.test.php
           for file in source-php/wp-content/plugins/github-trigger/esc-live-*.php; do php -l "$file"; done
@@ -47,11 +50,43 @@ jobs:
           php source-php/tests/muavang-security-wordpress.test.php
           php source-php/tests/muavang-tenant-isolation.test.php
           php source-php/tests/muavang-agent-public-settings.test.php
+          php source-php/tests/muavang-ai-model-manager.test.php
+          php source-php/tests/muavang-editorial-ai.test.php
+          for f in source-php/wp-content/mu-plugins/muavang-ai-*.php; do php -l "$f"; done
           php source-php/tests/muavang-agent-stream.test.php
+          php -l source-php/wp-content/mu-plugins/esc-zz-agent-rag.php
+          php -l source-php/wp-content/mu-plugins/esc-agent/src/Core/RagIndex.php
+          php -l source-php/wp-content/mu-plugins/muavang-rest-root-index-cache.php
+          php -l source-php/wp-content/mu-plugins/esc-product-media-revisions.php
+          php -l source-php/wp-content/mu-plugins/esc-product-preview-snapshot.php
+          php source-php/tests/muavang-local-rag.php
+          php -l source-php/wp-content/mu-plugins/esc-ai-connector.php
+          php -l source-php/wp-content/mu-plugins/esc-ai-oauth.php
+          php -l source-php/wp-content/mu-plugins/muavang-editorial-ai/actions.php
+          php -l source-php/wp-content/mu-plugins/muavang-editorial-ai/admin.php
+          php source-php/tests/muavang-mcp-connector.php
+          php source-php/tests/muavang-mcp-oauth.php
+          php source-php/tests/muavang-mcp-disabled.php
+          php source-php/tests/muavang-rest-product-parity.php
+          php source-php/tests/muavang-product-media-revisions.php
+          php source-php/tests/muavang-product-preview-snapshot.php
+          php -l source-php/wp-content/mu-plugins/esc-product-detail-fields.php
+          php source-php/tests/muavang-product-detail-fields.php
           php source-php/wp-content/plugins/esc-table/tests/column-schema.test.php
           php source-php/wp-content/plugins/esc-visual-builder/tests/item-fields-label.test.php
+          php -l source-php/wp-content/mu-plugins/esc-visual-builder-page-shortcut.php
+          php -l source-php/wp-content/mu-plugins/esc-multilingual-admin.php
+          php source-php/wp-content/mu-plugins/tests/muavang-builder-page-shortcut-regression.php
+          php source-php/wp-content/mu-plugins/tests/muavang-product-duplicate-language-regression.php
           php source-php/wp-content/plugins/esc-visual-builder/tests/item-configured-input-types.test.php
           php source-php/wp-content/plugins/esc-visual-builder/tests/section-visibility.test.php
+          php -l source-php/wp-content/plugins/esc-visual-builder/esc-visual-builder.php
+          php -l source-php/wp-content/plugins/esc-visual-builder/includes/item-section-ui.php
+          php -l source-php/wp-content/plugins/esc-visual-builder/includes/image-editor-ui.php
+          php -l source-php/wp-content/plugins/esc-visual-builder/includes/text-editor-ui.php
+          php -l source-php/wp-content/plugins/esc-visual-builder/includes/section-visibility.php
+          php source-php/wp-content/plugins/esc-visual-builder/tests/selection-skeleton.portable.test.php
+          node --test source-php/wp-content/plugins/esc-visual-builder/tests/loading-lifecycle.test.cjs
           php source-php/wp-content/plugins/esc-visual-builder/tests/seasonal-settings-batch.php
           php source-php/wp-content/plugins/esc-visual-builder/tests/seasonal-scheduler.test.php
           php source-php/wp-content/plugins/esc-visual-builder/tests/entrypoint-includes.test.php

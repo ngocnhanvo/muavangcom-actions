@@ -35,6 +35,8 @@ jobs:
           git rev-parse HEAD
           php -l wp-content/mu-plugins/muavang-mini.php
           php -l wp-content/mu-plugins/muavang-mini/journal.php
+          php -l wp-content/plugins/github-trigger/esc-live-setting.php
+          php -l wp-content/plugins/github-trigger/vcs-build-trigger.php
           php tests/muavang-mini-events.test.php
           php tests/muavang-live-build.test.php
   astro:
@@ -57,4 +59,5 @@ jobs:
           git rev-parse HEAD
           pnpm install --frozen-lockfile
           pnpm exec vitest run src/lib/wordpress/miniBuildMetadata.test.ts scripts/ssr-product-catalog.test.ts
+          node --test tests/muavang-live-build.test.mjs
           node scripts/muavang-mini-fragment.mjs --batch-probe
