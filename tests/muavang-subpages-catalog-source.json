@@ -1,0 +1,355 @@
+{
+  "source": "https://bachthao.com",
+  "target": "https://admin.muavang.ap.vn",
+  "categories": [
+    {
+      "sourceId": 20,
+      "locale": "vi",
+      "parent": 0,
+      "slug": "danh-muc-hat-giong",
+      "name": "Danh mục hạt giống"
+    },
+    {
+      "sourceId": 21,
+      "locale": "vi",
+      "parent": 0,
+      "slug": "danh-muc-san-pham",
+      "name": "Danh mục sản phẩm"
+    },
+    {
+      "sourceId": 23,
+      "locale": "vi",
+      "parent": 20,
+      "slug": "hat-giong-bap-nep-lai",
+      "name": "Hạt giống bắp nếp lai"
+    },
+    {
+      "sourceId": 24,
+      "locale": "vi",
+      "parent": 20,
+      "slug": "hat-giong-bap-ngot-lai",
+      "name": "Hạt giống bắp ngọt lai"
+    },
+    {
+      "sourceId": 28,
+      "locale": "vi",
+      "parent": 20,
+      "slug": "hat-giong-co-cho-gia-suc",
+      "name": "Hạt giống cỏ cho gia súc"
+    },
+    {
+      "sourceId": 27,
+      "locale": "vi",
+      "parent": 20,
+      "slug": "hat-giong-hoa-cao-cap",
+      "name": "Hạt giống hoa cao cấp"
+    },
+    {
+      "sourceId": 26,
+      "locale": "vi",
+      "parent": 20,
+      "slug": "hat-giong-lua",
+      "name": "Hạt giống lúa"
+    },
+    {
+      "sourceId": 25,
+      "locale": "vi",
+      "parent": 20,
+      "slug": "hat-giong-rau-lai-f1",
+      "name": "Hạt giống rau lai F1"
+    },
+    {
+      "sourceId": 86,
+      "locale": "en",
+      "parent": 84,
+      "slug": "high-quality-fertilizers",
+      "name": "High Quality Fertilizers"
+    },
+    {
+      "sourceId": 80,
+      "locale": "en",
+      "parent": 70,
+      "slug": "hybrid-flower-seeds",
+      "name": "Hybrid Flower Seeds"
+    },
+    {
+      "sourceId": 82,
+      "locale": "en",
+      "parent": 70,
+      "slug": "hybrid-forage-seeds",
+      "name": "Hybrid Forage Seeds"
+    },
+    {
+      "sourceId": 76,
+      "locale": "en",
+      "parent": 70,
+      "slug": "hybrid-vegetable-seeds",
+      "name": "Hybrid Vegetable Seeds"
+    },
+    {
+      "sourceId": 84,
+      "locale": "en",
+      "parent": 0,
+      "slug": "input-products",
+      "name": "Input Products"
+    },
+    {
+      "sourceId": 31,
+      "locale": "vi",
+      "parent": 21,
+      "slug": "nong-san-huu-co",
+      "name": "Nông sản hữu cơ"
+    },
+    {
+      "sourceId": 90,
+      "locale": "en",
+      "parent": 84,
+      "slug": "organic-agricultural-produces",
+      "name": "Organic Agricultural Produces"
+    },
+    {
+      "sourceId": 88,
+      "locale": "en",
+      "parent": 84,
+      "slug": "pesticides",
+      "name": "Pesticides"
+    },
+    {
+      "sourceId": 29,
+      "locale": "vi",
+      "parent": 21,
+      "slug": "phan-bon-cao-cap",
+      "name": "Phân bón cao cấp"
+    },
+    {
+      "sourceId": 78,
+      "locale": "en",
+      "parent": 70,
+      "slug": "rice-inbred-and-hybrid-seeds",
+      "name": "Rice Inbred And Hybrid Seeds"
+    },
+    {
+      "sourceId": 70,
+      "locale": "en",
+      "parent": 0,
+      "slug": "seed-portfolio",
+      "name": "Seed Portfolio"
+    },
+    {
+      "sourceId": 74,
+      "locale": "en",
+      "parent": 70,
+      "slug": "sweet-corn-hybrid-seeds",
+      "name": "Sweet Corn Hybrid Seeds"
+    },
+    {
+      "sourceId": 30,
+      "locale": "vi",
+      "parent": 21,
+      "slug": "thuoc-bao-ve-thuc-vat",
+      "name": "Thuốc bảo vệ thực vật"
+    },
+    {
+      "sourceId": 72,
+      "locale": "en",
+      "parent": 70,
+      "slug": "waxy-corn-hybrid-seeds",
+      "name": "Waxy Corn Hybrid Seeds"
+    }
+  ],
+  "products": [
+    {
+      "sourceId": 768,
+      "locale": "en",
+      "slug": "white-waxy-corn-hybrid-bach-long-f1",
+      "title": "White waxy corn hybrid Bạch Long F1",
+      "category": 72,
+      "sku": "GWC 02",
+      "description": "Early-maturing waxy corn hybrid; the reference reports harvest at about 65–67 days after sowing. Contact us for growing advice.",
+      "sourceUrl": "https://bachthao.com/en/product/white-waxy-corn-hybrid-bach-long-f1/",
+      "images": [
+        "https://bachthao.com/wp-content/uploads/2024/06/GWC-02.jpg"
+      ]
+    },
+    {
+      "sourceId": 764,
+      "locale": "en",
+      "slug": "waxy-corn-hybrid-thanh-bach-f1",
+      "title": "Waxy corn hybrid Thanh Bạch F1",
+      "category": 72,
+      "sku": "GWC 212",
+      "description": "Single-cross waxy corn hybrid. Contact us for information about growing conditions and seed availability.",
+      "sourceUrl": "https://bachthao.com/en/product/corn-noodles-seeds/",
+      "images": [
+        "https://bachthao.com/wp-content/uploads/2024/06/GWC-212.jpg"
+      ]
+    },
+    {
+      "sourceId": 760,
+      "locale": "en",
+      "slug": "organic-agricultural-produces",
+      "title": "Organic agricultural produce",
+      "category": 90,
+      "sku": "",
+      "description": "Vegetables and organic produce. Contact us to confirm current assortment and availability.",
+      "sourceUrl": "https://bachthao.com/en/product/organic-agricultural-produces/",
+      "images": [
+        "https://bachthao.com/wp-content/uploads/2024/07/jpg7882_355x265.jpeg"
+      ]
+    },
+    {
+      "sourceId": 313,
+      "locale": "vi",
+      "slug": "cac-san-pham-rau-cu-qua-nong-san-sach-nong-san-huu-co",
+      "title": "Rau củ quả và nông sản hữu cơ",
+      "category": 31,
+      "sku": "",
+      "description": "Nhóm rau củ quả và nông sản hữu cơ. Liên hệ để xác nhận danh mục và nguồn cung.",
+      "sourceUrl": "https://bachthao.com/product/cac-san-pham-rau-cu-qua-nong-san-sach-nong-san-huu-co/",
+      "images": [
+        "https://bachthao.com/wp-content/uploads/2024/07/jpg7882_355x265.jpeg"
+      ]
+    },
+    {
+      "sourceId": 71,
+      "locale": "vi",
+      "slug": "bap-nep-lai-cam-tu-f1",
+      "title": "Bắp nếp lai Cẩm Tú F1",
+      "category": 23,
+      "sku": "BẮP NẾP CẨM TÚ F1",
+      "description": "Giống bắp nếp lai đơn. Liên hệ để được tư vấn thời vụ và điều kiện canh tác.",
+      "sourceUrl": "https://bachthao.com/product/bap-nep-lai-cam-tu-f1/",
+      "images": [
+        "https://bachthao.com/wp-content/uploads/2024/06/BAP-NEP-CAM-TU-F1.jpg"
+      ]
+    },
+    {
+      "sourceId": 69,
+      "locale": "vi",
+      "slug": "giong-bap-nep-thanh-bach-f1",
+      "title": "Giống bắp nếp Thanh Bạch F1",
+      "category": 23,
+      "sku": "GWC 212",
+      "description": "Giống bắp nếp lai đơn. Liên hệ để được tư vấn thời vụ, điều kiện canh tác và nguồn giống.",
+      "sourceUrl": "https://bachthao.com/product/giong-bap-nep-thanh-bach-f1/",
+      "images": [
+        "https://bachthao.com/wp-content/uploads/2024/06/GWC-212.jpg"
+      ]
+    },
+    {
+      "sourceId": 67,
+      "locale": "vi",
+      "slug": "giong-bap-nep-lai-bach-long-f1",
+      "title": "Giống bắp nếp lai Bạch Long F1",
+      "category": 23,
+      "sku": "GWC 02",
+      "description": "Giống bắp nếp lai ngắn ngày. Thông tin tham khảo ghi nhận thời điểm thu hoạch khoảng 65–67 ngày sau gieo. Liên hệ để được tư vấn điều kiện canh tác.",
+      "sourceUrl": "https://bachthao.com/product/giong-bap-nep-lai-bach-long-f1/",
+      "images": [
+        "https://bachthao.com/wp-content/uploads/2024/06/GWC-02.jpg"
+      ]
+    }
+  ],
+  "posts": [
+    {
+      "sourceId": 779,
+      "locale": "en",
+      "title": "Watermelon hybrid Nhật Vàng F1",
+      "slug": "watermelon-hybrid-nhat-vang-f1",
+      "date": "2024-12-12T01:37:56",
+      "description": "Nhật Vàng F1 has yellow-orange flesh, fruit weighing 2.5–3 kg, 12–13 Brix and an indicative harvest window of 58–65 days.",
+      "image": "https://bachthao.com/wp-content/uploads/2024/07/jpg8328_445x365.jpeg",
+      "sourceUrl": "https://bachthao.com/en/watermelon-hybrid-nhat-vang-f1/"
+    },
+    {
+      "sourceId": 777,
+      "locale": "en",
+      "title": "Watermelon hybrid Thái Tử F1",
+      "slug": "watermelon-hybrid-thai-tu-f1",
+      "date": "2024-12-12T01:37:12",
+      "description": "Thái Tử F1 has red flesh, fruit weighing 3–5 kg, 12–13 Brix and an indicative harvest window of 58–65 days.",
+      "image": "https://bachthao.com/wp-content/uploads/2024/07/jpg8888_445x365.jpeg",
+      "sourceUrl": "https://bachthao.com/en/watermelon-hybrid-thai-tu-f1/"
+    },
+    {
+      "sourceId": 775,
+      "locale": "en",
+      "title": "Watermelon hybrid Tây Sơn F1",
+      "slug": "watermelon-hybrid-tay-son-f1",
+      "date": "2024-12-12T01:36:35",
+      "description": "Tây Sơn F1 has red flesh, fruit weighing 3.5–4.5 kg, 12–13 Brix and an indicative harvest window of 58–65 days.",
+      "image": "https://bachthao.com/wp-content/uploads/2024/07/jpg0517_445x365.jpeg",
+      "sourceUrl": "https://bachthao.com/en/watermelon-hybrid-tay-son-f1/"
+    },
+    {
+      "sourceId": 773,
+      "locale": "en",
+      "title": "Chinese cabbage Thiên Thanh F1",
+      "slug": "chinese-cabbage-hairless-type-thien-thanh-f1",
+      "date": "2024-12-12T01:35:55",
+      "description": "Thiên Thanh F1 has dark-green leaves, an indicative weight of 0.8–1.2 kg and a harvest window of 28–32 days.",
+      "image": "https://bachthao.com/wp-content/uploads/2024/06/GIONG-CAI-NHUN-THIEN-THANH-F1-img.jpeg",
+      "sourceUrl": "https://bachthao.com/en/chinese-cabbage-hairless-type-thien-thanh-f1/"
+    },
+    {
+      "sourceId": 770,
+      "locale": "en",
+      "title": "Chinese cabbage Bạch Vân F1",
+      "slug": "chinese-cabbage-hairless-type-bach-van-f1",
+      "date": "2024-12-12T01:34:39",
+      "description": "Bạch Vân F1 has light-green leaves, an indicative weight of 0.8–1.2 kg and a harvest window of 28–32 days.",
+      "image": "https://bachthao.com/wp-content/uploads/2024/06/GIONG-CAI-NHUN-BACH-VAN-F1-img.jpeg",
+      "sourceUrl": "https://bachthao.com/en/chinese-cababge-hairless-type-bach-van-f1/"
+    },
+    {
+      "sourceId": 200,
+      "locale": "vi",
+      "title": "Giống dưa hấu Nhật Vàng F1",
+      "slug": "giong-dua-hau-nhat-vang-f1",
+      "date": "2024-07-05T04:16:14",
+      "description": "Nhật Vàng F1 có ruột vàng cam, quả 2,5–3 kg, độ Brix 12–13 và thời gian thu hoạch tham khảo 58–65 ngày.",
+      "image": "https://bachthao.com/wp-content/uploads/2024/07/jpg8328_445x365.jpeg",
+      "sourceUrl": "https://bachthao.com/giong-dua-hau-nhat-vang-f1/"
+    },
+    {
+      "sourceId": 197,
+      "locale": "vi",
+      "title": "Giống dưa hấu Thái Tử F1",
+      "slug": "giong-dua-hau-thai-tu-f1",
+      "date": "2024-07-05T04:14:52",
+      "description": "Thái Tử F1 có ruột đỏ, quả 3–5 kg, độ Brix 12–13 và thời gian thu hoạch tham khảo 58–65 ngày.",
+      "image": "https://bachthao.com/wp-content/uploads/2024/07/jpg8888_445x365.jpeg",
+      "sourceUrl": "https://bachthao.com/giong-dua-hau-thai-tu-f1/"
+    },
+    {
+      "sourceId": 194,
+      "locale": "vi",
+      "title": "Giống dưa hấu Tây Sơn F1",
+      "slug": "giong-dua-hau-tay-son-f1",
+      "date": "2024-07-05T04:13:43",
+      "description": "Tây Sơn F1 có ruột đỏ, quả 3,5–4,5 kg, độ Brix 12–13 và thời gian thu hoạch tham khảo 58–65 ngày.",
+      "image": "https://bachthao.com/wp-content/uploads/2024/07/jpg0517_445x365.jpeg",
+      "sourceUrl": "https://bachthao.com/giong-dua-hau-tay-son-f1/"
+    },
+    {
+      "sourceId": 135,
+      "locale": "vi",
+      "title": "Giống cải nhún Thiên Thanh F1",
+      "slug": "giong-cai-nhun-thien-thanh-f1",
+      "date": "2024-06-25T09:36:18",
+      "description": "Thiên Thanh F1 có lá xanh đậm, trọng lượng tham khảo 0,8–1,2 kg và thời gian thu hoạch 28–32 ngày.",
+      "image": "https://bachthao.com/wp-content/uploads/2024/06/GIONG-CAI-NHUN-THIEN-THANH-F1-img.jpeg",
+      "sourceUrl": "https://bachthao.com/giong-cai-nhun-thien-thanh-f1/"
+    },
+    {
+      "sourceId": 132,
+      "locale": "vi",
+      "title": "Giống cải nhún Bạch Vân F1",
+      "slug": "giong-cai-nhun-bach-van-f1",
+      "date": "2024-06-25T09:35:30",
+      "description": "Bạch Vân F1 có lá xanh nhạt, trọng lượng tham khảo 0,8–1,2 kg và thời gian thu hoạch 28–32 ngày.",
+      "image": "https://bachthao.com/wp-content/uploads/2024/06/GIONG-CAI-NHUN-BACH-VAN-F1-img.jpeg",
+      "sourceUrl": "https://bachthao.com/giong-cai-nhun-bach-van-f1/"
+    }
+  ]
+}
