@@ -31,10 +31,13 @@ const labels={vi:['Dòng giới thiệu','Tiêu đề','Nội dung','Nhãn liên
   const table={id,name:'Mùa Vàng · '+p.title+' ('+p.locale.toUpperCase()+')',description:'Nội dung trang con Mùa Vàng; nguồn tham khảo Bách Thảo, 29/12/2026.',data,options:{table_head:false,table_foot:false,alternating_row_colors:false},visibility:{rows:data.map(()=>1),columns:fields.map(()=>1)}};
   await page.goto(origin+'/wp-admin/admin.php?page=tablepress&action=import',{waitUntil:'domcontentloaded'});
   await page.locator('#tablepress-import-screen').waitFor({timeout:45000});
-  const form=await page.locator('#tablepress-import-screen').evaluate(el=>{const f=el.closest('form');if(!f)throw Error('import form missing');return {action:f.action,fields:[...f.querySelectorAll('input[type=hidden]')].filter(i=>i.name).map(i=>[i.name,i.value])}});
-  assert.equal(new URL(form.action).origin,origin);
-  const payload={...Object.fromEntries(form.fields),'import[source]':'file-upload','import[type]':'add','import[legacy_import]':'false','import_file_upload':{name:id+'.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(table))}};
-  const res=await ctx.request.post(form.action,{multipart:payload,timeout:60000});assert.ok(res.ok(),'native table import HTTP '+res.status());
+  const screen=page.locator('#tablepress-import-screen');
+  const fileInput=screen.locator('input[type=file]').first();
+  // Native React form: its submit handler owns the correct AJAX route and nonce.
+  await fileInput.setInputFiles({name:id+'.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(table))});
+  const submit=screen.getByRole('button',{name:/^Import(?: Table[s]?)?$|^Nhập(?: bảng)?$/i});
+  await submit.click({timeout:30000});
+  for(let n=0;n<30;n++){await page.waitForTimeout(1000);v=await lookup(id);if(v)break}
   v=await lookup(id);assert.ok(v,'table import not read back '+id);assert.deepEqual(v.fields.map(x=>x.key),fields);assert.equal(v.items.length,p.rows.length);
   out.tables.push({id,created:true});write();console.log('TABLE_CREATED '+id);
  }
@@ -74,6 +77,6 @@ const labels={vi:['Dòng giới thiệu','Tiêu đề','Nội dung','Nhãn liên
  }
  const after=await Promise.all(m.home.map(id=>read('/wp-json/wp/v2/pages/'+id+'?context=edit')));
  assert.deepEqual(after.map(h=>({id:h.id,sha:hash(h.content.raw),modified:h.modified_gmt})),out.homeBefore,'home changed');
- assert.equal(out.pages.length,m.pages.length,'draft stage incomplete');assert.equal(out.errors.length,0);out.success=true;write();console.log('DRAFT_NATIVE_GATE_PASS '+out.pages.length);
+ assert.equal(out.pages.length,m.pages.length,'draft stage incomplete: '+JSON.stringify(out.errors));assert.equal(out.errors.length,0);out.success=true;write();console.log('DRAFT_NATIVE_GATE_PASS '+out.pages.length);
  }finally{await b.close();write()}
 })().catch(e=>{console.error('DRAFT_STAGE_FAIL '+String(e.message).slice(0,350));process.exitCode=1});
