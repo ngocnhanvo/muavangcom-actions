@@ -27,7 +27,20 @@ const labels={vi:['Dòng giới thiệu','Tiêu đề','Nội dung','Nhãn liên
  async function table(p){
   const id=p.tables[0];let v=await lookup(id);
   const repair=Boolean(v&&p.role==='contact'&&JSON.stringify(v.items).match(/diachihcm|emailhcm/));
-  if(v&&!repair){assert.equal(v.title,'Mùa Vàng · '+p.title+' ('+p.locale.toUpperCase()+')');assert.deepEqual(v.fields.map(x=>x.key),fields);assert.equal(v.items.length,p.rows.length);out.tables.push({id,reused:true});write();return}
+  if(repair){
+    assert.ok(['mv_sub_contact_vi','mv_sub_contact_en'].includes(id));
+    await page.goto(origin+'/wp-admin/admin.php?page=tablepress&action=edit&table_id='+id,{waitUntil:'domcontentloaded'});
+    const boot=await page.evaluate(()=>({table:window.tp?.table,nonce:window.tp?.nonces?.edit_table,revision:window.tp?.columnSchema?.revision}));
+    assert.equal(boot.table.id,id);assert.match(boot.nonce,/^[a-z0-9]{10}$/i);assert.ok(boot.revision);
+    const rows=boot.table.data;assert.deepEqual(rows[0],fields);assert.equal(rows.length,3);
+    const corrected=rows.map(row=>row.map(cell=>String(cell).replaceAll('diachihcm','diachiHCM').replaceAll('emailhcm','emailHCM')));
+    assert.deepEqual(corrected.slice(2),p.rows);
+    const form={action:'tablepress_save_table',_ajax_nonce:boot.nonce,esc_column_revision:boot.revision,'tablepress[id]':id,'tablepress[new_id]':id,'tablepress[name]':boot.table.meta.name,'tablepress[description]':boot.table.meta.description,'tablepress[data]':JSON.stringify(corrected),'tablepress[options]':JSON.stringify(boot.table.options),'tablepress[visibility]':JSON.stringify(boot.table.visibility),'tablepress[number][rows]':String(rows.length),'tablepress[number][columns]':String(rows[0].length)};
+    const response=await ctx.request.post(origin+'/wp-admin/admin-ajax.php',{form});assert.equal(response.status(),200);
+    const result=await response.json();assert.ok(result.success===true,'native table save failed '+String(result.error_details||result.message).slice(0,200));
+    v=await lookup(id);assert.ok(!JSON.stringify(v.items).match(/diachihcm|emailhcm/),'contact token correction missing');out.tables.push({id,repaired:true});write();return;
+  }
+  if(v){assert.equal(v.title,'Mùa Vàng · '+p.title+' ('+p.locale.toUpperCase()+')');assert.deepEqual(v.fields.map(x=>x.key),fields);assert.equal(v.items.length,p.rows.length);out.tables.push({id,reused:true});write();return}
   const data=[fields,labels[p.locale],...p.rows];assert.ok(data.every(row=>row.length===fields.length));
   const table={id,name:'Mùa Vàng · '+p.title+' ('+p.locale.toUpperCase()+')',description:'Nội dung trang con Mùa Vàng; nguồn tham khảo Bách Thảo, 29/12/2026.',data,options:{table_head:false,table_foot:false,alternating_row_colors:false},visibility:{rows:data.map(()=>1),columns:fields.map(()=>1)}};
   await page.goto(origin+'/wp-admin/admin.php?page=tablepress&action=import',{waitUntil:'domcontentloaded'});
@@ -36,15 +49,10 @@ const labels={vi:['Dòng giới thiệu','Tiêu đề','Nội dung','Nhãn liên
   const fileInput=screen.locator('input[type=file]').first();
   // Native React form: its submit handler owns the correct AJAX route and nonce.
   await fileInput.setInputFiles({name:id+'.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(table))});
-  if(repair){
-   const replace=screen.getByRole('radio',{name:/replace.*existing table|thay thế.*bảng/i});await replace.check({timeout:10000});
-   // JSON imports select target by embedded table ID; only scoped new contact tables allowed.
-   assert.ok(['mv_sub_contact_vi','mv_sub_contact_en'].includes(id));
-  }
   const submit=screen.getByRole('button',{name:/^Import(?: Table[s]?)?$|^Nhập(?: bảng)?$/i});
   await submit.click({timeout:30000});
-  for(let n=0;n<30;n++){await page.waitForTimeout(1000);v=await lookup(id);if(v&&(!repair||!JSON.stringify(v.items).match(/diachihcm|emailhcm/)))break}
-  v=await lookup(id);assert.ok(v,'table import not read back '+id);if(repair)assert.ok(!JSON.stringify(v.items).match(/diachihcm|emailhcm/),'contact token correction missing');assert.deepEqual(v.fields.map(x=>x.key),fields);assert.equal(v.items.length,p.rows.length);
+  for(let n=0;n<30;n++){await page.waitForTimeout(1000);v=await lookup(id);if(v)break}
+  v=await lookup(id);assert.ok(v,'table import not read back '+id);assert.deepEqual(v.fields.map(x=>x.key),fields);assert.equal(v.items.length,p.rows.length);
   out.tables.push({id,created:true});write();console.log('TABLE_CREATED '+id);
  }
  async function edit(p,id){
