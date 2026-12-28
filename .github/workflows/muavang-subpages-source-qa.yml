@@ -60,3 +60,5 @@ jobs:
           PY
           pnpm run build-git
           rm -f .env
+
+# Retry build-only QA after WordPress connection timeout; no deployment.
