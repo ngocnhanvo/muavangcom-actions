@@ -15,7 +15,7 @@ const ctx=await b.newContext();const page=await ctx.newPage();
 await page.goto(m.target+'/wp-login.php',{waitUntil:'domcontentloaded'});await page.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);await page.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);await page.locator('#wp-submit').click();await page.waitForURL(u=>u.origin===m.target&&u.pathname.includes('/wp-admin/'),{timeout:45000});
 const n=(await (await ctx.request.get(m.target+'/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();assert.match(n,/^[a-f0-9]{10}$/i);const headers={'X-WP-Nonce':n};
 async function api(method,path,body,extra={}){
- const r=await ctx.request[method](m.target+'/wp-json/'+path,{headers:{...headers,...extra},...(body===undefined?{}:{data:body}),timeout:60000});
+ let r;for(let attempt=0;attempt<(method==='get'?4:1);attempt++){try{r=await ctx.request[method](m.target+'/wp-json/'+path,{headers:{...headers,...extra},...(body===undefined?{}:{data:body}),timeout:60000});break}catch(e){console.log('REQUEST_TRANSPORT '+method+' '+path.split('?')[0]+' attempt '+(attempt+1)+' '+String(e.message).split('\n')[0]);if(method!=='get'||attempt===3)throw e;await new Promise(resolve=>setTimeout(resolve,1000*(attempt+1)))}}
  if(![200,201].includes(r.status())){let code='';try{code=String((await r.json()).code||'').replace(/[^a-z0-9_-]/gi,'').slice(0,70)}catch{}throw Error(method+' '+path+' HTTP '+r.status()+' '+code)}
  return r.json();
 }
