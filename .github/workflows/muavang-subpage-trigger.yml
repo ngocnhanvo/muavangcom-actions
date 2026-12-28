@@ -24,3 +24,5 @@ jobs:
         run: node scripts/muavang-subpage-trigger-build.cjs
 
 # Approved second build: taxonomy refresh, native routes and SEO readback all pass.
+
+# Approved child-page production full build via native force checkbox.
