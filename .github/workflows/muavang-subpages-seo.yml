@@ -31,3 +31,5 @@ jobs:
           path: evidence/
 
 # Retry native SEO diagnostic after syntax correction.
+
+# Read back native SEO values after editor form redirect.
