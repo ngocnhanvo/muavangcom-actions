@@ -2,7 +2,7 @@ name: Mua Vang subpages draft native gate
 on:
   push:
     branches: [main]
-    paths: ['tests/muavang-subpages-manifest.json']
+    paths: ['tests/muavang-subpages-manifest.json', '.github/workflows/muavang-subpages-drafts.yml', 'scripts/muavang-subpages-drafts.cjs']
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,13 +13,13 @@ jobs:
   cms-drafts:
     if: github.repository == 'ngocnhanvo/muavangcom-actions'
     runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - name: Install isolated Playwright
         run: |
-          npm install --no-save --no-package-lock playwright@1.58.2
-          npx playwright install --with-deps chromium
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
       - name: Native WordPress draft import gate
         env:
           WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
@@ -40,15 +40,21 @@ jobs:
           ref: 55b755a2273520ffd460f97983969821fc2982b3
           token: ${{ secrets.SOURCE_REPO_PAT }}
           persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
-      - run: npm ci
+          node-version: '24'
+      - run: pnpm install --frozen-lockfile
       - name: Compile changed Astro templates
         run: |
           node --input-type=module <<'JS'
           import { readFileSync } from 'node:fs';
-          import { transform } from '@astrojs/compiler';
+          import { createRequire } from 'node:module';
+          const require=createRequire(import.meta.url);
+          const compilerPath=createRequire(require.resolve('astro/package.json')).resolve('@astrojs/compiler');
+          const {transform}=await import(compilerPath);
           const paths=['src/astro/components/MuaVangReference/SubpageSection.astro','src/astro/components/MuaVangReference/ReferenceMenu.astro','src/astro/components/MuaVangReference/Section.astro','src/astro/components/Layout/Layout.astro','src/astro/pages/MuaVangPublicPage.astro'];
           for (const p of paths) {const r=await transform(readFileSync(p,'utf8'),{filename:p});if(r.diagnostics?.some(d=>d.severity===1))throw Error(p+' compiler diagnostic');console.log('ASTRO_TEMPLATE_COMPILE '+p);}
           JS
