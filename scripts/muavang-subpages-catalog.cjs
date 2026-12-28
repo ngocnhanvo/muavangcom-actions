@@ -68,16 +68,20 @@ async function relationField(route,field,id){
  throw Error('unsupported ACF relationship schema '+field);
 }
 const relationId=x=>Number(Array.isArray(x)?x[0]?.ID??x[0]?.id??x[0]:x?.ID??x?.id??x);
+const standardTags=await get('wc/v3/products/tags?slug=standard&per_page=100');assert.ok(standardTags.length<=1);
+const standardTag=standardTags[0]||await post('wc/v3/products/tags',{name:'Standard',slug:'standard'});assert.equal(standardTag.slug,'standard');assert.ok(standardTag.id>0);console.log('STANDARD_TAG_PASS '+standardTag.id);
 const pairs={768:67,764:69,760:313};
 const productIds=new Map;
 for(const p of [...m.products].sort((a,b)=>a.locale==='vi'&&b.locale!=='vi'?-1:a.locale!=='vi'&&b.locale==='vi'?1:0)){
  const category=ids.get(p.category);assert.ok(category);const images=[];for(const img of p.images)images.push({id:await media(img,p.title)});
  const sku=p.sku?(p.locale==='en'?p.sku+'-en':p.sku):'';
  const rows=await get('wc/v3/products?slug='+enc(p.slug)+'&status=any&per_page=100');assert.ok(rows.length<=1);
- const payload={name:p.title,slug:p.slug,type:'simple',status:'draft',description:'<p>'+p.description+'</p>',short_description:'<p>'+p.description+'</p>',regular_price:'',sale_price:'',sku,categories:[{id:category}],images,meta_data:[{key:'mv_source_id',value:String(p.sourceId)},{key:'mv_source_url',value:p.sourceUrl},{key:'mv_source_sku',value:p.sku}]};
+ const payload={name:p.title,slug:p.slug,type:'simple',status:'draft',description:'<p>'+p.description+'</p>',short_description:'<p>'+p.description+'</p>',regular_price:'',sale_price:'',sku,categories:[{id:category}],tags:p.locale==='vi'?[{id:standardTag.id}]:[],images,meta_data:[{key:'mv_source_id',value:String(p.sourceId)},{key:'mv_source_url',value:p.sourceUrl},{key:'mv_source_sku',value:p.sku}]};
  let q=rows[0];
  if(q){assert.equal(q.status,'draft');assert.ok(q.meta_data.some(x=>x.key==='mv_source_id'&&String(x.value)===String(p.sourceId)),'unexpected product collision '+p.slug)}
  else q=await post('wc/v3/products',payload);
+ if(p.locale==='vi'&&!q.tags.some(t=>t.id===standardTag.id)){q=await post('wc/v3/products/'+q.id,{tags:[...q.tags.map(t=>({id:t.id})),{id:standardTag.id}]});}
+ if(p.locale==='vi')assert.ok(q.tags.some(t=>t.id===standardTag.id),'missing ACF canonical standard tag');
  const acf={product_lang:p.locale};if(pairs[p.sourceId]){const parent=productIds.get(pairs[p.sourceId]);assert.ok(parent);acf.origin_product_id=await relationField('wp/v2/product/'+q.id,'origin_product_id',parent)}
  await post('wp/v2/product/'+q.id,{acf});
  const w=await get('wp/v2/product/'+q.id+'?context=edit');assert.equal(lang(w.acf.product_lang),p.locale);if(acf.origin_product_id)assert.equal(relationId(w.acf.origin_product_id),relationId(acf.origin_product_id));
