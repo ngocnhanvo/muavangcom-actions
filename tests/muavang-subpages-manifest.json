@@ -1,0 +1,323 @@
+{
+  "schema": 1,
+  "knowledgeSha": "a3d012aa57e224ffe5e49278a83734fdaab3b822",
+  "astroSha": "55b755a2273520ffd460f97983969821fc2982b3",
+  "target": "https://admin.muavang.ap.vn",
+  "home": [
+    82635,
+    82637
+  ],
+  "source": "https://bachthao.com",
+  "pages": [
+    {
+      "role": "about",
+      "locale": "vi",
+      "slug": "gioi-thieu",
+      "title": "Giới thiệu",
+      "key": "mv-about",
+      "action": "MuaVangPublicPage",
+      "tables": [
+        "mv_sub_about_vi"
+      ],
+      "rows": [
+        [
+          "MÙA VÀNG",
+          "Gieo niềm tin trên đất Việt",
+          "<p>Công ty Cổ phần Giống cây trồng Mùa Vàng thành lập năm 2012, hoạt động trong lĩnh vực hạt giống, phân bón, thuốc bảo vệ thực vật, nông sản và tư vấn kỹ thuật nông nghiệp.</p>",
+          "Tìm hiểu sản phẩm",
+          "/san-pham"
+        ],
+        [
+          "ĐỊNH HƯỚNG",
+          "Đồng hành cùng nhà nông",
+          "<p>Hướng đến sản xuất nông nghiệp hiệu quả, phát triển giống cây trồng và chia sẻ kiến thức canh tác phù hợp với nhu cầu thực tế.</p>",
+          "Liên hệ",
+          "/lien-he"
+        ]
+      ]
+    },
+    {
+      "role": "about",
+      "locale": "en",
+      "slug": "about-us",
+      "title": "About us",
+      "key": "mv-about",
+      "action": "MuaVangPublicPage",
+      "tables": [
+        "mv_sub_about_en"
+      ],
+      "rows": [
+        [
+          "MUA VANG",
+          "Growing trust in Vietnamese agriculture",
+          "<p>Established in 2012, Mua Vang Seed Joint Stock Company works with seeds, fertilizers, crop protection products, agricultural produce and technical advice.</p>",
+          "Explore products",
+          "/products"
+        ],
+        [
+          "OUR FOCUS",
+          "Working alongside growers",
+          "<p>Our focus is practical cultivation knowledge, crop varieties and more effective agricultural production.</p>",
+          "Contact us",
+          "/contact"
+        ]
+      ]
+    },
+    {
+      "role": "products",
+      "locale": "vi",
+      "slug": "san-pham",
+      "title": "Sản phẩm",
+      "key": "ssr-products",
+      "action": "ProductsSSRPage",
+      "tables": [
+        "mv_sub_products_vi"
+      ],
+      "rows": [
+        [
+          "DANH MỤC",
+          "Chọn nhóm sản phẩm",
+          "<p>Khám phá các nhóm hạt giống và sản phẩm đầu vào phục vụ canh tác. Vui lòng liên hệ để xác nhận giá và tình trạng cung ứng.</p>",
+          "Danh mục hạt giống",
+          "/san-pham/danh-muc-hat-giong"
+        ],
+        [
+          "VẬT TƯ",
+          "Danh mục sản phẩm",
+          "<p>Phân bón, thuốc bảo vệ thực vật và nông sản hữu cơ.</p>",
+          "Xem danh mục",
+          "/san-pham/danh-muc-san-pham"
+        ]
+      ]
+    },
+    {
+      "role": "products",
+      "locale": "en",
+      "slug": "products",
+      "title": "Products",
+      "key": "ssr-products",
+      "action": "ProductsSSRPage",
+      "tables": [
+        "mv_sub_products_en"
+      ],
+      "rows": [
+        [
+          "CATALOGUE",
+          "Explore product groups",
+          "<p>Browse seed varieties and agricultural inputs. Please contact us to confirm pricing and availability.</p>",
+          "Seed portfolio",
+          "/products/seed-portfolio"
+        ],
+        [
+          "INPUTS",
+          "Agricultural products",
+          "<p>Fertilizers, crop protection products and organic agricultural produce.</p>",
+          "Explore inputs",
+          "/products/input-products"
+        ]
+      ]
+    },
+    {
+      "role": "services",
+      "locale": "vi",
+      "slug": "dich-vu",
+      "title": "Dịch vụ",
+      "key": "mv-services",
+      "action": "MuaVangPublicPage",
+      "tables": [
+        "mv_sub_services_vi"
+      ],
+      "rows": [
+        [
+          "TƯ VẤN",
+          "Tư vấn khoa học nông nghiệp",
+          "<p>Trao đổi nhu cầu lựa chọn giống và kỹ thuật canh tác; liên hệ để được tư vấn theo điều kiện thực tế.</p>",
+          "Liên hệ tư vấn",
+          "/lien-he"
+        ],
+        [
+          "TÀI LIỆU",
+          "Sách khoa học kỹ thuật nông nghiệp",
+          "<p>Tìm hiểu tài liệu kỹ thuật phục vụ sản xuất nông nghiệp.</p>",
+          "Hỏi về tài liệu",
+          "/lien-he"
+        ],
+        [
+          "KHUYẾN NÔNG",
+          "Truyền thông kỹ thuật nông nghiệp",
+          "<p>Chia sẻ thông tin về chăm sóc cây trồng, theo dõi sâu bệnh và kỹ thuật canh tác.</p>",
+          "Liên hệ",
+          "/lien-he"
+        ],
+        [
+          "CẢNH QUAN",
+          "Chăm sóc cây cảnh",
+          "<p>Chăm sóc sân vườn, cắt tỉa cây, vệ sinh cảnh quan, tưới nước và bảo dưỡng cây theo nhu cầu.</p>",
+          "Trao đổi yêu cầu",
+          "/lien-he"
+        ]
+      ]
+    },
+    {
+      "role": "services",
+      "locale": "en",
+      "slug": "services",
+      "title": "Services",
+      "key": "mv-services",
+      "action": "MuaVangPublicPage",
+      "tables": [
+        "mv_sub_services_en"
+      ],
+      "rows": [
+        [
+          "ADVICE",
+          "Agricultural consulting",
+          "<p>Discuss seed selection and cultivation needs with our team.</p>",
+          "Get advice",
+          "/contact"
+        ],
+        [
+          "RESOURCES",
+          "Agricultural science books",
+          "<p>Explore technical resources for agricultural production.</p>",
+          "Ask about resources",
+          "/contact"
+        ],
+        [
+          "EXTENSION",
+          "Agricultural technical communication",
+          "<p>Sharing information on crop care, pest monitoring and cultivation practices.</p>",
+          "Contact us",
+          "/contact"
+        ],
+        [
+          "LANDSCAPING",
+          "Garden and ornamental plant care",
+          "<p>Garden maintenance, pruning, cleaning, watering and ongoing plant care according to your needs.</p>",
+          "Discuss your needs",
+          "/contact"
+        ]
+      ]
+    },
+    {
+      "role": "news",
+      "locale": "vi",
+      "slug": "tin-tuc",
+      "title": "Tin tức",
+      "key": "ssr-posts",
+      "action": "PostsPage",
+      "tables": [
+        "mv_sub_news_vi"
+      ],
+      "rows": [
+        [
+          "TIN MÙA VÀNG",
+          "Thông tin về giống cây trồng",
+          "<p>Tìm hiểu các giống cây trồng và những thông tin liên quan đến sản xuất nông nghiệp.</p>",
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "role": "news",
+      "locale": "en",
+      "slug": "news",
+      "title": "News",
+      "key": "ssr-posts",
+      "action": "PostsPage",
+      "tables": [
+        "mv_sub_news_en"
+      ],
+      "rows": [
+        [
+          "MUA VANG NEWS",
+          "Crop variety updates",
+          "<p>Explore crop varieties and agricultural updates.</p>",
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "role": "knowledge",
+      "locale": "vi",
+      "slug": "kien-thuc-nha-nong",
+      "title": "Kiến thức nhà nông",
+      "key": "mv-knowledge",
+      "action": "MuaVangPublicPage",
+      "tables": [
+        "mv_sub_knowledge_vi"
+      ],
+      "rows": [
+        [
+          "KIẾN THỨC NHÀ NÔNG",
+          "Nội dung đang được chuẩn bị",
+          "<p>Chưa có bài viết trong chuyên mục này. Vui lòng quay lại sau hoặc liên hệ để trao đổi nhu cầu tư vấn.</p>",
+          "Liên hệ tư vấn",
+          "/lien-he"
+        ]
+      ]
+    },
+    {
+      "role": "knowledge",
+      "locale": "en",
+      "slug": "farming-knowledge",
+      "title": "Farming knowledge",
+      "key": "mv-knowledge",
+      "action": "MuaVangPublicPage",
+      "tables": [
+        "mv_sub_knowledge_en"
+      ],
+      "rows": [
+        [
+          "FARMING KNOWLEDGE",
+          "Articles are coming soon",
+          "<p>No articles have been published in this section yet. Please check back or contact us for advice.</p>",
+          "Contact us",
+          "/contact"
+        ]
+      ]
+    },
+    {
+      "role": "contact",
+      "locale": "vi",
+      "slug": "lien-he",
+      "title": "Liên hệ",
+      "key": "mv-contact",
+      "action": "MuaVangPublicPage",
+      "tables": [
+        "mv_sub_contact_vi"
+      ],
+      "rows": [
+        [
+          "THÔNG TIN LIÊN HỆ",
+          "@[tencongty]",
+          "<p>Địa chỉ: @[diachihcm]</p><p>Điện thoại: @[sodienthoaiHCM]</p><p>Email: @[emailhcm]</p>",
+          "Gọi tư vấn",
+          "tel:@[sodienthoaiHCM]"
+        ]
+      ]
+    },
+    {
+      "role": "contact",
+      "locale": "en",
+      "slug": "contact",
+      "title": "Contact",
+      "key": "mv-contact",
+      "action": "MuaVangPublicPage",
+      "tables": [
+        "mv_sub_contact_en"
+      ],
+      "rows": [
+        [
+          "CONTACT",
+          "@[tencongty]",
+          "<p>Address: @[diachihcm]</p><p>Phone: @[sodienthoaiHCM]</p><p>Email: @[emailhcm]</p>",
+          "Call us",
+          "tel:@[sodienthoaiHCM]"
+        ]
+      ]
+    }
+  ]
+}
