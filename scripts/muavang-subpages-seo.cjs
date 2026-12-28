@@ -19,8 +19,8 @@ const current=await field.inputValue();console.log('SEO_FIELD '+p.slug+' '+JSON.
 if(process.env.APPLY_SEO==='yes'){
 // Use the native edit form without changing editor content; keep the native save handler.
 await field.evaluate((e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));},d);
-assert.equal(await field.inputValue(),d);const btn=page.locator('#publish');assert.equal(await btn.count(),1);await btn.click();await page.waitForLoadState('domcontentloaded');await page.locator('#post_ID').waitFor({timeout:60000});
-const v=await get(id);assert.equal(hash(v.content.raw),hash(x.content.raw),'native content altered');assert.equal(v.slug,p.slug);assert.equal(v.status,'publish');assert.equal(v.yoast_head_json?.description,d,'Yoast description readback '+p.slug);
+assert.equal(await field.inputValue(),d);const btn=page.locator('#publish');assert.equal(await btn.count(),1);await btn.click();
+let v;for(let retry=0;retry<10;retry++){v=await get(id);if(v.yoast_head_json?.description===d)break;await new Promise(resolve=>setTimeout(resolve,1000));}assert.equal(hash(v.content.raw),hash(x.content.raw),'native content altered');assert.equal(v.slug,p.slug);assert.equal(v.status,'publish');assert.equal(v.yoast_head_json?.description,d,'Yoast description readback '+p.slug);
 out.push({id,slug:p.slug,description:d,hash:hash(v.content.raw)});console.log('SEO_PASS '+p.slug);
 }
 }
