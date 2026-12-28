@@ -39,7 +39,7 @@ async function media(url,title){
  if(imageIds.has(url))return imageIds.get(url);
  const u=new URL(url);assert.equal(u.origin,m.source);assert.ok(u.pathname.startsWith('/wp-content/uploads/'));
  const filename=decodeURIComponent(u.pathname.split('/').pop());assert.match(filename,/^[A-Za-z0-9_.-]+\.(?:jpe?g|png|webp)$/i);
- const res=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(30000)});assert.ok(res.ok,'source media '+res.status());const data=Buffer.from(await res.arrayBuffer());assert.ok(data.length>100&&data.length<16*1024*1024);
+ const res=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(30000)});assert.ok(res.ok,'source media '+res.status);const data=Buffer.from(await res.arrayBuffer());assert.ok(data.length>100&&data.length<16*1024*1024);
  const mime=data[0]===0xff&&data[1]===0xd8?'image/jpeg':data.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))?'image/png':data.subarray(0,4).toString()==='RIFF'&&data.subarray(8,12).toString()==='WEBP'?'image/webp':'';
  assert.ok(mime,'invalid source media');const sha=h(data);const slug=filename.replace(/\.[^.]+$/,'').toLowerCase().replace(/[^a-z0-9_-]/g,'-');
  const candidates=await get('wp/v2/media?context=edit&search='+enc(filename.replace(/\.[^.]+$/,''))+'&per_page=100');
