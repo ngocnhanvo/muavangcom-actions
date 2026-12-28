@@ -34,7 +34,7 @@ function wp_verify_nonce($value,$action) { return $value==='fixture-nonce' && $a
 function get_transient($key) { return $key==='esc_vb_'.hash('sha256','fixture-ticket') ? ['user_id'=>61] : false; }
 function current_user_can($cap,$id=0) { return ($cap==='upload_files' || $cap==='edit_theme_options' || $cap==='edit_post') && $id!==902; }
 function user_can($user,$cap,$id=0) { return current_user_can($cap,$id); }
-function wp_get_attachment_image_src($id,$size) { return $id===401?['https://admin.builder.example.test/wp-content/uploads/new.jpg',100,100]:false; }
+function wp_get_attachment_image_src($id,$size) { return $id===401?[!empty($GLOBALS['relative_info_media'])?'/wp-content/uploads/new.jpg':'https://admin.builder.example.test/wp-content/uploads/new.jpg',100,100]:false; }
 function get_post($id) { return isset($GLOBALS['posts'][$id]) ? clone $GLOBALS['posts'][$id] : null; }
 function get_post_field($key,$id) { return get_post($id)->$key ?? ''; }
 function get_post_meta($id,$key,$single) { return $GLOBALS['meta'][$id][$key] ?? ''; }
@@ -171,6 +171,14 @@ denied(esc_vb_footer_bct_read(request(['field'=>'logo','page_id'=>42])),'footer_
 $snapshot=esc_vb_info_preview_snapshot(41,(object)['ID'=>61]);
 confirm($snapshot['lang']==='vi' && $snapshot['values']['logo']['src']===wp_get_attachment_url(401) && $snapshot['values']['facebook']==='https://facebook.com/fixture','Fresh private Info snapshot');
 confirm(esc_vb_info_preview_snapshot(42,(object)['ID'=>61])===null,'No cross-language unauthorized snapshot');
+$GLOBALS['relative_info_media']=true;
+$relativeLogo=data(esc_vb_footer_bct_read(request(['field'=>'logo'])));
+confirm($relativeLogo['src']==='https://admin.builder.example.test/wp-content/uploads/new.jpg','Relative WordPress image URL must use WordPress origin, not Astro iframe origin');
+$relativeSnapshot=esc_vb_info_preview_snapshot(41,(object)['ID'=>61]);
+confirm($relativeSnapshot['values']['logo']['src']===$relativeLogo['src'],'Relative media snapshot must publish normalized URL');
+$relativeNoop=data(esc_vb_footer_bct_save(request(['field'=>'logo','expected_version'=>$relativeLogo['version'],'media_id'=>401])));
+confirm($relativeNoop['src']===$relativeLogo['src'],'Media save result uses absolute WordPress URL for AJAX preview');
+unset($GLOBALS['relative_info_media']);
 
 $table=['table_id'=>'fixture_gallery'];
 $image=$table+['row'=>0,'field'=>'image'];
