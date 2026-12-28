@@ -1,0 +1,26 @@
+name: Mua Vang child pages public browser QA
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-subpage-public-qa.yml','scripts/muavang-subpages-public-qa.cjs']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: muavang-child-pages-public-qa
+  cancel-in-progress: false
+jobs:
+  qa:
+    if: github.repository == 'ngocnhanvo/muavangcom-actions'
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - run: node scripts/muavang-subpages-public-qa.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: muavang-subpage-public-evidence
+          path: evidence/
