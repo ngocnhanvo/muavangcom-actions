@@ -1,8 +1,5 @@
 name: Mua Vang subpage SEO descriptions
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/muavang-subpages-seo.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,7 +19,7 @@ jobs:
         env:
           WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
           WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
-          APPLY_SEO: 'yes'
+          APPLY_SEO: 'no'
         run: node scripts/muavang-subpages-seo.cjs
       - uses: actions/upload-artifact@v4
         if: always()
