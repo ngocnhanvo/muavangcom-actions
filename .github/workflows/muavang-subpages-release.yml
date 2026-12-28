@@ -22,7 +22,7 @@ jobs:
         env:
           WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
           WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
-          RELEASE_CONFIRM: preflight
+          RELEASE_CONFIRM: publish-muavang-subpages
         run: node scripts/muavang-subpages-release.cjs
       - uses: actions/upload-artifact@v4
         if: always()
