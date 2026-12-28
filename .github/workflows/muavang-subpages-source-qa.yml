@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/muavangcom-astro
-          ref: f4f6da4298a4c4e98c309447c9873adf38159b53
+          ref: 69ce9ef359084702ecf04cc166af75a7501d9cc3
           token: ${{ secrets.SOURCE_REPO_PAT }}
           persist-credentials: false
       - uses: pnpm/action-setup@v4
@@ -83,10 +83,16 @@ jobs:
                       assert r.status==200
                       data=r.read()
                       assert not re.search(rb'>\s*\[table id=mv_sub_',data), 'Visible raw TablePress placeholder'
+                      assert b'mv-reference-chrome' in data and b'id="nav"' in data and b'mv-menu-root' in data, 'Missing shared Mua Vang header/footer'
+                      assert b'id="desktop-menu"' not in data,'Generic header leaked into Mua Vang inner page'
                       print('LOCAL_ROUTE_PASS',path)
               except Exception as e:
                   raise RuntimeError(f'Local SSR route {path}: {e}') from None
           print('LOCAL_ROUTE_GATE_PASS',len(paths))
+          for path in ["/san-pham/bap-nep-lai-cam-tu-f1"]:
+              with urllib.request.urlopen("http://127.0.0.1:4321"+path,timeout=40) as r:
+                  data=r.read(); assert r.status==200 and b"mv-reference-chrome" in data and b"mv-menu-root" in data
+                  print("LOCAL_DETAIL_CHROME_PASS",path)
           PY
 
 # Retry build-only QA after WordPress connection timeout; no deployment.
