@@ -45,17 +45,17 @@ async function media(url,title){
  const candidates=await get('wp/v2/media?context=edit&search='+enc(filename.replace(/\.[^.]+$/,''))+'&per_page=100');
  let item;
  for(const q of candidates){
-  if(!q.source_url)continue;const u2=new URL(q.source_url);if(u2.origin!==m.target)continue;
+  if(!q.source_url)continue;const u2=new URL(q.source_url,m.target);if(u2.origin!==m.target)continue;
   if(decodeURIComponent(u2.pathname.split('/').pop())!==filename)continue;
-  const check=await fetch(q.source_url,{signal:AbortSignal.timeout(30000)});if(check.ok&&h(Buffer.from(await check.arrayBuffer()))===sha){item=q;break}
+  const check=await fetch(u2.href,{signal:AbortSignal.timeout(30000)});if(check.ok&&h(Buffer.from(await check.arrayBuffer()))===sha){item=q;break}
   throw Error('existing destination basename has different bytes: '+filename);
  }
  if(!item){
   item=await api('post','wp/v2/media',data,{'Content-Type':mime,'Content-Disposition':'attachment; filename="'+filename+'"'});
   item=await post('wp/v2/media/'+item.id,{title,alt_text:title});
  }
- assert.equal(new URL(item.source_url).origin,m.target);assert.equal(decodeURIComponent(new URL(item.source_url).pathname.split('/').pop()),filename);
- const verify=await fetch(item.source_url,{signal:AbortSignal.timeout(30000)});assert.ok(verify.ok);assert.equal(h(Buffer.from(await verify.arrayBuffer())),sha,'media byte readback '+filename);
+ const targetMedia=new URL(item.source_url,m.target);assert.equal(targetMedia.origin,m.target);assert.equal(decodeURIComponent(targetMedia.pathname.split('/').pop()),filename);
+ const verify=await fetch(targetMedia.href,{signal:AbortSignal.timeout(30000)});assert.ok(verify.ok);assert.equal(h(Buffer.from(await verify.arrayBuffer())),sha,'media byte readback '+filename);
  imageIds.set(url,item.id);out.media.push({source:url,id:item.id,filename,sha256:sha});write();return item.id;
 }
 const pairs={768:67,764:69,760:313};
