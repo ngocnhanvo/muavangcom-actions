@@ -31,6 +31,8 @@ const compiled = ts.transpileModule(drafts, {
 }).outputText;
 const ajax = await readFile(path.join(astro,'src/lib/wordpress/builderItemAjax.ts'),'utf8');
 const compiledAjax = ts.transpileModule(ajax,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;
+const identity=await readFile(path.join(astro,'src/lib/wordpress/builderTableIdentity.ts'),'utf8');
+const compiledIdentity=ts.transpileModule(identity,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;
 const parentOrigin = 'https://admin.builder.example.test';
 const previewOrigin = 'https://preview.builder.example.test';
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jatsAAAAASUVORK5CYII=', 'base64');
@@ -85,7 +87,7 @@ try {
     const frame = page.frame({url:previewOrigin+'/'});
     assert(frame, 'Preview iframe did not load');
     await frame.addScriptTag({content:inline});
-    await frame.addScriptTag({content:'(()=>{const ajaxExports={};((exports)=>{'+compiledAjax+'})(ajaxExports);const require=(name)=>{if(name!=="./builderItemAjax")throw new Error("Unexpected fixture module: "+name);return ajaxExports;};const exports={};'+compiled+
+    await frame.addScriptTag({content:'(()=>{const identityExports={};((exports)=>{'+compiledIdentity+'})(identityExports);const ajaxExports={};const require=(name)=>{if(name==="./builderItemAjax")return ajaxExports;if(name==="./builderTableIdentity")return identityExports;throw new Error("Unexpected fixture module: "+name);};((exports)=>{'+compiledAjax+'})(ajaxExports);const exports={};'+compiled+
       ';exports.installBuilderSectionDrafts(document,'+encode(parentOrigin)+
       ',m=>window.parent.postMessage(m,'+encode(parentOrigin)+'));})()'});
     assert.deepEqual(errors,[], 'Preview scripts must initialize without errors');
