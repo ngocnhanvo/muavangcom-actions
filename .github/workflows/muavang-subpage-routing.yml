@@ -1,0 +1,33 @@
+name: Mua Vang subpage WordPress URL routing
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-subpage-routing.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: muavang-subpage-routing
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.repository == 'ngocnhanvo/muavangcom-actions'
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Scoped release gate
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+          APPLY_ROUTES: 'no'
+        run: node scripts/muavang-subpage-routing.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: muavang-subpage-routing-evidence
+          path: evidence/
+
+# Retry native SEO diagnostic after syntax correction.
