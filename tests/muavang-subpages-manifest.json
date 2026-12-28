@@ -284,7 +284,7 @@
       "locale": "vi",
       "slug": "lien-he",
       "title": "Liên hệ",
-      "key": "mv-contact",
+      "key": "contact",
       "action": "MuaVangPublicPage",
       "tables": [
         "mv_sub_contact_vi"
@@ -293,7 +293,7 @@
         [
           "THÔNG TIN LIÊN HỆ",
           "@[tencongty]",
-          "<p>Địa chỉ: @[diachihcm]</p><p>Điện thoại: @[sodienthoaiHCM]</p><p>Email: @[emailhcm]</p>",
+          "<p>Địa chỉ: @[diachiHCM]</p><p>Điện thoại: @[sodienthoaiHCM]</p><p>Email: @[emailHCM]</p>",
           "Gọi tư vấn",
           "tel:@[sodienthoaiHCM]"
         ]
@@ -304,7 +304,7 @@
       "locale": "en",
       "slug": "contact",
       "title": "Contact",
-      "key": "mv-contact",
+      "key": "contact",
       "action": "MuaVangPublicPage",
       "tables": [
         "mv_sub_contact_en"
@@ -313,7 +313,7 @@
         [
           "CONTACT",
           "@[tencongty]",
-          "<p>Address: @[diachihcm]</p><p>Phone: @[sodienthoaiHCM]</p><p>Email: @[emailhcm]</p>",
+          "<p>Address: @[diachiHCM]</p><p>Phone: @[sodienthoaiHCM]</p><p>Email: @[emailHCM]</p>",
           "Call us",
           "tel:@[sodienthoaiHCM]"
         ]
