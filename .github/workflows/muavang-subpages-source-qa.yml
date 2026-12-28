@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/muavangcom-astro
-          ref: e831a6319ee8f80468e70e1b5088430dd5c08876
+          ref: f4f6da4298a4c4e98c309447c9873adf38159b53
           token: ${{ secrets.SOURCE_REPO_PAT }}
           persist-credentials: false
       - uses: pnpm/action-setup@v4
