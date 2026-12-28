@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "enabled": false,
+  "enabled": true,
   "actions_repo": "ngocnhanvo/muavangcom-actions",
   "php": {
     "workflow": "muavang-php-release.yml",
