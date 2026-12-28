@@ -8,7 +8,7 @@ const hash=s=>crypto.createHash('sha256').update(s).digest('hex');
 const ctx=await b.newContext(),page=await ctx.newPage();
 await page.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded'});await page.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);await page.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);await page.locator('#wp-submit').click();await page.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:45000});
 const n=(await(await ctx.request.get(origin+'/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();assert.match(n,/^[a-f0-9]{10}$/i);const headers={'X-WP-Nonce':n};
-async function get(id){let r=await ctx.request.get(origin+'/wp-json/wp/v2/pages/'+id+'?context=edit',{headers,timeout:60000});assert.equal(r.status(),200);return r.json()}
+async function get(id){let r;for(let attempt=0;attempt<4;attempt++){try{r=await ctx.request.get(origin+'/wp-json/wp/v2/pages/'+id+'?context=edit',{headers,timeout:60000});break}catch(e){if(attempt===3)throw e;await new Promise(resolve=>setTimeout(resolve,1000*(attempt+1)));}}assert.equal(r.status(),200);return r.json()}
 const homeHashes=['1b834519c0cede3fcedd45306ff2db9a7e0a40d5a18376e05f745f03464e0cba','a9b99ed8ab1347c36d417d69320c563e8d45419a04eddc3245e7c533b266c5ec'];for(let i=0;i<2;i++)assert.equal(hash((await get([82635,82637][i])).content.raw),homeHashes[i]);
 for(let i=0;i<ids.length;i++){
 const id=ids[i], x=await get(id), p=m.pages[i], d=descriptions[i];assert.equal(x.slug,p.slug);assert.equal(x.status,'publish');assert.equal(x.acf.key,p.key);assert.equal(x.acf.product_lang?.value??x.acf.product_lang,p.locale);for(const t of p.tables)assert.ok(x.content.raw.includes(t));
