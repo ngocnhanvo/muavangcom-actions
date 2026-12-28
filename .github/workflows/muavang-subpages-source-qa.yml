@@ -59,6 +59,34 @@ jobs:
           Path('.env').write_text(data,encoding='utf-8')
           PY
           pnpm run build-git
-          rm -f .env
+          # Exercise the exact generated Node entry, not only static compilation.
+          HOST=127.0.0.1 PORT=4321 rootDir=dist/ node --env-file=.env dist/server/entry.mjs >"$RUNNER_TEMP/mv-local-ssr.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; rm -f .env' EXIT
+          python3 - <<'PY'
+          import json,re,time,urllib.request
+          from pathlib import Path
+          common=json.loads(Path('dist/client/data/cms-common.json').read_text())
+          cats=common.get('productCategories',[])
+          assert len(cats)>=25, f'Taxonomy snapshot only has {len(cats)} terms'
+          paths=["/gioi-thieu","/about-us","/san-pham","/products","/dich-vu","/services","/tin-tuc","/news","/kien-thuc-nha-nong","/farming-knowledge","/lien-he","/contact","/san-pham/danh-muc-hat-giong","/san-pham/danh-muc-san-pham","/san-pham/hat-giong-bap-nep-lai","/san-pham/hat-giong-bap-ngot-lai","/san-pham/hat-giong-co-cho-gia-suc","/san-pham/hat-giong-hoa-cao-cap","/san-pham/hat-giong-lua","/san-pham/hat-giong-rau-lai-f1","/products/high-quality-fertilizers","/products/hybrid-flower-seeds","/products/hybrid-forage-seeds","/products/hybrid-vegetable-seeds","/products/input-products","/san-pham/nong-san-huu-co","/products/organic-agricultural-produces","/products/pesticides","/san-pham/phan-bon-cao-cap","/products/rice-inbred-and-hybrid-seeds","/products/seed-portfolio","/products/sweet-corn-hybrid-seeds","/san-pham/thuoc-bao-ve-thuc-vat","/products/waxy-corn-hybrid-seeds"]
+          for i in range(30):
+              try:
+                  with urllib.request.urlopen('http://127.0.0.1:4321/gioi-thieu',timeout=2) as r:
+                      if r.status==200: break
+              except Exception:
+                  time.sleep(1)
+          else: raise RuntimeError('Local generated Node entry did not start')
+          for path in paths:
+              try:
+                  with urllib.request.urlopen('http://127.0.0.1:4321'+path,timeout=40) as r:
+                      assert r.status==200
+                      data=r.read()
+                      assert not re.search(rb'>\s*\[table id=mv_sub_',data), 'Visible raw TablePress placeholder'
+                      print('LOCAL_ROUTE_PASS',path)
+              except Exception as e:
+                  raise RuntimeError(f'Local SSR route {path}: {e}') from None
+          print('LOCAL_ROUTE_GATE_PASS',len(paths))
+          PY
 
 # Retry build-only QA after WordPress connection timeout; no deployment.
