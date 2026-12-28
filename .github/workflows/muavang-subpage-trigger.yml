@@ -1,0 +1,24 @@
+name: Mua Vang approved child page native Build Website
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-subpage-trigger.yml']
+permissions:
+  contents: read
+concurrency:
+  group: muavang-native-build-trigger
+  cancel-in-progress: false
+jobs:
+  trigger:
+    if: github.repository == 'ngocnhanvo/muavangcom-actions' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Click the existing native Build Website button
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/muavang-subpage-trigger-build.cjs
