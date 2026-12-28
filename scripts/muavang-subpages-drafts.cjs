@@ -26,7 +26,8 @@ const labels={vi:['Dòng giới thiệu','Tiêu đề','Nội dung','Nhãn liên
  const lookup=async(id)=>{const r=await ctx.request.get(origin+'/wp-json/tablepress/v1/table/'+id,{headers});if(r.status()===404)return null;assert.equal(r.status(),200,'TABLE GET '+id+' '+r.status());const v=await r.json();return v.success===true?v:null};
  async function table(p){
   const id=p.tables[0];let v=await lookup(id);
-  if(v){assert.equal(v.title,'Mùa Vàng · '+p.title+' ('+p.locale.toUpperCase()+')');assert.deepEqual(v.fields.map(x=>x.key),fields);assert.equal(v.items.length,p.rows.length);out.tables.push({id,reused:true});write();return}
+  const repair=Boolean(v&&p.role==='contact'&&JSON.stringify(v.items).match(/diachihcm|emailhcm/));
+  if(v&&!repair){assert.equal(v.title,'Mùa Vàng · '+p.title+' ('+p.locale.toUpperCase()+')');assert.deepEqual(v.fields.map(x=>x.key),fields);assert.equal(v.items.length,p.rows.length);out.tables.push({id,reused:true});write();return}
   const data=[fields,labels[p.locale],...p.rows];assert.ok(data.every(row=>row.length===fields.length));
   const table={id,name:'Mùa Vàng · '+p.title+' ('+p.locale.toUpperCase()+')',description:'Nội dung trang con Mùa Vàng; nguồn tham khảo Bách Thảo, 29/12/2026.',data,options:{table_head:false,table_foot:false,alternating_row_colors:false},visibility:{rows:data.map(()=>1),columns:fields.map(()=>1)}};
   await page.goto(origin+'/wp-admin/admin.php?page=tablepress&action=import',{waitUntil:'domcontentloaded'});
@@ -35,10 +36,15 @@ const labels={vi:['Dòng giới thiệu','Tiêu đề','Nội dung','Nhãn liên
   const fileInput=screen.locator('input[type=file]').first();
   // Native React form: its submit handler owns the correct AJAX route and nonce.
   await fileInput.setInputFiles({name:id+'.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(table))});
+  if(repair){
+   const replace=screen.getByRole('radio',{name:/replace.*existing table|thay thế.*bảng/i});await replace.check({timeout:10000});
+   // JSON imports select target by embedded table ID; only scoped new contact tables allowed.
+   assert.ok(['mv_sub_contact_vi','mv_sub_contact_en'].includes(id));
+  }
   const submit=screen.getByRole('button',{name:/^Import(?: Table[s]?)?$|^Nhập(?: bảng)?$/i});
   await submit.click({timeout:30000});
-  for(let n=0;n<30;n++){await page.waitForTimeout(1000);v=await lookup(id);if(v)break}
-  v=await lookup(id);assert.ok(v,'table import not read back '+id);assert.deepEqual(v.fields.map(x=>x.key),fields);assert.equal(v.items.length,p.rows.length);
+  for(let n=0;n<30;n++){await page.waitForTimeout(1000);v=await lookup(id);if(v&&(!repair||!JSON.stringify(v.items).match(/diachihcm|emailhcm/)))break}
+  v=await lookup(id);assert.ok(v,'table import not read back '+id);if(repair)assert.ok(!JSON.stringify(v.items).match(/diachihcm|emailhcm/),'contact token correction missing');assert.deepEqual(v.fields.map(x=>x.key),fields);assert.equal(v.items.length,p.rows.length);
   out.tables.push({id,created:true});write();console.log('TABLE_CREATED '+id);
  }
  async function edit(p,id){
@@ -55,7 +61,11 @@ const labels={vi:['Dòng giới thiệu','Tiêu đề','Nội dung','Nhãn liên
    let rec=found[0];let vi=out.pages.find(x=>x.role===p.role&&x.locale==='vi');
    if(!rec){rec=await post('/wp-json/wp/v2/pages',{status:'draft',slug:p.slug,title:p.title,acf:{action:p.action,key:p.key,product_lang:p.locale,origin_page_id:p.locale==='en'?vi?.id||null:null}});existing.push(rec)}
    assert.equal(rec.status,'draft','refuse editing published page');assert.equal(rec.slug,p.slug);assert.equal(rec.title.raw??rec.title.rendered,p.title);
-   const id=rec.id;await edit(p,id);
+   const id=rec.id;
+   if(p.role==='contact'&&[82706,82709].includes(id)&&rec.acf?.key==='mv-contact') {
+     assert.equal(p.key,'contact');await post('/wp-json/wp/v2/pages/'+id,{acf:{key:p.key}});
+   }
+   await edit(p,id);
    let obs=await observe(page);
    if(!obs.wrappers.length&&obs.rawText.trim()===''){
      const frame=page.frameLocator('#content_ifr');await frame.locator('body').click();
