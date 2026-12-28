@@ -1,8 +1,6 @@
 name: Mua Vang approved child page native Build Website
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/muavang-subpage-trigger.yml']
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
@@ -10,7 +8,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   trigger:
-    if: github.repository == 'ngocnhanvo/muavangcom-actions' && github.run_attempt == 1
+    if: false # child-page release complete; use native WordPress Build Website
     runs-on: ubuntu-latest
     container: mcr.microsoft.com/playwright:v1.64.0-noble
     timeout-minutes: 5
