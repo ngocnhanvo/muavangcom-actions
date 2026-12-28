@@ -1,0 +1,31 @@
+name: Mua Vang subpage CMS release
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-subpages-release.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: muavang-subpage-release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.repository == 'ngocnhanvo/muavangcom-actions'
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Scoped release gate
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+          RELEASE_CONFIRM: preflight
+        run: node scripts/muavang-subpages-release.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: muavang-subpage-release-evidence
+          path: evidence/
