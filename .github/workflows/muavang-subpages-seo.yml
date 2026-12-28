@@ -29,3 +29,5 @@ jobs:
         with:
           name: muavang-subpage-seo-evidence
           path: evidence/
+
+# Retry native SEO diagnostic after syntax correction.
