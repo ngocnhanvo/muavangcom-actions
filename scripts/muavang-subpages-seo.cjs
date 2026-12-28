@@ -15,7 +15,7 @@ const id=ids[i], x=await get(id), p=m.pages[i], d=descriptions[i];assert.equal(x
 if(x.yoast_head_json?.description===d){out.push({id,slug:p.slug,description:d,unchanged:true});continue}
 await page.goto(origin+'/wp-admin/post.php?post='+id+'&action=edit',{waitUntil:'domcontentloaded'});
 const field=page.locator('[name="yoast_wpseo_metadesc"]');assert.equal(await field.count(),1,'Yoast field absent for '+p.slug);assert.equal(await page.locator('#post_ID').inputValue(),String(id));
-const current=await field.inputValue();console.log('SEO_FIELD '+p.slug+' '+JSON.stringify({tag:await field.evaluate(e=>e.tagName),empty:!current,oldShortcode:/\\[table\\b/.test(current)}));
+const current=await field.inputValue();console.log('SEO_FIELD '+p.slug+' '+JSON.stringify({tag:await field.evaluate(e=>e.tagName),empty:!current,oldShortcode:current.includes('[table')}));
 if(process.env.APPLY_SEO==='yes'){
 // Use the native edit form without changing editor content; keep the native save handler.
 await field.evaluate((e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));},d);
