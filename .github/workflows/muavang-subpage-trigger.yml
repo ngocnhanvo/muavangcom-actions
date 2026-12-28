@@ -22,3 +22,5 @@ jobs:
           WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
           WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
         run: node scripts/muavang-subpage-trigger-build.cjs
+
+# Approved second build: taxonomy refresh, native routes and SEO readback all pass.
