@@ -1,0 +1,31 @@
+name: Mua Vang child pages Visual Builder readback
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-subpages-builder-readback.yml','scripts/muavang-subpages-builder-readback.cjs']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: muavang-subpages-builder-readback
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'ngocnhanvo/muavangcom-actions'
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Read native Visual Builder selection for each page
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/muavang-subpages-builder-readback.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: muavang-child-pages-builder-readback
+          path: evidence/
+          retention-days: 30
