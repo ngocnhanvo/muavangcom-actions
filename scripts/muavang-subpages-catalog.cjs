@@ -16,7 +16,7 @@ await page.goto(m.target+'/wp-login.php',{waitUntil:'domcontentloaded'});await p
 const n=(await (await ctx.request.get(m.target+'/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();assert.match(n,/^[a-f0-9]{10}$/i);const headers={'X-WP-Nonce':n};
 async function api(method,path,body,extra={}){
  let r;for(let attempt=0;attempt<(method==='get'?4:1);attempt++){try{r=await ctx.request[method](m.target+'/wp-json/'+path,{headers:{...headers,...extra},...(body===undefined?{}:{data:body}),timeout:60000});break}catch(e){console.log('REQUEST_TRANSPORT '+method+' '+path.split('?')[0]+' attempt '+(attempt+1)+' '+String(e.message).split('\n')[0]);if(method!=='get'||attempt===3)throw e;await new Promise(resolve=>setTimeout(resolve,1000*(attempt+1)))}}
- if(![200,201].includes(r.status())){let code='';try{code=String((await r.json()).code||'').replace(/[^a-z0-9_-]/gi,'').slice(0,70)}catch{}throw Error(method+' '+path+' HTTP '+r.status()+' '+code)}
+ if(![200,201].includes(r.status())){let code='';try{const err=await r.json();code=String(err.code||'').replace(/[^a-z0-9_-]/gi,'').slice(0,70);if(err.code==='rest_invalid_param')code+=' '+JSON.stringify(err.data?.params||{}).slice(0,220)}catch{}throw Error(method+' '+path+' HTTP '+r.status()+' '+code)}
  return r.json();
 }
 const get=p=>api('get',p),post=(p,b)=>api('post',p,b);
@@ -58,6 +58,16 @@ async function media(url,title){
  const verify=await fetch(targetMedia.href,{signal:AbortSignal.timeout(30000)});assert.ok(verify.ok);assert.equal(h(Buffer.from(await verify.arrayBuffer())),sha,'media byte readback '+filename);
  imageIds.set(url,item.id);out.media.push({source:url,id:item.id,filename,sha256:sha});write();return item.id;
 }
+async function relationField(route,field,id){
+ const r=await ctx.request.fetch(m.target+'/wp-json/'+route,{method:'OPTIONS',headers,timeout:45000});assert.equal(r.status(),200);
+ const body=await r.json(), schema=body.schema?.properties?.acf?.properties?.[field]??body.endpoints?.flatMap(e=>[e.args?.acf?.properties?.[field]]).find(Boolean);
+ const types=Array.isArray(schema?.type)?schema.type:[schema?.type];console.log('ACF_RELATION_SCHEMA '+field+' '+JSON.stringify(types));
+ if(types.includes('integer')||types.includes('number'))return id;
+ if(types.includes('string'))return String(id);
+ if(types.includes('array'))return schema.items?.type==='string'?[String(id)]:[id];
+ throw Error('unsupported ACF relationship schema '+field);
+}
+const relationId=x=>Number(Array.isArray(x)?x[0]?.ID??x[0]?.id??x[0]:x?.ID??x?.id??x);
 const pairs={768:67,764:69,760:313};
 const productIds=new Map;
 for(const p of [...m.products].sort((a,b)=>a.locale==='vi'&&b.locale!=='vi'?-1:a.locale!=='vi'&&b.locale==='vi'?1:0)){
@@ -68,16 +78,16 @@ for(const p of [...m.products].sort((a,b)=>a.locale==='vi'&&b.locale!=='vi'?-1:a
  let q=rows[0];
  if(q){assert.equal(q.status,'draft');assert.ok(q.meta_data.some(x=>x.key==='mv_source_id'&&String(x.value)===String(p.sourceId)),'unexpected product collision '+p.slug)}
  else q=await post('wc/v3/products',payload);
- const acf={product_lang:p.locale};if(pairs[p.sourceId]){acf.origin_product_id=productIds.get(pairs[p.sourceId]);assert.ok(acf.origin_product_id)}
+ const acf={product_lang:p.locale};if(pairs[p.sourceId]){const parent=productIds.get(pairs[p.sourceId]);assert.ok(parent);acf.origin_product_id=await relationField('wp/v2/product/'+q.id,'origin_product_id',parent)}
  await post('wp/v2/product/'+q.id,{acf});
- const w=await get('wp/v2/product/'+q.id+'?context=edit');assert.equal(lang(w.acf.product_lang),p.locale);if(acf.origin_product_id)assert.equal(Number(w.acf.origin_product_id),acf.origin_product_id);
+ const w=await get('wp/v2/product/'+q.id+'?context=edit');assert.equal(lang(w.acf.product_lang),p.locale);if(acf.origin_product_id)assert.equal(relationId(w.acf.origin_product_id),relationId(acf.origin_product_id));
  const v=await get('wc/v3/products/'+q.id);assert.equal(v.status,'draft');assert.equal(v.slug,p.slug);assert.equal(v.regular_price,'');assert.equal(v.sale_price,'');assert.deepEqual(v.categories.map(x=>x.id),[category]);assert.deepEqual(v.images.map(x=>x.id),images.map(x=>x.id));
- productIds.set(p.sourceId,q.id);out.products.push({id:q.id,sourceId:p.sourceId,slug:p.slug,locale:p.locale,category,images:images.map(x=>x.id),price:'contact',originProductId:acf.origin_product_id||null});write();console.log('PRODUCT_DRAFT_PASS '+p.slug+' '+q.id);
+ productIds.set(p.sourceId,q.id);out.products.push({id:q.id,sourceId:p.sourceId,slug:p.slug,locale:p.locale,category,images:images.map(x=>x.id),price:'contact',originProductId:acf.origin_product_id?relationId(acf.origin_product_id):null});write();console.log('PRODUCT_DRAFT_PASS '+p.slug+' '+q.id);
 }
 const npairs={779:200,777:197,775:194,773:135,770:132};const postIds=new Map;
 for(const p of [...m.posts].sort((a,b)=>a.locale==='vi'&&b.locale!=='vi'?-1:a.locale!=='vi'&&b.locale==='vi'?1:0)){
  const img=await media(p.image,p.title);const rows=await get('wp/v2/posts?context=edit&status=any&slug='+enc(p.slug)+'&per_page=100');assert.ok(rows.length<=1);
- const acf={product_lang:p.locale};if(npairs[p.sourceId]&&postIds.has(npairs[p.sourceId]))acf.origin_post_id=postIds.get(npairs[p.sourceId]);
+ const acf={product_lang:p.locale};if(npairs[p.sourceId]&&postIds.has(npairs[p.sourceId])) { const rr=await ctx.request.fetch(m.target+'/wp-json/wp/v2/posts',{method:'OPTIONS',headers,timeout:45000}); assert.equal(rr.status(),200);const sc=(await rr.json()).schema?.properties?.acf?.properties; if(sc?.origin_post_id)acf.origin_post_id=await relationField('wp/v2/posts','origin_post_id',postIds.get(npairs[p.sourceId])); }
  const payload={status:'draft',slug:p.slug,title:p.title,content:'<p>'+p.description+'</p>',excerpt:p.description,date:p.date,featured_media:img,categories:[news[p.locale]],comment_status:'closed',acf};
  let q=rows[0];if(q){assert.equal(q.status,'draft');assert.equal(q.title.raw,p.title);assert.equal(q.content.raw,payload.content)}else q=await post('wp/v2/posts',payload);
  const v=await get('wp/v2/posts/'+q.id+'?context=edit');assert.equal(v.status,'draft');assert.equal(v.slug,p.slug);assert.equal(lang(v.acf.product_lang),p.locale);assert.equal(v.featured_media,img);assert.deepEqual(v.categories,[news[p.locale]]);
