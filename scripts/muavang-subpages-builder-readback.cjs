@@ -7,7 +7,7 @@ const id=ids[i],row=m.pages[i];
 await p.goto(origin+'/wp-admin/edit.php?post_type=page&page=esc-visual-builder&esc_vb_page='+id,{waitUntil:'domcontentloaded',timeout:60000});
 assert.equal(await p.locator('#esc-vb-page').inputValue(),String(id));const iframe=p.locator('#esc-vb-frame');await iframe.waitFor({timeout:30000});const target=iframe.contentFrame();
 const root=target.locator('[data-tablepress-preview="'+row.tables[0]+'"]');await root.waitFor({timeout:45000});
-const heading=root.locator('[data-esc-builder-cell-field="title"]').first();await heading.waitFor({timeout:30000});const val=await heading.innerText();assert.ok(val.trim(),'empty title');
+const heading=root.locator('[data-esc-builder-cell-field="'+(row.slug==='lien-he'||row.slug==='contact'?'eyebrow':'title')+'"]').first();await heading.waitFor({timeout:30000});const val=await heading.innerText();assert.ok(val.trim(),'empty title');
 await heading.click({timeout:30000});const selected=target.locator('[data-esc-builder-selected]');await selected.first().waitFor({timeout:15000});
 const selection=await selected.evaluateAll(els=>els.map(e=>({table:e.closest('[data-tablepress-preview]')?.getAttribute('data-tablepress-preview'),outline:getComputedStyle(e).outlineColor,text:e.textContent.trim().slice(0,100)})));
 assert.ok(selection.some(x=>x.table===row.tables[0]&&x.outline==='rgb(37, 99, 235)'),row.slug+' selection missing blue border '+JSON.stringify(selection));
