@@ -1,8 +1,5 @@
 name: Mua Vang subpage WordPress URL routing
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/muavang-subpage-routing.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,7 +19,7 @@ jobs:
         env:
           WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
           WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
-          APPLY_ROUTES: 'yes'
+          APPLY_ROUTES: 'no'
         run: node scripts/muavang-subpage-routing.cjs
       - uses: actions/upload-artifact@v4
         if: always()
