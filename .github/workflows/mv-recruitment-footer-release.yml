@@ -1,0 +1,133 @@
+name: Correct remaining native footer career links and verify production
+on:
+  push:
+    branches: [qa/news-farming-20261229]
+    paths: ['.github/workflows/mv-recruitment-footer-release.yml']
+permissions:
+  contents: read
+concurrency:
+  group: mv-recruitment-footer-release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Update exact existing native footer career link only
+        if: github.run_attempt == 1
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
+          const origin='https://admin.muavang.ap.vn';
+          const specs=[{home:82635,locale:'vi',table:'mv_ref_footer_vi',slug:'tuyen-dung',label:'Tuyển dụng'},{home:82637,locale:'en',table:'mv_ref_footer_en',slug:'careers',label:'Careers'}];
+          (async()=>{const b=await chromium.launch({headless:true});try{const ctx=await b.newContext(),p=await ctx.newPage();fs.mkdirSync('evidence',{recursive:true});await p.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded'});await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);await p.locator('#wp-submit').click();await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:45000});
+          const nonce=(await(await ctx.request.get(origin+'/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();assert.match(nonce,/^[a-f0-9]{10}$/);const headers={'X-WP-Nonce':nonce};async function get(path){const r=await ctx.request.get(origin+'/wp-json/'+path,{headers});assert.equal(r.status(),200);return r.json();}
+          async function openTable(id){await p.goto(origin+'/wp-admin/admin.php?page=tablepress&action=edit&table_id='+id,{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.tp?.table?.data,{},{timeout:25000});return p.evaluate(()=>({id:window.tp.table.id,data:window.tp.table.data,visibility:window.tp.table.visibility,options:window.tp.table.options,meta:window.tp.table.meta,nonce:window.tp.nonces.edit_table,revision:window.tp.columnSchema.revision}));}
+          const before=[];
+          for(const s of specs){const pages=await get('wp/v2/pages?context=edit&slug='+s.slug);assert.equal(pages.length,1);assert.equal(pages[0].status,'publish');assert.equal(pages[0].acf.key,'ssr-posts');assert.equal(pages[0].acf.product_lang.value??pages[0].acf.product_lang,s.locale);const home=await get('wp/v2/pages/'+s.home+'?context=edit');assert.ok(home.content.raw.includes(s.table),'wrong shared footer table');const t=await openTable(s.table);assert.equal(t.id,s.table);const col=t.data[0].indexOf('link'),label=t.data[0].indexOf('label');assert.ok(col>=0&&label>=0);const rows=t.data.map((row,index)=>({value:row[col],label:row[label],index})).filter(x=>x.index>=2&&x.label.trim().toLowerCase()===s.label.toLowerCase()&&(x.value==='https://muavang.com/viec-lam.html'||x.value==='/'+s.slug));assert.equal(rows.length,1,'ambiguous source career link');before.push({s,t,col,row:rows[0].index});}
+          for(const {s,t,col,row} of before){const fresh=await openTable(s.table);assert.deepEqual(fresh.data,t.data,'concurrent footer edit');const expected=structuredClone(t.data);expected[row][col]='/'+s.slug;fs.writeFileSync('evidence/'+s.table+'-before.json',JSON.stringify(t.data,null,2));
+           if(JSON.stringify(expected)!==JSON.stringify(t.data)){assert.ok(fresh.revision);const form={action:'tablepress_save_table',_ajax_nonce:fresh.nonce,esc_column_revision:fresh.revision,'tablepress[id]':s.table,'tablepress[new_id]':s.table,'tablepress[name]':fresh.meta.name,'tablepress[description]':fresh.meta.description,'tablepress[data]':JSON.stringify(expected),'tablepress[options]':JSON.stringify(fresh.options),'tablepress[visibility]':JSON.stringify(fresh.visibility),'tablepress[number][rows]':String(expected.length),'tablepress[number][columns]':String(expected[0].length)};const saved=await ctx.request.post(origin+'/wp-admin/admin-ajax.php',{form,timeout:45000});assert.equal(saved.status(),200);assert.equal((await saved.json()).success,true);}
+           const after=await openTable(s.table);assert.deepEqual(after.data,expected);assert.deepEqual(after.options,t.options);assert.deepEqual(after.visibility,t.visibility);console.log('CAREER_FOOTER_NATIVE_PASS',s.table,'/'+s.slug);fs.writeFileSync('evidence/'+s.table+'-after.json',JSON.stringify(after.data,null,2));}
+          }finally{await b.close()}})().catch(e=>{console.error(e.stack||e.message);process.exitCode=1});
+          JS
+      - name: Existing native production Full Build
+        if: github.run_attempt == 1
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/muavang-subpage-trigger-build.cjs
+      - name: Bound wait for both recruitment pages and menu destinations
+        run: |
+          node <<'JS'
+          (async()=>{for(let n=0;n<60;n++){let ok=true;for(const [route,home] of [['tuyen-dung',''],['careers','home']]){try{const r=await fetch('https://muavang.ap.vn/'+route+'?qa='+Date.now(),{signal:AbortSignal.timeout(12000)}),s=await r.text();const h=await fetch('https://muavang.ap.vn/'+home+'?qa='+Date.now(),{signal:AbortSignal.timeout(12000)}),hs=await h.text();ok&&=r.ok&&s.includes('data-mv-editorial-listing')&&s.includes('data-mv-post-total="0"')&&s.includes('mv_sub_recruitment_')&&h.ok&&hs.includes('href="/'+route+'"');}catch{ok=false;}}if(ok){console.log('RECRUITMENT_PUBLIC_READY');return}await new Promise(r=>setTimeout(r,10000));}throw Error('Recruitment route not visible in bounded time');})().catch(e=>{console.error(e.message);process.exitCode=1});
+          JS
+      - name: Public desktop/mobile, menu links, real empty state, search and category isolation
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
+          const base='https://muavang.ap.vn',routes=[['tuyen-dung','vi','careers','Tuyển dụng','Chào đón nhân tài','/lien-he',''],['careers','en','tuyen-dung','Careers','Welcoming talented people','/contact','home']];
+          (async()=>{fs.mkdirSync('evidence',{recursive:true});const b=await chromium.launch({args:['--no-sandbox']});try{
+          for(const [slug,lang,peer,title,intro,contact,home] of routes)for(const width of [1440,768,390,320]){
+           const p=await b.newPage({viewport:{width,height:900}}),errors=[];p.on('pageerror',e=>errors.push(e.message));let r=await p.goto(base+'/'+home,{waitUntil:'domcontentloaded',timeout:45000});assert.equal(r.status(),200);const links=p.locator('a').filter({hasText:new RegExp('^'+title+'$','i')});assert.ok(await links.count()>0);for(const l of await links.all())assert.equal(await l.getAttribute('href'),'/'+slug);
+           let visible;for(const l of await links.all())if(await l.isVisible()){visible=l;break}assert.ok(visible,'Recruitment menu link not visible '+width);await visible.click();await p.waitForURL(u=>u.pathname.replace(/\/$/,'')==='/'+slug);
+           assert.equal(await p.locator('html').getAttribute('lang'),lang);assert.equal(await p.locator('main h1').count(),1);assert.equal((await p.locator('main h1').innerText()).trim(),title);assert.equal(await p.locator('[data-mv-editorial-intro] h2').innerText(),intro);assert.equal(await p.locator('[data-mv-editorial-intro] a').getAttribute('href'),contact);assert.ok((await p.locator('[data-mv-editorial-intro] .article-content').innerText()).trim().length>30);
+           assert.equal(await p.locator('#search-input').getAttribute('placeholder'),lang==='vi'?'Tìm kiếm tin tuyển dụng…':'Search job postings…');assert.equal(await p.locator('[data-mv-post-card]').count(),0);assert.equal(await p.locator('[data-mv-post-total]').getAttribute('data-mv-post-total'),'0');assert.match(await p.locator('[data-mv-post-empty]').innerText(),lang==='vi'?/Chưa có thông báo tuyển dụng/:/No job postings/);
+           assert.equal(await p.locator('[data-language="'+(lang==='vi'?'en':'vi')+'"]').getAttribute('data-language-href'),'/'+peer);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);assert.deepEqual(errors,[]);
+           await p.screenshot({path:'evidence/'+slug+'-'+width+'.png',fullPage:true,animations:'disabled'});
+           if(width===1440){await p.locator('#search-input').fill('Nhật Vàng');await Promise.all([p.waitForURL(u=>u.searchParams.has('q')),p.locator('#search-form button[type=submit]').click()]);assert.equal(await p.locator('[data-mv-post-card]').count(),0);await p.goto(base+'/'+slug+'?cat='+(lang==='vi'?'tin-tuc':'news'),{waitUntil:'domcontentloaded'});assert.equal(await p.locator('[data-mv-post-card]').count(),0,'News crossed into recruitment');await p.locator('[data-mv-editorial-intro] a').click();await p.waitForURL(u=>u.pathname===contact);}
+           console.log('RECRUITMENT_PUBLIC_PASS',slug,width);await p.close();
+          }
+          }finally{await b.close()}})().catch(e=>{console.error(e.stack||e.message);process.exitCode=1});
+          JS
+      - name: Native Editor and all editable recruitment fields in actual Builder
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');const {observe,verifyEditor}=require('./scripts/muavang-subpages-editor.cjs');
+          const origin='https://admin.muavang.ap.vn',specs=[['tuyen-dung','vi','mv_sub_recruitment_vi'],['careers','en','mv_sub_recruitment_en']];
+          (async()=>{const browser=await chromium.launch({args:['--no-sandbox']}),ctx=await browser.newContext({viewport:{width:1440,height:950}});try{
+          const login=await ctx.newPage();await login.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded'});await login.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);await login.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);await login.locator('#wp-submit').click();await login.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:45000});
+          const nonce=(await(await ctx.request.get(origin+'/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();const headers={'X-WP-Nonce':nonce};
+          for(const [slug,locale,table] of specs){const response=await ctx.request.get(origin+'/wp-json/wp/v2/pages?context=edit&slug='+slug,{headers});assert.equal(response.status(),200);const pages=await response.json();assert.equal(pages.length,1);const id=pages[0].id;
+           const edit=await ctx.newPage();await edit.goto(origin+'/wp-admin/post.php?post='+id+'&action=edit',{waitUntil:'domcontentloaded'});await edit.locator('#content-tmce').click();verifyEditor([table],await observe(edit));assert.equal(await edit.getByRole('textbox',{name:'Hành động',exact:true}).inputValue(),'PostsPage');assert.equal(await edit.getByRole('textbox',{name:'Khóa chính',exact:true}).inputValue(),'ssr-posts');assert.equal(await edit.getByRole('combobox',{name:'Chọn ngôn ngữ',exact:true}).inputValue(),locale);
+           const link=await edit.getByRole('link',{name:'ESC Visual Builder',exact:true}).getAttribute('href');assert.ok(link);const b=await ctx.newPage();await b.goto(new URL(link,origin).href,{waitUntil:'domcontentloaded'});let frame;for(let i=0;i<80&&!frame;i++){for(const f of b.frames())if(await f.locator('[data-mv-editorial-intro]').count().catch(()=>0)){frame=f;break}if(!frame)await b.waitForTimeout(500)}
+           assert.ok(frame);assert.equal(await frame.locator('html').getAttribute('lang'),locale);assert.equal(await frame.locator('[data-mv-post-card]').count(),0);const intro=frame.locator('[data-mv-editorial-intro]');
+           for(const field of ['title','description','button_text','link']){const cell=intro.locator('[data-esc-builder-cell-field="'+field+'"]');assert.equal(await cell.count(),1);await cell.scrollIntoViewIfNeeded();if(field==='link')await cell.locator('svg').click({force:true});else await cell.click({force:true});await b.waitForTimeout(250);assert.ok(await cell.evaluate(e=>{let els=[e,...e.querySelectorAll('*')];for(let p=e.parentElement;p&&p!==document.body;p=p.parentElement)els.push(p);return els.some(x=>x.hasAttribute('data-esc-builder-selected')||parseFloat(getComputedStyle(x).outlineWidth)>0)}),table+'/'+field);console.log('RECRUITMENT_BUILDER_FIELD_PASS',table,field);}
+           await b.screenshot({path:'evidence/builder-'+locale+'.png'});await b.close();await edit.close();
+          }
+          }finally{await browser.close()}})().catch(e=>{console.error(e.stack||e.message);process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recruitment-production-evidence
+          path: evidence/
+  contrast:
+    needs: release
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    strategy:
+      fail-fast: false
+      matrix:
+        route: [tuyen-dung, careers]
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/knowledge
+          ref: 76f821e0adee053b3e17c77413f8baf2dac23af9
+          path: knowledge
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0 lighthouse@13.9.1
+      - name: Lighthouse mobile and desktop contrast
+        env:
+          ROUTE: ${{ matrix.route }}
+        run: |
+          mkdir -p evidence
+          export CHROME_PATH=$(node -e "console.log(require('playwright').chromium.executablePath())")
+          for mode in mobile desktop; do
+            preset=""
+            [ "$mode" = desktop ] && preset="--preset=desktop"
+            npx --no-install lighthouse "https://muavang.ap.vn/$ROUTE" --only-categories=accessibility,performance $preset --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" --output=json --output-path="evidence/$ROUTE-$mode.json" --quiet
+          done
+          node <<'JS'
+          const fs=require('fs'),assert=require('node:assert/strict');const route=process.env.ROUTE;
+          for(const mode of ['mobile','desktop']){const a=JSON.parse(fs.readFileSync('evidence/'+route+'-'+mode+'.json'));const c=a.audits['color-contrast'];console.log('RECRUITMENT_LIGHTHOUSE',route,mode,JSON.stringify({a11y:a.categories.accessibility.score,performance:a.categories.performance.score,contrast:c.score}));assert.equal(c.score,1);assert.equal(c.details.items.length,0);assert.equal(a.categories.accessibility.score,1);}
+          fs.writeFileSync('evidence/pages.json',JSON.stringify({pages:[{url:'https://muavang.ap.vn/'+route,locale:route==='tuyen-dung'?'vi':'en',mobile:route+'-mobile.json',desktop:route+'-desktop.json'}]},null,2));
+          JS
+          python3 knowledge/checks/lighthouse_contrast.py evidence/pages.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recruitment-lighthouse-${{ matrix.route }}
+          path: evidence/
