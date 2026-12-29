@@ -22,6 +22,10 @@
     {
       "decision": "Visual review candidate crops opened VI/EN desktop/mobile; shared header/footer/logo/typography, cream/green/yellow and CTA hierarchy, full-width wrap, clear briefcase empty state; no fake jobs. Corrected recruitment search placeholder and viewed final candidate crops.",
       "reason": "Candidate 52502268515 then exact 52503229123; actual public 8 viewport checks. Native links both header/footer verified all widths."
+    },
+    {
+      "decision": "Candidate visual/runtime testing exact SHA 6daa47c4e4e06a0f4b05d1473f3821906f01df25 in #52503229123; final exact SHA d5e5114... differs only by Tailwind manifest registration, not runtime code. No second build-only run for non-runtime manifest change.",
+      "reason": "Final manifest scanner tested exact d5e5114 in #52504550470 and exact production deployment/live verified; record staging final SHA as not_applicable instead of misattributing candidate evidence."
     }
   ],
   "checks": {
@@ -34,12 +38,7 @@
       }
     },
     "staging": {
-      "status": "pass",
-      "url": "https://github.com/ngocnhanvo/muavangcom-actions/actions/runs/52503229123",
-      "summary": "8 candidate viewport checks on actual CMS; final subsequent diff only style manifest alias registration, no visual code change. Native Editor/Insert Code creation #52502268515.",
-      "shas": {
-        "ngocnhanvo/muavangcom-astro": "d5e5114bb107dfac29477fa8842b82d2f001529b"
-      }
+      "status": "not_applicable"
     },
     "deployment": {
       "status": "pass",
