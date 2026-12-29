@@ -18,7 +18,7 @@ jobs:
           path: php
       - name: Find supported native section visibility writer/entrypoint
         run: |
-          rg -n 'section_visibility|section-visibility|sectionVisibility' php/wp-content --glob '*.php' --glob '*.js' -g '!*.min.js' | cut -c1-750 | head -100
+          grep -REn --include='*.php' --include='*.js' --exclude='*.min.js' 'section_visibility|section-visibility|sectionVisibility' php/wp-content | cut -c1-750 | head -100
       - name: Confirm public original article identities and media
         run: |
           python3 - <<'PY'
