@@ -1,6 +1,6 @@
 {
   "task": "Mua Vang commerce migration from Marine Aqua",
-  "status": "public_28_renders_pass_builder_preview_repair_candidate",
+  "status": "native_builder_production_pass_bacs_security_followthrough",
   "sourceReadOnly": {
     "astro": "3bade037fe76710a4c27a3e5ebbf8ac0a9db60bb",
     "php": "f623cc8fa2a14b311d40a0ce044152587ce35ffc",
@@ -71,7 +71,12 @@
     "builderGreen": 52563674841,
     "localSignedCart": 52564156604,
     "localSignedOther10": 52565029145,
-    "nativeTrim": 52565197368
+    "nativeTrim": 52565197368,
+    "thirdFullBuild": 52566360457,
+    "liveBuilder": 52562408876,
+    "liveBuilderArtifact": 18164351958,
+    "localSignedCheckout": 52565575078,
+    "bacsCandidateRed": 52567297869
   },
   "nativeDraftIds": [
     82855,
@@ -97,8 +102,8 @@
     "No actual published terms/protectpolicy Pages, checkout intentionally disabled. Product pricing/stock from Woo only."
   ],
   "notDone": [
-    "Final Builder checkout local preview confirmation and source-only production Full Build/actual native select readback",
-    "Successful real customer authentication/checkout sandbox after secure secret, genuine merchant terms and BACS account configured"
+    "BACS candidate Astro test correction then exact gate and production availability (no real transaction).",
+    "Successful actual customer auth/checkout sandbox requires target secure runtime session key, merchant terms and valid native merchant payment setup."
   ],
-  "productionAstro": "767940f88f30676d8c1cfd042201107590b523be"
+  "productionAstro": "716d5bd0c0d501c8e0d11961a91cfee65c8bc52f"
 }
