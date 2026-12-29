@@ -1,0 +1,41 @@
+name: Commerce PHP and native CMS contracts read-only
+on:
+  push:
+    branches: [qa/news-farming-20261229]
+    paths: [.github/workflows/qa-commerce-php-inventory.yml]
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-php
+          ref: f17bb4568ec517e2806037940af60296a1c6536d
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: target
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/marineaqua-php
+          ref: f623cc8fa2a14b311d40a0ce044152587ce35ffc
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: source
+      - name: Review relevant first-party PHP filenames and REST route registrations only
+        run: |
+          for repo in target source; do
+            echo "=== $repo ==="
+            git -C "$repo" ls-files | grep -Ei 'wp-content/(themes/vibe-code-theme|mu-plugins)/.*(user|customer|cart|checkout|payment|order|session|auth)' | head -160
+            git -C "$repo" grep -l -E 'register_rest_route|woocommerce_checkout' -- wp-content/themes/vibe-code-theme wp-content/mu-plugins | head -100
+          done
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Read native CMS configuration contract and public route availability
+        run: |
+          node <<'NODE'
+          const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();try{
+          const p=await b.newPage();
+          for(const host of ['https://admin.muavang.ap.vn','https://admin.marine-aqua.vn']){
+            const routes=await p.request.get(host+'/wp-json/',{timeout:20000});if(routes.ok()){const j=await routes.json();console.log('REST_COMMERCE_ROUTES',host,JSON.stringify(Object.keys(j.routes||{}).filter(k=>!k.startsWith('/wp/v2/users')&&/custom\/v1.*(login|register|reset|password|checkout|order|cart|payment)|cocart\/v[12]\/.*(cart|checkout)|wc\/store\/v1\/(cart|checkout)/i.test(k)).slice(0,100)));}else console.log('REST_HTTP',host,routes.status());
+            const slug=host.includes('marine')?'tai-khoan':'tin-tuc';const r=await p.request.get(host+'/wp-json/wp/v2/pages?slug='+slug+'&_fields=id,slug,title,acf,content');if(r.ok()){const j=(await r.json())[0]||{};const a=j.acf||{};console.log('NATIVE_PAGE_ACF',host,JSON.stringify({id:j.id,slug:j.slug,keys:Object.keys(a),key:a.key,action:a.action,product_lang:a.product_lang,origin_page_id:a.origin_page_id,ssr:a.ssr,contentLength:j.content?.rendered?.length}));}
+          }
+          }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
