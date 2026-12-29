@@ -1,0 +1,2978 @@
+{
+  "design_mode": "subpage-dual-baseline",
+  "knowledgeSha": "1895bc292c8c9cf7dae0d39fcf37bdaa6db87af4",
+  "target": "https://admin.muavang.ap.vn",
+  "design_reference": [
+    "https://muavang.ap.vn/",
+    "https://ngocnhanvo.github.io/design-showcase/mua-vang/"
+  ],
+  "home": [
+    82635,
+    82637
+  ],
+  "fields": [
+    "kind",
+    "eyebrow",
+    "title",
+    "description",
+    "image",
+    "button_text",
+    "link"
+  ],
+  "assets": {
+    "hero": {
+      "path": "/wp-content/uploads/2026/12/5632images10433853trienkhai-1408.webp",
+      "id": 82520
+    },
+    "rong": {
+      "path": "/wp-content/uploads/2026/12/dsc2525-4852.webp",
+      "id": 82529
+    },
+    "khoa": {
+      "url": "https://muavang.com/upload/images/_DSC5140(1).jpg"
+    },
+    "phuong": {
+      "url": "https://muavang.com/upload/images/d6e0c3a66a089056c919.jpg"
+    },
+    "hai": {
+      "url": "https://muavang.com/upload/images/DSC_0061.jpg"
+    },
+    "ach0": {
+      "url": "https://bachthao.com/wp-content/uploads/2024/07/JPG2652_295x270.jpeg"
+    },
+    "ach1": {
+      "url": "https://bachthao.com/wp-content/uploads/2024/07/JPG6701_295x270.jpeg"
+    },
+    "ach2": {
+      "url": "https://bachthao.com/wp-content/uploads/2024/07/jpg6684_295x270.jpeg"
+    },
+    "ach3": {
+      "url": "https://bachthao.com/wp-content/uploads/2024/07/jpg2057_295x270.jpeg"
+    },
+    "ach4": {
+      "url": "https://bachthao.com/wp-content/uploads/2024/07/jpg6084_295x270.jpeg"
+    },
+    "ach5": {
+      "url": "https://bachthao.com/wp-content/uploads/2024/07/jpg1881_295x270.jpeg"
+    },
+    "ach6": {
+      "url": "https://bachthao.com/wp-content/uploads/2024/07/jpg3974_295x270.jpeg"
+    }
+  },
+  "exceptions": [
+    "Source portrait for Lê Tuấn Hùng is a crown clipart, not a portrait; show initials only.",
+    "Source Rồng Vàng item repeats Bạch Long packaging photo; use verified original Rồng Vàng asset already in WordPress.",
+    "Historical facts are truncated on reference pages; preserve as historical excerpts, not current statistics; discrepancies in 2019 export unit not asserted as a current fact.",
+    "Some source EN teasers truncate; translate verified complete VI facts where appropriate, do not fabricate missing details."
+  ],
+  "pages": [
+    {
+      "id": 82676,
+      "locale": "vi",
+      "slug": "gioi-thieu",
+      "key": "mv-about",
+      "action": "MuaVangPublicPage",
+      "oldTable": "mv_sub_about_vi",
+      "source": "https://bachthao.com/gioi-thieu/",
+      "tables": [
+        {
+          "id": "mv_about_story_vi",
+          "role": "story",
+          "name": "Giới thiệu · Câu chuyện (VI)",
+          "rows": [
+            {
+              "kind": "feature",
+              "eyebrow": "TỪ NĂM 2012",
+              "title": "Gieo niềm tin bằng khoa học và tận tâm",
+              "description": "<p>Công Ty Cổ Phần Giống Cây Trồng Mùa Vàng được thành lập năm 2012 bởi các nhà kinh doanh giống cây trồng có kiến thức chuyên sâu về khoa học giống cây trồng, có tâm với nghề, có tầm ảnh hưởng trong ngành hạt giống tại Việt Nam. Chúng tôi cung cấp các loại hạt giống chất lượng cao, cùng với tư vấn kỹ thuật tận tình, kinh doanh giống cây trồng bằng khoa học và phục khách hàng bằng con tim, hài hoà lợi ích trong giao dịch giữa các bên.</p>",
+              "image": "hero",
+              "alt": "Hoạt động khuyến nông và truyền thông kỹ thuật nông nghiệp Mùa Vàng",
+              "button_text": "Khám phá sản phẩm",
+              "link": "/san-pham"
+            },
+            {
+              "kind": "pillar",
+              "eyebrow": "01",
+              "title": "Sứ mệnh",
+              "description": "<p>Cung cấp cho khách hàng những sản phẩm giống cây trồng mới nhất, tốt nhất cùng với gói kỹ thuật tối ưu từ kết quả của nghiên cứu khoa của ngành giống cây trồng của thế giới.</p>",
+              "image": "",
+              "alt": "",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "pillar",
+              "eyebrow": "02",
+              "title": "Tầm nhìn",
+              "description": "<p>Toàn bộ sáng lập viên, nhân viên Công Ty Cổ Phần Giống Cây Trồng Mùa Vàng nỗ lực phấn đấu để trở thành một công ty có đóng góp tích cực, sâu, rộng trong việc thay đổi cơ cấu giống cây trồng và phát triển nông hộ tại Việt Nam.</p>",
+              "image": "",
+              "alt": "",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "founder",
+              "eyebrow": "Sáng lập chính và điều hành công ty",
+              "title": "ThS. Lý Đại Khoa",
+              "description": "",
+              "image": "",
+              "alt": "",
+              "button_text": "",
+              "link": ""
+            }
+          ]
+        },
+        {
+          "id": "mv_about_values_vi",
+          "role": "values",
+          "name": "Giới thiệu · Giá trị cốt lõi (VI)",
+          "rows": [
+            {
+              "kind": "heading",
+              "eyebrow": "ĐIỀU CHÚNG TÔI TIN TƯỞNG",
+              "title": "Giá trị cốt lõi",
+              "description": "",
+              "image": "",
+              "alt": "",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "value",
+              "eyebrow": "01",
+              "title": "Phục vụ nông dân",
+              "description": "<p>Chúng tôi toàn tâm, toán ý phục vụ nông dân, tìm tòi các sản phẩm mới và giải pháp đáp ứng nhu cầu của sản xuất nông nghiệp trước những thách thực của biến đối khí hậu với mục đích cuối cũng là mang lại vụ mùa bội thu và tăng thu nhập cho nông hộ.</p>",
+              "image": "",
+              "alt": "",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "value",
+              "eyebrow": "02",
+              "title": "Khoa học và đổi mới",
+              "description": "<p>Ý thướng khoa học và ý tường phát triển kinh doanh là một trong những ưu tiên mà công ty chúng tôi theo đuổi để có những gặt hái cho khách hàng và phát triển công ty ở hiện tại và trong tường lai.</p>",
+              "image": "",
+              "alt": "",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "value",
+              "eyebrow": "03",
+              "title": "Sức mạnh tập thể",
+              "description": "<p>Chúng tôi tin rằng làm việc theo nhóm và theo tổ chức là tạo sức mạnh, đồng thời khái thác được tiềm năng của các cá nhân và của cả sức mạnh tập thể. Mọi hoạt động gắng với mục tiêu của công ty ở ngắn hạn cũng như trong tương lai.</p>",
+              "image": "",
+              "alt": "",
+              "button_text": "",
+              "link": ""
+            }
+          ]
+        },
+        {
+          "id": "mv_about_board_vi",
+          "role": "board",
+          "name": "Giới thiệu · Hội đồng quản trị (VI)",
+          "rows": [
+            {
+              "kind": "heading",
+              "eyebrow": "CON NGƯỜI MÙA VÀNG",
+              "title": "Sáng lập viên và hội đồng quản trị",
+              "description": "",
+              "image": "",
+              "alt": "",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "leader",
+              "eyebrow": "Sáng lập chính · Giám đốc điều hành",
+              "title": "Lý Đại Khoa",
+              "description": "<p>Ông Lý Đại Khoa, Sáng lập chính và kiêm Giám Đốc Điều hành, sinh năm 1974 tại Hà Nội, tốt nghiệp Cử nhân Khoa Học Bảo Vê Thực Vât tại Học Viên Nông Nghiệp Việt Nam năm 1998, nhận bằng Thạc Sỹ Khoa Học Nông Nghiệp-Trường ĐH Nông Lâm TP Hồ Chí Minh năm 2005, trước khi tham gia sáng lập Mùa Vàng năm 2012, ông đã từng 7 năm đầu quân cho Nunhems về lĩnh vực hạt giống rau, 1 năm cho Syngenta ở vị trí Giám Đốc dự án, 2 năm phụ trách kỹ thuật tại văn phòng Đại Diện United Phosphorus Ltd tại Việt Nam và 5 năm tham gia giảng dạy Khoa Học nông nghiệp tại Trường Cao Đẳng Nông Nghiệp Nam Bộ.</p>",
+              "image": "khoa",
+              "alt": "Lý Đại Khoa",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "leader",
+              "eyebrow": "Phó tổng giám đốc khối vận hành",
+              "title": "Lê Tuấn Hùng",
+              "description": "<p>Ông Lê Tuấn Hùng, Phó tổng Giám Đốc Khối Vận hành, sinh năm 1978 tại Hồ Chí Minh, tốt nghiệp Đại Học Sư Pham Kỹ Thuật chuyên ngành Điện- Điện Tử năm 2002, trước khi tham gia đồng sáng lập Mùa Vàng, ông đã từng tham gia đầu quân cho LS, Viettel và Việt Tiến tại Việt Nam.</p>",
+              "image": "",
+              "alt": "Lê Tuấn Hùng",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "leader",
+              "eyebrow": "Giám đốc tài chính",
+              "title": "Lê Thị Hoài Phương",
+              "description": "<p>Bà Lê Thị Hoài Phương, Giám Đốc Tài Chính, sinh năm 1981 tại Hồ Chí Minh, tốt nghiệp ĐH Bách Khoa-Hồ Chí Minh chuyên ngành Dệt May Thời Trang, sau học văn bằng Tài Chính- Kế Toán- ĐH Nông Lâm Thành Phố Hồ Chí Minh. Trước khi tham gia đồng sáng lập Mùa Vàng, Bà Phương đã từng 3 năm đầu quân cho Phong Phú, 2 năm quản đốc phân xưởng cho UPGAIN, 3 năm cho Comtextile, và đã từng làm kế toán và kinh doanh cho một số doanh nghiệp giống cây trồng tại Tp. Hồ Chí Minh.</p>",
+              "image": "phuong",
+              "alt": "Lê Thị Hoài Phương",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "leader",
+              "eyebrow": "Giám đốc khối kho vận và logistics",
+              "title": "Vũ Thi Hải",
+              "description": "<p>Bà Vũ Thi Hải, Giám Đốc Khối Kho Vận và Logistics, sinh năm 1976 tại Hải Dương, trước khi tham gia Mùa Vàng, bà Hải đã từng có 15 kinh nghiệm trong lĩnh vực đóng gói, kho vận tại Pouchen Việt Nam.</p>",
+              "image": "hai",
+              "alt": "Vũ Thi Hải",
+              "button_text": "",
+              "link": ""
+            }
+          ]
+        },
+        {
+          "id": "mv_about_facts_vi",
+          "role": "facts",
+          "name": "Giới thiệu · Bối cảnh lịch sử (VI)",
+          "rows": [
+            {
+              "kind": "heading",
+              "eyebrow": "BỐI CẢNH LỊCH SỬ",
+              "title": "Việt Nam qua các dấu mốc",
+              "description": "<p>Các trích đoạn số liệu và dự báo lịch sử từ trang giới thiệu nguồn; không phải số liệu cập nhật.</p>",
+              "image": "",
+              "alt": "",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "fact",
+              "eyebrow": "01",
+              "title": "Dân số Việt Nam hơn 96,2 triệu người, sếp…",
+              "description": "",
+              "image": "",
+              "alt": "",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "fact",
+              "eyebrow": "02",
+              "title": "Diện tích lúa năm 2019 khoảng 7,47 triệu ha,…",
+              "description": "",
+              "image": "",
+              "alt": "",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "fact",
+              "eyebrow": "03",
+              "title": "Tháng 7/1995 – ASEAN- Việt Nam đã gia nhập Hiệp…",
+              "description": "",
+              "image": "",
+              "alt": "",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "fact",
+              "eyebrow": "04",
+              "title": "Tháng 11-1998, APEC- Việt Nam trở thành thành…",
+              "description": "",
+              "image": "",
+              "alt": "",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "fact",
+              "eyebrow": "05",
+              "title": "Ngày 11/1/2007: WTO tiến hành nghi lễ trao thẻ…",
+              "description": "",
+              "image": "",
+              "alt": "",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "fact",
+              "eyebrow": "06",
+              "title": "41,3 triệu USD Dự kiến năm 2019, kim ngạch…",
+              "description": "",
+              "image": "",
+              "alt": "",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "fact",
+              "eyebrow": "07",
+              "title": "ADB dự bao GDP Viêt Nam 3,7% năm 2020 và 5,7%…",
+              "description": "",
+              "image": "",
+              "alt": "",
+              "button_text": "",
+              "link": ""
+            }
+          ]
+        },
+        {
+          "id": "mv_about_achievements_vi",
+          "role": "achievements",
+          "name": "Giới thiệu · Thành tựu (VI)",
+          "rows": [
+            {
+              "kind": "heading",
+              "eyebrow": "DẤU ẤN MÙA VÀNG",
+              "title": "Thành tựu",
+              "description": "",
+              "image": "",
+              "alt": "",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "achievement",
+              "eyebrow": "22/09/2012",
+              "title": "Ra mắt giống su hào UFO F1 tại khách sạn Mường Thanh, Hà Nội",
+              "description": "<p>UFO F1 là giống sua hào chịu nhiệt, cây khoẻ, kháng bệnh. Giống được lai tạo bởi Cty Hungnong, sau đó chuyển nhượng bản quyền cho Clover. Cho thu hoạch củ ở giai đoạn 40-50 ngày sau trồng,…</p>",
+              "image": "ach0",
+              "alt": "Sự kiện ra mắt giống su hào UFO F1",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "achievement",
+              "eyebrow": "2013",
+              "title": "Tham dự APSA và trở thành hội viên",
+              "description": "<p>Công ty CPGCT Mùa Vàng chính thức tham dự APSA và trở thành hội viên Membership số 976 của APSA năm 2013</p>",
+              "image": "ach1",
+              "alt": "Đại diện tham dự hội nghị APSA",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "achievement",
+              "eyebrow": "07/2013",
+              "title": "Nhập khẩu và phân phối hạt giống hành tây Sweet Vidalia F1",
+              "description": "<p>Tháng 7 năm 2013 Công ty CPGCT Mùa Vàng chính thức nhập khẩu và phân phối hạt giống hành tây Sweet Vidalia F1 từ Nunhems Mỹ tại Viêt Nam.</p>",
+              "image": "ach2",
+              "alt": "Thu hoạch hành tây Sweet Vidalia",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "achievement",
+              "eyebrow": "2017",
+              "title": "Ra mắt giống bắp nếp lai Bạch Long F1",
+              "description": "<p>Bach Long F1 là giống băp nếp lai đơn, được BNN &amp; PTNT công nhận là giống cây trồng mới theo QĐ số 850-QĐ-TT-CLT ngày 21/3/2017</p>",
+              "image": "ach3",
+              "alt": "Bao bì hạt giống bắp Bạch Long F1",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "achievement",
+              "eyebrow": "2019",
+              "title": "Giống bắp ngọt Rồng Vàng F1 ra thị trường",
+              "description": "<p>RỒNG VÀNG F1 là giống bắp ngọt lai đơn, được BNN &amp; PTNT công nhận cho sản xuất thử tại ĐNB, ĐBSCL, ĐBSH và Bắc Trung Bộ theo QĐ số: 87- QĐ-TT-CLT ngày 26/03/2019 và QĐ số 504/TT-CLT ngày 02/05/2019.</p>",
+              "image": "rong",
+              "alt": "Bắp ngọt Rồng Vàng F1",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "achievement",
+              "eyebrow": "2017",
+              "title": "Phát triển các giống lúa lai và lúa thuần",
+              "description": "<p>Năm 2017 Chúng tôi bắt đầu lấn sân sang cây lúa, phát triển và đăng ký giống lúa lai YGH 1603 F1 từ sự uỷ quyền của Công Ty TNHH Công Nghệ Cao Gia Viên và các giống lúa thuần từ các nhà lai tạo trong nước.</p>",
+              "image": "ach4",
+              "alt": "Ruộng lúa giống",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "achievement",
+              "eyebrow": "Chuyển đổi giống",
+              "title": "Chuyển đổi cải thìa OP sang giống ưu thế lai F1",
+              "description": "<p>Mùa Vàng tự hào là công ty tiên phong và chuyển đổi thành công toàn bộ diện tích canh tác giống cải thìa OP sang giống cải thìa ưu thế lai F1 trên phạm vi toán quốc và đồng thời giữ bản quyền của nhiều giống cải thìa lai tại Việt…</p>",
+              "image": "ach5",
+              "alt": "Cải thìa trên đồng ruộng",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "achievement",
+              "eyebrow": "2014",
+              "title": "Ra mắt giống ớt ngọt Hà Lan GP 03, 06, 09 F1 tại Đà Lạt",
+              "description": "<p>Mùa Vàng tự hào là công ty duy nhất tham gia phát triển các giống ớt ngọt của Dutch Genetics tại Đà Lạt năm 2014. Giống GP 03- Chin Đỏ tươi, da láng bóng; giống GP 06 F1 là giống vàng cam và giống GP 09 F1 là giống</p>",
+              "image": "ach6",
+              "alt": "Ớt ngọt đỏ tại nhà kính",
+              "button_text": "",
+              "link": ""
+            }
+          ]
+        }
+      ],
+      "sourceInventory": {
+        "story": [
+          "GIỚI THIỆU:",
+          "Công Ty Cổ Phần Giống Cây Trồng Mùa Vàng được thành lập năm 2012 bởi các nhà kinh doanh giống cây trồng có kiến thức chuyên sâu về khoa học giống cây trồng, có tâm với nghề, có tầm ảnh hưởng trong ngành hạt giống tại Việt Nam. Chúng tôi cung cấp các loại hạt giống chất lượng cao, cùng với tư vấn kỹ thuật tận tình, kinh doanh giống cây trồng bằng khoa học và phục khách hàng bằng con tim, hài hoà lợi ích trong giao dịch giữa các bên.",
+          "SỨ MỆNH:",
+          "Cung cấp cho khách hàng những sản phẩm giống cây trồng mới nhất, tốt nhất cùng với gói kỹ thuật tối ưu từ kết quả của nghiên cứu khoa của ngành giống cây trồng của thế giới.",
+          "TẦM NHÌN:",
+          "Toàn bộ sáng lập viên, nhân viên Công Ty Cổ Phần Giống Cây Trồng Mùa Vàng nỗ lực phấn đấu để trở thành một công ty có đóng góp tích cực, sâu, rộng trong việc thay đổi cơ cấu giống cây trồng và phát triển nông hộ tại Việt Nam.",
+          "Sáng lập chính và điều hành công ty:",
+          "Ths. Lý Đại Khoa"
+        ],
+        "values": [
+          "Chúng tôi toàn tâm, toán ý phục vụ nông dân, tìm tòi các sản phẩm mới và giải pháp đáp ứng nhu cầu của sản xuất nông nghiệp trước những thách thực của biến đối khí hậu với mục đích cuối cũng là mang lại vụ mùa bội thu và tăng thu nhập cho nông hộ.",
+          "Ý thướng khoa học và ý tường phát triển kinh doanh là một trong những ưu tiên mà công ty chúng tôi theo đuổi để có những gặt hái cho khách hàng và phát triển công ty ở hiện tại và trong tường lai.",
+          "Chúng tôi tin rằng làm việc theo nhóm và theo tổ chức là tạo sức mạnh, đồng thời khái thác được tiềm năng của các cá nhân và của cả sức mạnh tập thể. Mọi hoạt động gắng với mục tiêu của công ty ở ngắn hạn cũng như trong tương lai."
+        ],
+        "board": [
+          "Ông Lý Đại Khoa, Sáng lập chính và kiêm Giám Đốc Điều hành, sinh năm 1974 tại Hà Nội, tốt nghiệp Cử nhân Khoa Học Bảo Vê Thực Vât tại Học Viên Nông Nghiệp Việt Nam năm 1998, nhận bằng Thạc Sỹ Khoa Học Nông Nghiệp-Trường ĐH Nông Lâm TP Hồ Chí Minh năm 2005, trước khi tham gia sáng lập Mùa Vàng năm 2012, ông đã từng 7 năm đầu quân cho Nunhems về lĩnh vực hạt giống rau, 1 năm cho Syngenta ở vị trí Giám Đốc dự án, 2 năm phụ trách kỹ thuật tại văn phòng Đại Diện United Phosphorus Ltd tại Việt Nam và 5 năm tham gia giảng dạy Khoa Học nông nghiệp tại Trường Cao Đẳng Nông Nghiệp Nam Bộ.",
+          "Ông Lê Tuấn Hùng, Phó tổng Giám Đốc Khối Vận hành, sinh năm 1978 tại Hồ Chí Minh, tốt nghiệp Đại Học Sư Pham Kỹ Thuật chuyên ngành Điện- Điện Tử năm 2002, trước khi tham gia đồng sáng lập Mùa Vàng, ông đã từng tham gia đầu quân cho LS, Viettel và Việt Tiến tại Việt Nam.",
+          "Bà Lê Thị Hoài Phương, Giám Đốc Tài Chính, sinh năm 1981 tại Hồ Chí Minh, tốt nghiệp ĐH Bách Khoa-Hồ Chí Minh chuyên ngành Dệt May Thời Trang, sau học văn bằng Tài Chính- Kế Toán- ĐH Nông Lâm Thành Phố Hồ Chí Minh. Trước khi tham gia đồng sáng lập Mùa Vàng, Bà Phương đã từng 3 năm đầu quân cho Phong Phú, 2 năm quản đốc phân xưởng cho UPGAIN, 3 năm cho Comtextile, và đã từng làm kế toán và kinh doanh cho một số doanh nghiệp giống cây trồng tại Tp. Hồ Chí Minh.",
+          "Bà Vũ Thi Hải, Giám Đốc Khối Kho Vận và Logistics, sinh năm 1976 tại Hải Dương, trước khi tham gia Mùa Vàng, bà Hải đã từng có 15 kinh nghiệm trong lĩnh vực đóng gói, kho vận tại Pouchen Việt Nam."
+        ],
+        "facts": [
+          "Dân số Việt Nam hơn 96,2 triệu người, sếp…",
+          "Diện tích lúa năm 2019 khoảng 7,47 triệu ha,…",
+          "Tháng 7/1995 – ASEAN- Việt Nam đã gia nhập Hiệp…",
+          "Tháng 11-1998, APEC- Việt Nam trở thành thành…",
+          "Ngày 11/1/2007: WTO tiến hành nghi lễ trao thẻ…",
+          "41,3 triệu USD Dự kiến năm 2019, kim ngạch…",
+          "ADB dự bao GDP Viêt Nam 3,7% năm 2020 và 5,7%…"
+        ],
+        "achievements": [
+          [
+            "22-09-2012 – RA MẮT GIỐNG SU HÀO UFO F1 TẠI KHÁCH SẠN NĂM SAO- MƯỜNG THANH HÀ NỘI",
+            "UFO F1 là giống sua hào chịu nhiệt, cây khoẻ, kháng bệnh. Giống được lai tạo bởi Cty Hungnong, sau đó chuyển nhượng bản quyền cho Clover. Cho thu hoạch củ ở giai đoạn 40-50 ngày sau trồng,…"
+          ],
+          [
+            "2013 – THAM DỰ APSA VÀ TRỞ THANH HỘI VIÊN APSA",
+            "Công ty CPGCT Mùa Vàng chính thức tham dự APSA và trở thành hội viên Membership số 976 của APSA năm 2013"
+          ],
+          [
+            "2013-NHẬP KHẨU VÀ PHÂN PHỐI HẠT GIỐNG HÀNH TÂY SWEET VIDALIA F1",
+            "Tháng 7 năm 2013 Công ty CPGCT Mùa Vàng chính thức nhập khẩu và phân phối hạt giống hành tây Sweet Vidalia F1 từ Nunhems Mỹ tại Viêt Nam."
+          ],
+          [
+            "2017-RA MẮT GIÔNG BẮP NẾP LAI BẠCH LONG",
+            "Bach Long F1 là giống băp nếp lai đơn, được BNN & PTNT công nhận là giống cây trồng mới theo QĐ số 850-QĐ-TT-CLT ngày 21/3/2017"
+          ],
+          [
+            "2019-GIỐNG BẮP NGỌT RỒNG VÀNG F1 RA THỊ TRƯỜNG",
+            "RỒNG VÀNG F1 là giống bắp ngọt lai đơn, được BNN & PTNT công nhận cho sản xuất thử tại ĐNB, ĐBSCL, ĐBSH và Bắc Trung Bộ theo QĐ số: 87- QĐ-TT-CLT ngày 26/03/2019 và QĐ số 504/TT-CLT ngày 02/05/2019."
+          ],
+          [
+            "2017- PHÁT TRIỂN CÁC GIỐNG LÚA LAI VÀ LÚA THUẦN",
+            "Năm 2017 Chúng tôi bắt đầu lấn sân sang cây lúa, phát triển và đăng ký giống lúa lai YGH 1603 F1 từ sự uỷ quyền của Công Ty TNHH Công Nghệ Cao Gia Viên và các giống lúa thuần từ các nhà lai tạo trong nước."
+          ],
+          [
+            "CHUYỂN ĐỔI THÀNH CÔNG CẢI THÌA OP SANG GIỐNG ƯU THẾ LAI F1",
+            "Mùa Vàng tự hào là công ty tiên phong và chuyển đổi thành công toàn bộ diện tích canh tác giống cải thìa OP sang giống cải thìa ưu thế lai F1 trên phạm vi toán quốc và đồng thời giữ bản quyền của nhiều giống cải thìa lai tại Việt…"
+          ],
+          [
+            "2014- RA MẮT GIỐNG ỚT NGỌT HÀ LAN GP 03 F1, 06 F1, 09 F1 TẠI ĐÀ LẠT",
+            "Mùa Vàng tự hào là công ty duy nhất tham gia phát triển các giống ớt ngọt của Dutch Genetics tại Đà Lạt năm 2014. Giống GP 03- Chin Đỏ tươi, da láng bóng; giống GP 06 F1 là giống vàng cam và giống GP 09 F1 là giống"
+          ]
+        ]
+      }
+    },
+    {
+      "id": 82679,
+      "locale": "en",
+      "slug": "about-us",
+      "key": "mv-about",
+      "action": "MuaVangPublicPage",
+      "oldTable": "mv_sub_about_en",
+      "source": "https://bachthao.com/en/about-us/",
+      "tables": [
+        {
+          "id": "mv_about_story_en",
+          "role": "story",
+          "name": "About · Story (EN)",
+          "rows": [
+            {
+              "kind": "feature",
+              "eyebrow": "SINCE 2012",
+              "title": "Growing trust through science and care",
+              "description": "<p>Golden Harvest Seed Corporation was founded in 2012 by the professional seedmen who have the expertised knowledge in the plant scientific breeding. We bring our efforts and our hearts into the seed business. We run our business according to the agricultural science, but we serve our customers with our hearts..</p>",
+              "image": "hero",
+              "alt": "Mùa Vàng agricultural extension and technical outreach",
+              "button_text": "Explore products",
+              "link": "/products"
+            },
+            {
+              "kind": "pillar",
+              "eyebrow": "01",
+              "title": "Mission",
+              "description": "<p>We provide the farmers with the latest hybrid seeds with the best seed quality together with the best cultivation practices with the best results of plant breeding over the world.</p>",
+              "image": "",
+              "alt": "",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "pillar",
+              "eyebrow": "02",
+              "title": "Vision",
+              "description": "<p>All of our board members and all of our employees are doing the best with all our efforts to become the seed company which has a positive impact and has a great contribution into using the high quality seeds and improving the farmers’ income in Vietnam.</p>",
+              "image": "",
+              "alt": "",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "founder",
+              "eyebrow": "CEO and major founder",
+              "title": "MSc. Ly Dai Khoa",
+              "description": "",
+              "image": "",
+              "alt": "",
+              "button_text": "",
+              "link": ""
+            }
+          ]
+        },
+        {
+          "id": "mv_about_values_en",
+          "role": "values",
+          "name": "About · Core values (EN)",
+          "rows": [
+            {
+              "kind": "heading",
+              "eyebrow": "WHAT WE BELIEVE",
+              "title": "Core values",
+              "description": "",
+              "image": "",
+              "alt": "",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "value",
+              "eyebrow": "01",
+              "title": "Committed to farmers",
+              "description": "<p>We serve farmers wholeheartedly, developing new products and solutions to meet agricultural production needs as Vietnam faces climate change, with the goal of bumper harvests and higher farm household incomes.</p>",
+              "image": "",
+              "alt": "",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "value",
+              "eyebrow": "02",
+              "title": "Science and innovation",
+              "description": "<p>Ideas grounded in crop science and business innovation are priorities that benefit farmers and support our company's present and future development.</p>",
+              "image": "",
+              "alt": "",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "value",
+              "eyebrow": "03",
+              "title": "The power of teamwork",
+              "description": "<p>We believe teamwork and coordinated organization create strength, realizing the potential of both individuals and the collective. Our activities are aligned with short- and long-term company objectives.</p>",
+              "image": "",
+              "alt": "",
+              "button_text": "",
+              "link": ""
+            }
+          ]
+        },
+        {
+          "id": "mv_about_board_en",
+          "role": "board",
+          "name": "About · Management board (EN)",
+          "rows": [
+            {
+              "kind": "heading",
+              "eyebrow": "THE PEOPLE BEHIND MÙA VÀNG",
+              "title": "Founders and management board",
+              "description": "",
+              "image": "",
+              "alt": "",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "leader",
+              "eyebrow": "Major founder · CEO",
+              "title": "Ly Dai Khoa",
+              "description": "<p>Mr. Ly Dai Khoa, C.E.O and Major Co-founder, was born in 1974 in Hanoi, He got BSc., in Plant Protection from Vietnam National University of Agriculture in 1998 and have received MSc. in Plant Pathology from Nong Lam University in 2005. Before founding Golden Harvest Seed Corporation in 2012 he had worked for Nunhems BV for 7 years, earlier he was a Project Manager of Syngenta Vietnam Co., LTD, 2 years worked for representative Office of United Phosporus LTD in Vietnam and 5 years in teaching in Plant pathology in Southern Agricuture College in Mekong river delta.</p>",
+              "image": "khoa",
+              "alt": "Ly Dai Khoa",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "leader",
+              "eyebrow": "Co-founder · Deputy general manager, operations",
+              "title": "Le Tuan Hung",
+              "description": "<p>Mr. Le Tuan Hung, Co-founder Vice General Manager of operation, he was born in 1978 in Ho Chi Minh city, his major subject in engineering in Electroics and Electricity from University of Education and Technology in Ho Chi Minh city. He had worked for LS- Subsidiary of LG group, Viettel, Viettien, Bon Mua before founding Golden Harvest Seed Corporation in 2012.</p>",
+              "image": "",
+              "alt": "Le Tuan Hung",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "leader",
+              "eyebrow": "Co-founder · CFO",
+              "title": "Le Thi Hoai Phuong",
+              "description": "<p>Mrs. Le Thi Hoai Phuong, Co-founder, C.F.O, she was born in 1981 in Ho Chi Minh City. She received Engineer in Garment, Textile and Fashion from Ho Chi Minh City Unversity of Technology and BA in Accounting and finance from Nong Lam University. Before taking Co-founder of Golden Harvest Seed Corporation in 2012, she had worked for Phong Phu Textile Corporation, Comtextile, UPGAIN and others. She was also an accountant for several seed companies in Ho Chi Minh city.</p>",
+              "image": "phuong",
+              "alt": "Le Thi Hoai Phuong",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "leader",
+              "eyebrow": "Co-founder · Warehouse and logistics manager",
+              "title": "Vu Thi Hai",
+              "description": "<p>Mrs. Vu Thi Hai, Co-founder, Warehouse and Logistics Manager, she was born in 1976 in Hai Duong province, before joining Golden Harvest Seed Corporation in 2012, she had managed the warehouse and logistics activities for Pou Chen Vietnam Co. LTD.</p>",
+              "image": "hai",
+              "alt": "Vu Thi Hai",
+              "button_text": "",
+              "link": ""
+            }
+          ]
+        },
+        {
+          "id": "mv_about_facts_en",
+          "role": "facts",
+          "name": "About · Historical context (EN)",
+          "rows": [
+            {
+              "kind": "heading",
+              "eyebrow": "HISTORICAL CONTEXT",
+              "title": "Vietnam in context",
+              "description": "<p>Historical excerpts and forecasts from the reference About page; not current statistics.</p>",
+              "image": "",
+              "alt": "",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "fact",
+              "eyebrow": "01",
+              "title": "Vietnam population about 96.2 milions, 15th population…",
+              "description": "",
+              "image": "",
+              "alt": "",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "fact",
+              "eyebrow": "02",
+              "title": "The Vietnamese acreage of paddy rice was 7,47 milion…",
+              "description": "",
+              "image": "",
+              "alt": "",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "fact",
+              "eyebrow": "03",
+              "title": "Vietnam joined ASEAN in July 1995",
+              "description": "",
+              "image": "",
+              "alt": "",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "fact",
+              "eyebrow": "04",
+              "title": "Vietnam was the membership of APEC in 1998",
+              "description": "",
+              "image": "",
+              "alt": "",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "fact",
+              "eyebrow": "05",
+              "title": "WTO offered to Vietnam the membership in 2007",
+              "description": "",
+              "image": "",
+              "alt": "",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "fact",
+              "eyebrow": "06",
+              "title": "41,3 billions USD in 2019 for Vietnam-Export forecasts…",
+              "description": "",
+              "image": "",
+              "alt": "",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "fact",
+              "eyebrow": "07",
+              "title": "Per capita GDP growth for Vietnam is expected at 3.7%…",
+              "description": "",
+              "image": "",
+              "alt": "",
+              "button_text": "",
+              "link": ""
+            }
+          ]
+        },
+        {
+          "id": "mv_about_achievements_en",
+          "role": "achievements",
+          "name": "About · Achievements (EN)",
+          "rows": [
+            {
+              "kind": "heading",
+              "eyebrow": "THE MÙA VÀNG JOURNEY",
+              "title": "Achievements",
+              "description": "",
+              "image": "",
+              "alt": "",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "achievement",
+              "eyebrow": "22 Sep 2012",
+              "title": "Launch of UFO F1 kohlrabi at Mường Thanh, Hanoi",
+              "description": "<p>UFO F1 is the kohlrabi hybrid with the heat tolerance which was bred by Hungnong Korea. This hybrid was belong to Seminis once Hungnong was acquired by Seminis in 2005. The last copy right of UFO was acquired Clover…</p>",
+              "image": "ach0",
+              "alt": "UFO F1 kohlrabi launch event",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "achievement",
+              "eyebrow": "2013",
+              "title": "First APSA participation and membership",
+              "description": "<p>Our company- Golden Harvest Seed Corporation took the first participant at APAS in Kobe, Japan in 2013 and became the membership No. 976</p>",
+              "image": "ach1",
+              "alt": "Representatives at APSA",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "achievement",
+              "eyebrow": "Jul 2013",
+              "title": "Import and distribution of Sweet Vidalia F1 onion seed",
+              "description": "<p>We became the official distributor of Nunhems BV in Vietnam by importing the onion seed of Sweet Vidalia F1 from Nunhems USA and marketing in Vietnamese market.</p>",
+              "image": "ach2",
+              "alt": "Sweet Vidalia onion harvest",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "achievement",
+              "eyebrow": "2017",
+              "title": "Launch of Bạch Long F1 white waxy corn",
+              "description": "<p>Bach Long F1-waxy corn hybrid was approved on the official releasing for the whole country by Ministry of Agriculture and Rural Development by QĐ No. 850-QĐ-TT-CLT dated 21/3/2017.</p>",
+              "image": "ach3",
+              "alt": "Bạch Long F1 seed packaging",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "achievement",
+              "eyebrow": "2019",
+              "title": "Launch of Rồng Vàng F1 sweet corn",
+              "description": "<p>RỒNG VÀNG F1 is the sweet corn hybrid was approved on temporary release by Ministry of Agriculture and Rural Development for the whole country of Vietnam at QĐ No. 87- QĐ-TT-CLT dated 26/03/2019 and QĐ No. 504/TT-CLT…</p>",
+              "image": "rong",
+              "alt": "Rồng Vàng F1 sweet corn",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "achievement",
+              "eyebrow": "2017",
+              "title": "Development of hybrid and inbred rice varieties",
+              "description": "<p>We started in rice seed business in 2017 by offering the hybrid rice right of YGH 1603 by Yan Hitech Co,. LTD. We are registering this hybrid in Vietnam and the hybrid will be released soon and some rice inbred varieties are under</p>",
+              "image": "ach4",
+              "alt": "Rice seed cultivation",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "achievement",
+              "eyebrow": "2012",
+              "title": "Transition from OP pak choi to F1 hybrids",
+              "description": "<p>We are very proud of covering all of OP pak-choy cultivation areas into using the hybrid seeds on the whole country and we also holding several certificates of P.V.P for all of hybrids of pak choy.</p>",
+              "image": "ach5",
+              "alt": "Pak choi in the field",
+              "button_text": "",
+              "link": ""
+            },
+            {
+              "kind": "achievement",
+              "eyebrow": "2014",
+              "title": "Launch of Dutch GP 03, 06 and 09 F1 peppers in Da Lat",
+              "description": "<p>We launched the pepper hybrids of GP 03, 06, 09 F1 from Dutch Genetics in 2014 in Dalat city, Lam Dong province. These red, orange and lemon pepper hybrids which are grown in the greenhouses in highlands.</p>",
+              "image": "ach6",
+              "alt": "Red sweet peppers in a greenhouse",
+              "button_text": "",
+              "link": ""
+            }
+          ]
+        }
+      ],
+      "sourceInventory": {
+        "story": [
+          "NTRODUCTION:",
+          "Golden Harvest Seed Corporation was founded in 2012 by the professional seedmen who have the expertised knowledge in the plant scientific breeding. We bring our efforts and our hearts into the seed business. We run our business according to the agricultural science, but we serve our customers with our hearts..",
+          "MISSION:",
+          "We provide the farmers with the latest hybrid seeds with the best seed quality together with the best cultivation practices with the best results of plant breeding over the world.",
+          "VISION:",
+          "All of our board members and all of our employees are doing the best with all our efforts to become the seed company which has a positive impact and has a great contribution into using the high quality seeds and improving the farmers’ income in Vietnam.",
+          "C.E.O and Major Founder",
+          "MSc., Ly Dai Khoa"
+        ],
+        "values": [
+          "We serve the farmers by our hearts by developing the new hybrids to meet the requirements from the crop production to be against the global climate changing in Vietnam with the targeting to result in the bumper harvesting and to improve the farm…",
+          "The best ideas of crop science and to be allocated to our business are the most priorities of our company which bring the befifits to our farmers and the finally to maintain our business at the moment and also develop our business in…",
+          "Team working is advanced activities to forward to the company’ objectives. The benefits of together working can utilize the both of individuals and organization to develop the company for the future. We expect the trong…"
+        ],
+        "board": [
+          "Mr. Ly Dai Khoa, C.E.O and Major Co-founder, was born in 1974 in Hanoi, He got BSc., in Plant Protection from Vietnam National University of Agriculture in 1998 and have received MSc. in Plant Pathology from Nong Lam University in 2005. Before founding Golden Harvest Seed Corporation in 2012 he had worked for Nunhems BV for 7 years, earlier he was a Project Manager of Syngenta Vietnam Co., LTD, 2 years worked for representative Office of United Phosporus LTD in Vietnam and 5 years in teaching in Plant pathology in Southern Agricuture College in Mekong river delta.",
+          "Mr. Le Tuan Hung, Co-founder Vice General Manager of operation, he was born in 1978 in Ho Chi Minh city, his major subject in engineering in Electroics and Electricity from University of Education and Technology in Ho Chi Minh city. He had worked for LS- Subsidiary of LG group, Viettel, Viettien, Bon Mua before founding Golden Harvest Seed Corporation in 2012.",
+          "Mrs. Le Thi Hoai Phuong, Co-founder, C.F.O, she was born in 1981 in Ho Chi Minh City. She received Engineer in Garment, Textile and Fashion from Ho Chi Minh City Unversity of Technology and BA in Accounting and finance from Nong Lam University. Before taking Co-founder of Golden Harvest Seed Corporation in 2012, she had worked for Phong Phu Textile Corporation, Comtextile, UPGAIN and others. She was also an accountant for several seed companies in Ho Chi Minh city.",
+          "Mrs. Vu Thi Hai, Co-founder, Warehouse and Logistics Manager, she was born in 1976 in Hai Duong province, before joining Golden Harvest Seed Corporation in 2012, she had managed the warehouse and logistics activities for Pou Chen Vietnam Co. LTD."
+        ],
+        "facts": [
+          "Vietnam population about 96.2 milions, 15th population…",
+          "The Vietnamese acreage of paddy rice was 7,47 milion…",
+          "Vietnam joined ASEAN in July 1995",
+          "Vietnam was the membership of APEC in 1998",
+          "WTO offered to Vietnam the membership in 2007",
+          "41,3 billions USD in 2019 for Vietnam-Export forecasts…",
+          "Per capita GDP growth for Vietnam is expected at 3.7%…"
+        ],
+        "achievements": [
+          [
+            "SEPTEMBER 22, 2012 – LAUNCHING THE FIRST KOHLRABI…",
+            "UFO F1 is the kohlrabi hybrid with the heat tolerance which was bred by Hungnong Korea. This hybrid was belong to Seminis once Hungnong was acquired by Seminis in 2005. The last copy right of UFO was acquired Clover…"
+          ],
+          [
+            "2013- TAKING THE FIRST PARTICIPANT AT APSA AND…",
+            "Our company- Golden Harvest Seed Corporation took the first participant at APAS in Kobe, Japan in 2013 and became the membership No. 976"
+          ],
+          [
+            "JULY -2013-IMPORTING AND DISTRIBUTING THE ONION SEED…",
+            "We became the official distributor of Nunhems BV in Vietnam by importing the onion seed of Sweet Vidalia F1 from Nunhems USA and marketing in Vietnamese market."
+          ],
+          [
+            "2017-LAUNCHING THE WHITE WAXY CORN HYBRID – BACH…",
+            "Bach Long F1-waxy corn hybrid was approved on the official releasing for the whole country by Ministry of Agriculture and Rural Development by QĐ No. 850-QĐ-TT-CLT dated 21/3/2017."
+          ],
+          [
+            "2019 -LAUNCHING THE SWEET CORN HYBRID – RONG VANG F1",
+            "RỒNG VÀNG F1 is the sweet corn hybrid was approved on temporary release by Ministry of Agriculture and Rural Development for the whole country of Vietnam at QĐ No. 87- QĐ-TT-CLT dated 26/03/2019 and QĐ No. 504/TT-CLT…"
+          ],
+          [
+            "2017-DEVELOPING PADDY RICE HYRBIDS AND INBREDLINES",
+            "We started in rice seed business in 2017 by offering the hybrid rice right of YGH 1603 by Yan Hitech Co,. LTD. We are registering this hybrid in Vietnam and the hybrid will be released soon and some rice inbred varieties are under"
+          ],
+          [
+            "2012- OP PAKCHOY WAS REPLAYED BY PAK CHOY HYBRID…",
+            "We are very proud of covering all of OP pak-choy cultivation areas into using the hybrid seeds on the whole country and we also holding several certificates of P.V.P for all of hybrids of pak choy."
+          ],
+          [
+            "2014-LUANCHING THE PEPPER HYBRIDS OF GP 03, 06, 09 F1 IN…",
+            "We launched the pepper hybrids of GP 03, 06, 09 F1 from Dutch Genetics in 2014 in Dalat city, Lam Dong province. These red, orange and lemon pepper hybrids which are grown in the greenhouses in highlands."
+          ]
+        ]
+      }
+    }
+  ],
+  "editabilityMap": [
+    {
+      "table": "mv_about_story_vi",
+      "locale": "vi",
+      "source": "S1",
+      "role": "feature",
+      "row": 2,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "description",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "WordPress Editor (Auto HTML)",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "image",
+          "selector": "data-esc-builder-image-row/field",
+          "inputType": "Native media",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "button_text",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "link",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_story_vi",
+      "locale": "vi",
+      "source": "S1",
+      "role": "pillar",
+      "row": 3,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "description",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "WordPress Editor (Auto HTML)",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_story_vi",
+      "locale": "vi",
+      "source": "S1",
+      "role": "pillar",
+      "row": 4,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "description",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "WordPress Editor (Auto HTML)",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_story_vi",
+      "locale": "vi",
+      "source": "S1",
+      "role": "founder",
+      "row": 5,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_values_vi",
+      "locale": "vi",
+      "source": "S1",
+      "role": "heading",
+      "row": 2,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_values_vi",
+      "locale": "vi",
+      "source": "S1",
+      "role": "value",
+      "row": 3,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "description",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "WordPress Editor (Auto HTML)",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_values_vi",
+      "locale": "vi",
+      "source": "S1",
+      "role": "value",
+      "row": 4,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "description",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "WordPress Editor (Auto HTML)",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_values_vi",
+      "locale": "vi",
+      "source": "S1",
+      "role": "value",
+      "row": 5,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "description",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "WordPress Editor (Auto HTML)",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_board_vi",
+      "locale": "vi",
+      "source": "S1",
+      "role": "heading",
+      "row": 2,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_board_vi",
+      "locale": "vi",
+      "source": "S1",
+      "role": "leader",
+      "row": 3,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "description",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "WordPress Editor (Auto HTML)",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "image",
+          "selector": "data-esc-builder-image-row/field",
+          "inputType": "Native media",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_board_vi",
+      "locale": "vi",
+      "source": "S1",
+      "role": "leader",
+      "row": 4,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "description",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "WordPress Editor (Auto HTML)",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_board_vi",
+      "locale": "vi",
+      "source": "S1",
+      "role": "leader",
+      "row": 5,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "description",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "WordPress Editor (Auto HTML)",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "image",
+          "selector": "data-esc-builder-image-row/field",
+          "inputType": "Native media",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_board_vi",
+      "locale": "vi",
+      "source": "S1",
+      "role": "leader",
+      "row": 6,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "description",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "WordPress Editor (Auto HTML)",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "image",
+          "selector": "data-esc-builder-image-row/field",
+          "inputType": "Native media",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_facts_vi",
+      "locale": "vi",
+      "source": "S1",
+      "role": "heading",
+      "row": 2,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "description",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "WordPress Editor (Auto HTML)",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_facts_vi",
+      "locale": "vi",
+      "source": "S1",
+      "role": "fact",
+      "row": 3,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_facts_vi",
+      "locale": "vi",
+      "source": "S1",
+      "role": "fact",
+      "row": 4,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_facts_vi",
+      "locale": "vi",
+      "source": "S1",
+      "role": "fact",
+      "row": 5,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_facts_vi",
+      "locale": "vi",
+      "source": "S1",
+      "role": "fact",
+      "row": 6,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_facts_vi",
+      "locale": "vi",
+      "source": "S1",
+      "role": "fact",
+      "row": 7,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_facts_vi",
+      "locale": "vi",
+      "source": "S1",
+      "role": "fact",
+      "row": 8,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_facts_vi",
+      "locale": "vi",
+      "source": "S1",
+      "role": "fact",
+      "row": 9,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_achievements_vi",
+      "locale": "vi",
+      "source": "S1",
+      "role": "heading",
+      "row": 2,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_achievements_vi",
+      "locale": "vi",
+      "source": "S1",
+      "role": "achievement",
+      "row": 3,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "description",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "WordPress Editor (Auto HTML)",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "image",
+          "selector": "data-esc-builder-image-row/field",
+          "inputType": "Native media",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_achievements_vi",
+      "locale": "vi",
+      "source": "S1",
+      "role": "achievement",
+      "row": 4,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "description",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "WordPress Editor (Auto HTML)",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "image",
+          "selector": "data-esc-builder-image-row/field",
+          "inputType": "Native media",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_achievements_vi",
+      "locale": "vi",
+      "source": "S1",
+      "role": "achievement",
+      "row": 5,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "description",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "WordPress Editor (Auto HTML)",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "image",
+          "selector": "data-esc-builder-image-row/field",
+          "inputType": "Native media",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_achievements_vi",
+      "locale": "vi",
+      "source": "S1",
+      "role": "achievement",
+      "row": 6,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "description",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "WordPress Editor (Auto HTML)",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "image",
+          "selector": "data-esc-builder-image-row/field",
+          "inputType": "Native media",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_achievements_vi",
+      "locale": "vi",
+      "source": "S1",
+      "role": "achievement",
+      "row": 7,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "description",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "WordPress Editor (Auto HTML)",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "image",
+          "selector": "data-esc-builder-image-row/field",
+          "inputType": "Native media",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_achievements_vi",
+      "locale": "vi",
+      "source": "S1",
+      "role": "achievement",
+      "row": 8,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "description",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "WordPress Editor (Auto HTML)",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "image",
+          "selector": "data-esc-builder-image-row/field",
+          "inputType": "Native media",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_achievements_vi",
+      "locale": "vi",
+      "source": "S1",
+      "role": "achievement",
+      "row": 9,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "description",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "WordPress Editor (Auto HTML)",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "image",
+          "selector": "data-esc-builder-image-row/field",
+          "inputType": "Native media",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_achievements_vi",
+      "locale": "vi",
+      "source": "S1",
+      "role": "achievement",
+      "row": 10,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "description",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "WordPress Editor (Auto HTML)",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "image",
+          "selector": "data-esc-builder-image-row/field",
+          "inputType": "Native media",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_story_en",
+      "locale": "en",
+      "source": "S1",
+      "role": "feature",
+      "row": 2,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "description",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "WordPress Editor (Auto HTML)",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "image",
+          "selector": "data-esc-builder-image-row/field",
+          "inputType": "Native media",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "button_text",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "link",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_story_en",
+      "locale": "en",
+      "source": "S1",
+      "role": "pillar",
+      "row": 3,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "description",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "WordPress Editor (Auto HTML)",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_story_en",
+      "locale": "en",
+      "source": "S1",
+      "role": "pillar",
+      "row": 4,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "description",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "WordPress Editor (Auto HTML)",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_story_en",
+      "locale": "en",
+      "source": "S1",
+      "role": "founder",
+      "row": 5,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_values_en",
+      "locale": "en",
+      "source": "S1",
+      "role": "heading",
+      "row": 2,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_values_en",
+      "locale": "en",
+      "source": "S1",
+      "role": "value",
+      "row": 3,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "description",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "WordPress Editor (Auto HTML)",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_values_en",
+      "locale": "en",
+      "source": "S1",
+      "role": "value",
+      "row": 4,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "description",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "WordPress Editor (Auto HTML)",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_values_en",
+      "locale": "en",
+      "source": "S1",
+      "role": "value",
+      "row": 5,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "description",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "WordPress Editor (Auto HTML)",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_board_en",
+      "locale": "en",
+      "source": "S1",
+      "role": "heading",
+      "row": 2,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_board_en",
+      "locale": "en",
+      "source": "S1",
+      "role": "leader",
+      "row": 3,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "description",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "WordPress Editor (Auto HTML)",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "image",
+          "selector": "data-esc-builder-image-row/field",
+          "inputType": "Native media",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_board_en",
+      "locale": "en",
+      "source": "S1",
+      "role": "leader",
+      "row": 4,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "description",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "WordPress Editor (Auto HTML)",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_board_en",
+      "locale": "en",
+      "source": "S1",
+      "role": "leader",
+      "row": 5,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "description",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "WordPress Editor (Auto HTML)",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "image",
+          "selector": "data-esc-builder-image-row/field",
+          "inputType": "Native media",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_board_en",
+      "locale": "en",
+      "source": "S1",
+      "role": "leader",
+      "row": 6,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "description",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "WordPress Editor (Auto HTML)",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "image",
+          "selector": "data-esc-builder-image-row/field",
+          "inputType": "Native media",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_facts_en",
+      "locale": "en",
+      "source": "S1",
+      "role": "heading",
+      "row": 2,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "description",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "WordPress Editor (Auto HTML)",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_facts_en",
+      "locale": "en",
+      "source": "S1",
+      "role": "fact",
+      "row": 3,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_facts_en",
+      "locale": "en",
+      "source": "S1",
+      "role": "fact",
+      "row": 4,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_facts_en",
+      "locale": "en",
+      "source": "S1",
+      "role": "fact",
+      "row": 5,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_facts_en",
+      "locale": "en",
+      "source": "S1",
+      "role": "fact",
+      "row": 6,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_facts_en",
+      "locale": "en",
+      "source": "S1",
+      "role": "fact",
+      "row": 7,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_facts_en",
+      "locale": "en",
+      "source": "S1",
+      "role": "fact",
+      "row": 8,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_facts_en",
+      "locale": "en",
+      "source": "S1",
+      "role": "fact",
+      "row": 9,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_achievements_en",
+      "locale": "en",
+      "source": "S1",
+      "role": "heading",
+      "row": 2,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_achievements_en",
+      "locale": "en",
+      "source": "S1",
+      "role": "achievement",
+      "row": 3,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "description",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "WordPress Editor (Auto HTML)",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "image",
+          "selector": "data-esc-builder-image-row/field",
+          "inputType": "Native media",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_achievements_en",
+      "locale": "en",
+      "source": "S1",
+      "role": "achievement",
+      "row": 4,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "description",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "WordPress Editor (Auto HTML)",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "image",
+          "selector": "data-esc-builder-image-row/field",
+          "inputType": "Native media",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_achievements_en",
+      "locale": "en",
+      "source": "S1",
+      "role": "achievement",
+      "row": 5,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "description",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "WordPress Editor (Auto HTML)",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "image",
+          "selector": "data-esc-builder-image-row/field",
+          "inputType": "Native media",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_achievements_en",
+      "locale": "en",
+      "source": "S1",
+      "role": "achievement",
+      "row": 6,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "description",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "WordPress Editor (Auto HTML)",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "image",
+          "selector": "data-esc-builder-image-row/field",
+          "inputType": "Native media",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_achievements_en",
+      "locale": "en",
+      "source": "S1",
+      "role": "achievement",
+      "row": 7,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "description",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "WordPress Editor (Auto HTML)",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "image",
+          "selector": "data-esc-builder-image-row/field",
+          "inputType": "Native media",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_achievements_en",
+      "locale": "en",
+      "source": "S1",
+      "role": "achievement",
+      "row": 8,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "description",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "WordPress Editor (Auto HTML)",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "image",
+          "selector": "data-esc-builder-image-row/field",
+          "inputType": "Native media",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_achievements_en",
+      "locale": "en",
+      "source": "S1",
+      "role": "achievement",
+      "row": 9,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "description",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "WordPress Editor (Auto HTML)",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "image",
+          "selector": "data-esc-builder-image-row/field",
+          "inputType": "Native media",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    },
+    {
+      "table": "mv_about_achievements_en",
+      "locale": "en",
+      "source": "S1",
+      "role": "achievement",
+      "row": 10,
+      "fields": [
+        {
+          "key": "eyebrow",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "title",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "Auto text",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "description",
+          "selector": "data-esc-builder-cell-row/field",
+          "inputType": "WordPress Editor (Auto HTML)",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        },
+        {
+          "key": "image",
+          "selector": "data-esc-builder-image-row/field",
+          "inputType": "Native media",
+          "owner": "ESC Table",
+          "test": "readback+preview selection"
+        }
+      ],
+      "readonly": [
+        "kind (structure)"
+      ],
+      "collection": "manual"
+    }
+  ]
+}
