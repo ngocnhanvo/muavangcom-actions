@@ -1,0 +1,53 @@
+name: Editorial menu active deployment and acceptance
+on:
+  push:
+    branches: [qa/news-farming-20261229]
+    paths: [.github/workflows/qa-post-menu-release.yml]
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Existing native Build Website
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/muavang-subpage-trigger-build.cjs
+      - name: Real menu active across routes and breakpoints
+        run: |
+          mkdir -p evidence
+          node <<'NODE'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict');(async()=>{const b=await chromium.launch();try{
+          const p=await b.newPage({viewport:{width:1440,height:900}}),base='https://muavang.ap.vn';
+          async function go(slug){const r=await p.goto(base+'/'+slug,{waitUntil:'domcontentloaded',timeout:20000});assert.equal(r.status(),200);}
+          const until=Date.now()+420000;let ready=false;while(Date.now()<until){try{await go('giong-dua-hau-thai-tu-f1');if(await p.locator('#nav a[href="/tin-tuc"].active[aria-current="location"]').count()){ready=true;break}}catch{}await p.waitForTimeout(3000)}assert.ok(ready,'Article active not live after release deadline');
+          const tests=[
+            ['giong-dua-hau-thai-tu-f1','/tin-tuc','news','location'],['watermelon-hybrid-thai-tu-f1','/news','news','location'],
+            ['giong-dua-hau-nhat-vang-f1','/tin-tuc','news','location'],['watermelon-hybrid-nhat-vang-f1','/news','news','location'],
+            ['chung-toi-luon-trai-tham-va-don-nhan-tai','/tuyen-dung','recruitment','location'],['always-welcome-all-of-excellent-candidates-to-our-company','/careers','recruitment','location'],
+            ['tin-tuc','/tin-tuc',null,'page'],['news','/news',null,'page'],
+            ['kien-thuc-nha-nong','/kien-thuc-nha-nong',null,'page'],['farming-knowledge','/farming-knowledge',null,'page'],
+            ['tuyen-dung','/tuyen-dung',null,'page'],['careers','/careers',null,'page'],
+            ['san-pham','/san-pham',null,'page'],['products','/products',null,'page']
+          ];
+          for(const [slug,expected,role,aria] of tests){for(const width of [1440,390]){
+            await p.setViewportSize({width,height:900});await go(slug);await p.evaluate(()=>document.fonts.ready);
+            if(width===390){const menu=p.locator('header.head button.menu');await menu.click();await p.locator('#nav').waitFor({state:'visible'});}
+            const data=await p.evaluate(()=>{const links=[...document.querySelectorAll('#nav a.active,.top .links a[aria-current]')];return links.map(a=>({href:new URL(a.href).pathname,aria:a.getAttribute('aria-current'),color:getComputedStyle(a).color,display:getComputedStyle(a).display,visible:!!a.getBoundingClientRect().width,top:a.closest('.top')!==null}))});
+            console.log('MENU_ACTIVE',slug,width,JSON.stringify(data));assert.ok(data.some(x=>x.href===expected&&x.aria===aria&&x.visible),'Expected active link missing');assert.ok(data.every(x=>x.href===expected),'Unexpected unrelated active menu');
+            if(role){assert.equal(await p.locator('[data-mv-editorial-detail="'+role+'"]').count(),1);assert.equal(await p.locator('#article-content').count(),1);assert.equal(await p.locator('[data-mv-editorial-image]').count(),0);if(role==='news')assert.ok(await p.locator('[data-related-post]').count()>0);}
+            assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Horizontal overflow');
+            if(['giong-dua-hau-thai-tu-f1','watermelon-hybrid-thai-tu-f1','chung-toi-luon-trai-tham-va-don-nhan-tai','kien-thuc-nha-nong'].includes(slug)){const shot=await p.screenshot({type:'jpeg',quality:70,path:'evidence/'+slug+'-'+width+'.jpg'});if(slug==='giong-dua-hau-thai-tu-f1')console.log('SHOT_MENU_'+width+'='+shot.toString('base64'));}
+          }}
+          await p.setViewportSize({width:1440,height:900});await go('san-pham/bap-nep-lai-cam-tu-f1');assert.equal(await p.locator('[data-mv-editorial-detail]').count(),0);assert.equal(await p.locator('[data-recent-product]').count(),1);assert.equal(await p.locator('#nav a[href="/tin-tuc"].active,#nav a[href="/kien-thuc-nha-nong"].active').count(),0);console.log('PRODUCT_REGRESSION_PASS');
+          await go('giong-dua-hau-thai-tu-f1');await p.locator('#post-navigation-prev').click();assert.ok(await p.locator('#nav a[href="/tin-tuc"].active').count());await go('giong-dua-hau-thai-tu-f1');await p.locator('#post-navigation-next').click();assert.ok(await p.locator('#nav a[href="/tin-tuc"].active').count());await go('giong-dua-hau-thai-tu-f1');await p.locator('[data-related-post] a').first().click();assert.ok(await p.locator('#nav a[href="/tin-tuc"].active').count());console.log('ADJACENT_RELATED_ACTIVE_PASS');
+          }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: editorial-menu-active-evidence
+          path: evidence
