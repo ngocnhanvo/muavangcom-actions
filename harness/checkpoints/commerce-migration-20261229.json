@@ -1,0 +1,26 @@
+{
+  "task": "Mua Vang commerce migration from Marine Aqua",
+  "status": "in_progress",
+  "sourceReadOnly": {
+    "astro": "3bade037fe76710a4c27a3e5ebbf8ac0a9db60bb",
+    "php": "f623cc8fa2a14b311d40a0ce044152587ce35ffc",
+    "actions": "fc85814858641819e77a36fd7b8c1908ece29f17"
+  },
+  "base": {
+    "astro": "d1a9972e232188bd52b64900ca6fe89626202e30",
+    "php": "f17bb4568ec517e2806037940af60296a1c6536d",
+    "actions": "f230196340fda63088c492d21ca01ab39c9bf2ed",
+    "knowledge": "76f821e0adee053b3e17c77413f8baf2dac23af9"
+  },
+  "scope": "Reuse/extend existing target CartPage, CheckoutPage, CheckoutDonePage, HMAC session, OrderHistoryPage, login. Port missing account UI and security guards from source where compatible. Header/cart/auth native links and CMS publish route records only as needed; Mua Vang green/gold bilingual responsive chrome.",
+  "safety": "No source writes, customer/merchant/LLM keys, payment config, actual orders, real charges, email sends or business facts. Quote-only and unavailable prices retain existing CTA. Server-side validated/owned order, cart, cookie expiry and CSRF; return fail-closed on absence of store/gateway. Prove with fixture/mock rather than real transactions.",
+  "steps": [
+    "Read-only source/target route inventory",
+    "Auth/account/order and cart/checkout/payment independent candidates",
+    "Header/native page integration, reuse inventory",
+    "Merge only nonoverlapping verified candidate files at pinned base",
+    "CI full regression and commerce security fixture tests",
+    "Existing signed PHP deploy if needed and native Astro Full Build, verify public VI/EN routes and no checkout/payment if unconfigured",
+    "Record true limitations and handoff"
+  ]
+}
