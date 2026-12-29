@@ -16,6 +16,7 @@ jobs:
           run-id: 52556085261
           github-token: ${{ github.token }}
           path: screenshots
+      - run: python3 -m pip install --user 'Pillow==11.3.0' --break-system-packages
       - name: Create small review crops and print encoded images
         run: |
           python3 - <<'PY'
