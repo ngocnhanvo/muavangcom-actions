@@ -29,4 +29,10 @@ jobs:
           print('TARGET_NATIVE_ENABLED_SUPPORTED_GATEWAY_IDS',enabled)
           print('TARGET_PUBLIC_SANITIZED_GATEWAY_IDS',exposed)
           print('TARGET_GATEWAYS_AUTHORITATIVE_MATCH_PASS_NO_SETTINGS_OR_TRANSACTIONS')
+          if 'bacs' in enabled:
+              req=urllib.request.Request('https://admin.muavang.ap.vn/wp-json/wc/v3/payment_gateways/bacs',headers={'Authorization':'Basic '+token,'Accept':'application/json'})
+              with urllib.request.urlopen(req,timeout=45) as r:g=json.load(r)
+              a=g.get('settings',{}).get('accounts',{}).get('value')
+              complete=isinstance(a,list) and any(isinstance(x,dict) and all(isinstance(x.get(k),str) and x[k].strip() for k in ['account_name','account_number','bank_name']) for x in a)
+              print('TARGET_RECEIPT_BACS_ACCOUNTS_AVAILABLE',bool(complete))
           PY
