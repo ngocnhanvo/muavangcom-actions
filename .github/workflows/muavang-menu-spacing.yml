@@ -1,4 +1,4 @@
-name: Measure PSE and Mua Vang desktop menu spacing
+name: Mua Vang equal desktop root menu spacing
 on:
   push:
     branches: [main]
@@ -10,42 +10,75 @@ concurrency:
   group: muavang-menu-spacing
   cancel-in-progress: false
 jobs:
-  baseline:
+  source:
     runs-on: ubuntu-latest
-    container: mcr.microsoft.com/playwright:v1.64.0-noble
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: 0edb4a8a7ba1c25924e0a4d5c2cac81f4246e4bd
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: pnpm install --frozen-lockfile
+      - name: Run menu regression and compile Astro component
+        run: |
+          node --test tests/muavang-header-menu.node.test.mjs tests/style-contract.node.mjs
+          node scripts/esc-table-style-contract.mjs
+          node --check tests/muavang-header-menu-browser.cjs
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs';
+          import { createRequire } from 'node:module';
+          const require=createRequire(import.meta.url);
+          const { transform }=await import(createRequire(require.resolve('astro/package.json')).resolve('@astrojs/compiler'));
+          const f='src/astro/components/MuaVangReference/ReferenceMenu.astro';
+          const r=await transform(readFileSync(f,'utf8'),{filename:f});if(r.diagnostics?.some(d=>d.severity===1))throw Error(JSON.stringify(r.diagnostics));console.log('MENU_ASTRO_COMPILE_PASS');
+          JS
+  release-and-qa:
+    needs: source
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: 0edb4a8a7ba1c25924e0a4d5c2cac81f4246e4bd
+          path: astro-checkout
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
       - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
-      - name: Measure real public header geometry before editing
+      - name: Trigger existing production Build Website
+        if: github.run_attempt == 1
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/muavang-subpage-trigger-build.cjs
+      - name: Wait for live spacing fix and exact hover behavior
         run: |
           node <<'JS'
-          const {chromium}=require('playwright');const fs=require('fs');const assert=require('node:assert/strict');
-          const run=async()=>{const browser=await chromium.launch({headless:true});try{
-          for(const [name,url,selector] of [['pse','https://pse.vn','[data-menu-trigger]'],['mv','https://muavang.ap.vn/gioi-thieu','[data-mv-submenu-toggle]']]){
-          for(const width of [1440,1920,1201]){
-           const p=await browser.newPage({viewport:{width,height:900}});await p.goto(url,{waitUntil:'domcontentloaded',timeout:60000});await p.evaluate(()=>document.fonts.ready);
-           const b=await p.locator(selector).filter({hasText:name==='pse'?/TIN TỨC.*SỰ KIỆN/i:/.*/}).first().elementHandle();
-           const data=await b.evaluate((el,name)=>{
-            const box=x=>{const a=x.getBoundingClientRect();return {left:a.left,right:a.right,width:a.width,top:a.top,bottom:a.bottom,height:a.height}};
-            const css=x=>{const c=getComputedStyle(x);return {display:c.display,gap:c.columnGap,padL:c.paddingLeft,padR:c.paddingRight,marginL:c.marginLeft,marginR:c.marginRight,justify:c.justifyContent}};
-            const ancestors=[]; for(let d=el,i=0;d&&i<5;d=d.parentElement,i++)ancestors.push({tag:d.tagName,cl:d.className?.baseVal??d.className,children:[...d.children].map(c=>({tag:c.tagName,cl:c.className?.baseVal??c.className,text:c.textContent.trim().slice(0,45)})).slice(0,12),box:box(d),css:css(d)});
-            const root=name==='mv'?el.closest('.mv-menu-root'):el.closest('li')?.parentElement;
-            if(!root)return {ancestors};
-            const rows=[...root.children].map(item=>{
-             const control=name==='mv'?item.querySelector(':scope > .mv-menu-line > .mv-menu-link'):item.querySelector(':scope > a,:scope > button,:scope > div > a,:scope > div > button');
-             if(!control)return null;
-             const label=name==='pse'?control.querySelector('span')||control:control;
-             const range=document.createRange();range.selectNodeContents(label);const rect=range.getBoundingClientRect();
-             const icon=name==='mv'?item.querySelector(':scope > .mv-menu-line > button svg'):control.querySelector('svg');
-             const i=icon?box(icon):null; const r=box(item);
-             return {text:label.textContent.trim().slice(0,60),left:rect.left,right:rect.right,icon:i,end:i?i.right:rect.right,outer:r,css:css(item),control:css(control),iconParent:icon?css(icon.parentElement):null};
-            }).filter(Boolean);
-            return {root:css(root),rows:rows.map((x,i)=>({...x,nextGap:i+1<rows.length?rows[i+1].left-x.end:null,afterText:i+1<rows.length?rows[i+1].left-x.right:null})),ancestors};
-           },name);console.log('MENU_BASELINE',name,width,JSON.stringify(data));
-           const shot=await p.screenshot({type:'jpeg',quality:70,clip:{x:0,y:0,width,height:Math.min(185,900)}});const b64=shot.toString('base64');if(width===1440){let c=b64.match(/.{1,3000}/g);c.forEach((v,i)=>console.log('GAP_CROP',name,(i+1)+'/'+c.length,v));}
-           await p.close();
-          }
-          }
-          }finally{await browser.close()}};run().catch(e=>{console.error(e);process.exitCode=1});
+          const {chromium}=require('playwright');
+          (async()=>{const b=await chromium.launch({headless:true});try{
+          for(let i=0;i<48;i++){const p=await b.newPage({viewport:{width:1440,height:950}});try{
+          await p.goto('https://muavang.ap.vn/gioi-thieu?menuqa='+Date.now(),{waitUntil:'domcontentloaded',timeout:20000});
+          const e=p.locator('[data-mv-submenu-toggle]').first();await e.waitFor({timeout:5000});await e.hover();const w=await e.locator('svg').evaluate(s=>s.getBoundingClientRect().width);
+          if(await e.getAttribute('aria-expanded')==='true'&&Math.abs(w-14)<.5&&await e.evaluate(s=>getComputedStyle(s).marginRight==='-10px'&&getComputedStyle(s).backgroundColor==='rgba(0, 0, 0, 0)'&&getComputedStyle(document.getElementById(s.getAttribute('aria-controls'))).animationName==='mv-menu-enter')){console.log('PSE_SPACING_LIVE');return;}
+          }catch(e){console.log('Awaiting native production build',String(e.message).slice(0,100));}finally{await p.close();}
+          await new Promise(r=>setTimeout(r,10000));}
+          throw Error('Timed out waiting for actual production menu behavior');
+          }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
           JS
+      - name: Verify all branches, locales and breakpoints
+        run: node astro-checkout/tests/muavang-header-menu-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mv-menu-spacing-evidence
+          path: evidence/mv-menu/
