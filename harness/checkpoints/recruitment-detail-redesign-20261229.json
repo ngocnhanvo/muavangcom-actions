@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "id": "recruitment-detail-redesign-20261229",
+  "status": "done",
+  "goal": "Redesign recruitment detail without modifying existing CMS source; both locales actual responsive and News detail regression.",
+  "scope": "Astro PostDetails and optional ShareButtons editorial treatment scoped to real recruitment categories. No CMS writes. Existing News detail preserved, navigation self/duplicate guard reused.",
+  "repositories": {
+    "ngocnhanvo/muavangcom-astro": {
+      "branch": "main",
+      "sha": "83c4b33209983ed6a26276cb9b27d65cd683ac10"
+    }
+  },
+  "decisions": [
+    {
+      "decision": "REUSE/EXTEND: existing PostDetails/ExtractHTML/DateHelper/ShareButtons and WordPress category to select recruitment layout; homepage reference green/cream/gold, responsive heading and reading width, native original featured media. No new renderer, data source, or date utility.",
+      "reason": "Before screenshot #52515066389 showed 74.88px purple heading and 1260px reading measure. News same issue but user scope recruitment. Preserve actual article body, dated historical note, media attachment, locale, and links."
+    },
+    {
+      "decision": "Tablet QA detected global image width forcing enlargement; fix clamps actual intrinsic image to 360px desktop/tablet and 240px phone. Original 445×365 artwork intrinsically visibly crops source lettering; no additional crop, upscale, or asset invention.",
+      "reason": "First actual public QA failed tablet. Corrected and re-tested all four widths/language, not hidden by passing initial desktop."
+    }
+  ],
+  "checks": {
+    "source": {
+      "status": "pass",
+      "url": "https://github.com/ngocnhanvo/muavangcom-actions/actions/runs/52517175818",
+      "summary": "Exact source Astro compiler, 411 Vitest and Node suite, existing style contract PASS.",
+      "shas": {
+        "ngocnhanvo/muavangcom-astro": "83c4b33209983ed6a26276cb9b27d65cd683ac10"
+      }
+    },
+    "staging": {
+      "status": "not_applicable"
+    },
+    "deployment": {
+      "status": "pass",
+      "url": "https://github.com/ngocnhanvo/muavangcom-actions/actions/runs/52517531282",
+      "summary": "Exact native Full Build after tablet correction SUCCESS.",
+      "shas": {
+        "ngocnhanvo/muavangcom-astro": "83c4b33209983ed6a26276cb9b27d65cd683ac10"
+      }
+    },
+    "live": {
+      "status": "pass",
+      "url": "https://github.com/ngocnhanvo/muavangcom-actions/actions/runs/52517400526",
+      "summary": "8 VI/EN 1440/768/390/320 PASS, actual link click, H1 48–30px green, reading width 634px desktop, image 360px/240px from 445×365 native media, localized sharing, history/current contact text, no self links and overflow, existing News detail route regression PASS. Actual desktop/mobile screenshots reviewed; artifacts 18143382140.",
+      "shas": {
+        "ngocnhanvo/muavangcom-astro": "83c4b33209983ed6a26276cb9b27d65cd683ac10"
+      }
+    }
+  },
+  "blockers": [],
+  "next_step": null
+}
