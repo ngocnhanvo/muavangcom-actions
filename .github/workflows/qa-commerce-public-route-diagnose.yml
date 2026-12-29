@@ -25,7 +25,10 @@ jobs:
               except urllib.error.HTTPError as e:return path,e.code,e.geturl(),len(e.read(8192)),{}
               except Exception as e:return path,type(e).__name__,'',0,{}
           with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
-              for r in ex.map(check,paths):print('ROUTE_DIAGNOSTIC',json.dumps(r))
+              results=list(ex.map(check,paths))
+          for r in results:print('ROUTE_DIAGNOSTIC',json.dumps(r))
+          assert all(r[1]==200 for r in results[:15]), 'A public commerce route still failed after native rewrite'
+          print('ALL_14_PUBLIC_COMMERCE_ROUTES_HTTP_200')
           PY
       - uses: actions/checkout@v4
         with:
