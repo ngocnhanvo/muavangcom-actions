@@ -1,0 +1,45 @@
+name: Contact candidate source QA
+on:
+  push:
+    branches: [qa/contact-layout-20261229]
+    paths: ['.github/workflows/contact-source-qa.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    if: github.repository == 'ngocnhanvo/muavangcom-actions'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: 67fdc81317f49875af7542e7d7f710ae75f56f77
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: pnpm install --frozen-lockfile
+      - name: Tailwind contract
+        run: |
+          node --test tests/style-contract.node.mjs tests/muavang-services.node.test.mjs tests/service-media-layout.node.test.mjs tests/contact-form.node.test.mjs
+          node scripts/esc-table-style-contract.mjs
+      - name: Existing regression and child route compilation
+        run: |
+          node --test src/lib/wordpress/builderInfoBindings.test.mjs
+          pnpm exec vitest run --exclude src/lib/wordpress/builderInfoBindings.test.mjs --exclude 'tests/*.node.test.mjs'
+          node --test tests/muavang-live-build.test.mjs tests/muavang-seasonal-engine.node.test.mjs tests/muavang-image-retry.node.test.mjs tests/muavang-product-freshness.node.test.mjs tests/muavang-category-compile.node.test.mjs tests/muavang-product-preview.node.test.mjs
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs';
+          import { createRequire } from 'node:module';
+          const require=createRequire(import.meta.url);
+          const compilerPath=createRequire(require.resolve('astro/package.json')).resolve('@astrojs/compiler');
+          const {transform}=await import(compilerPath);
+          const paths=['src/astro/components/MuaVangReference/SubpageSection.astro','src/astro/components/MuaVangReference/ReferenceMenu.astro','src/astro/components/MuaVangReference/Section.astro','src/astro/components/Layout/Layout.astro','src/astro/pages/MuaVangPublicPage.astro','src/pages/ssr/products/[slug]/[page].astro','src/pages/ssr/posts/[slug]/[page].astro',...['about','products','services','news','knowledge','contact'].map(k=>'src/astro/tablepress/Mv_sub_'+k+'.astro')];
+          for (const p of paths) {const r=await transform(readFileSync(p,'utf8'),{filename:p});if(r.diagnostics?.some(d=>d.severity===1))throw Error(p+' compiler diagnostic');console.log('ASTRO_TEMPLATE_COMPILE '+p);}
+          JS
