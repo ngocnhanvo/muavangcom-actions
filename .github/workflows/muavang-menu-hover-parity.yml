@@ -1,0 +1,99 @@
+name: Mua Vang desktop hover parity
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-menu-hover-parity.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: muavang-menu-hover-parity
+  cancel-in-progress: false
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: 4ec1296067120c112602b908121ff936fa625a33
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: pnpm install --frozen-lockfile
+      - name: Run menu regression and compile Astro component
+        run: |
+          node --test tests/muavang-header-menu.node.test.mjs
+          node --check tests/muavang-header-menu-browser.cjs
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs';
+          import { createRequire } from 'node:module';
+          const require=createRequire(import.meta.url);
+          const { transform }=await import(createRequire(require.resolve('astro/package.json')).resolve('@astrojs/compiler'));
+          const f='src/astro/components/MuaVangReference/ReferenceMenu.astro';
+          const r=await transform(readFileSync(f,'utf8'),{filename:f});if(r.diagnostics?.some(d=>d.severity===1))throw Error(JSON.stringify(r.diagnostics));console.log('MENU_ASTRO_COMPILE_PASS');
+          JS
+  release-and-qa:
+    needs: source
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: 4ec1296067120c112602b908121ff936fa625a33
+          path: astro-checkout
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Record PSE reference and Mua Vang before release
+        run: |
+          mkdir -p evidence/mv-menu
+          node <<'JS'
+          const {chromium}=require('playwright'), assert=require('node:assert/strict'),fs=require('node:fs');
+          (async()=>{const b=await chromium.launch({headless:true});try{const results=[];
+          for(const [url,sel,prefix] of [['https://pse.vn','[data-menu-trigger]','pse'],['https://muavang.ap.vn/gioi-thieu','[data-mv-submenu-toggle]','mv-before']]){
+           const p=await b.newPage({viewport:{width:1440,height:1000}});
+           await p.goto(url,{waitUntil:'domcontentloaded',timeout:60000});await p.evaluate(()=>document.fonts.ready);
+           const btn=p.locator(sel).first();await btn.waitFor();
+           const g=await btn.evaluate(el=>{const ic=el.querySelector('svg'),lab=el.closest('.mv-menu-line')?.querySelector('.mv-menu-link')||el.querySelector('span');const rng=document.createRange();rng.selectNodeContents(lab);return{label:lab.textContent,gap:ic.getBoundingClientRect().left-rng.getBoundingClientRect().right,icon:ic.getBoundingClientRect().width}});
+           await btn.hover();await p.waitForTimeout(250);g.open=await btn.getAttribute('aria-expanded');results.push({url,...g});
+           await p.screenshot({path:'evidence/mv-menu/'+prefix+'.png'});await p.close();
+           if(prefix==='pse'){assert.equal(g.open,'true');assert.ok(Math.abs(g.gap-6)<1.5);assert.ok(Math.abs(g.icon-14)<.6);}
+          }fs.writeFileSync('evidence/mv-menu/reference.json',JSON.stringify(results,null,2));console.log('REFERENCE',JSON.stringify(results));}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+      - name: Trigger existing production Build Website
+        if: github.run_attempt == 1
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/muavang-subpage-trigger-build.cjs
+      - name: Wait for exact live hover behavior
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright');
+          (async()=>{const b=await chromium.launch({headless:true});try{
+          for(let i=0;i<48;i++){const p=await b.newPage({viewport:{width:1440,height:950}});try{
+          await p.goto('https://muavang.ap.vn/gioi-thieu?menuqa='+Date.now(),{waitUntil:'domcontentloaded',timeout:20000});
+          const e=p.locator('[data-mv-submenu-toggle]').first();await e.waitFor({timeout:5000});await e.hover();const w=await e.locator('svg').evaluate(s=>s.getBoundingClientRect().width);
+          if(await e.getAttribute('aria-expanded')==='true'&&Math.abs(w-14)<.5){console.log('PSE_HOVER_LIVE');return;}
+          }catch(e){console.log('Awaiting native production build',String(e.message).slice(0,100));}finally{await p.close();}
+          await new Promise(r=>setTimeout(r,10000));}
+          throw Error('Timed out waiting for actual production menu behavior');
+          }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+      - name: Verify all branches, locales and breakpoints
+        run: node astro-checkout/tests/muavang-header-menu-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mv-menu-hover-evidence
+          path: evidence/mv-menu/
