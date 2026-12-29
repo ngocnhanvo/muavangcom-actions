@@ -1,4 +1,4 @@
-name: Test relative publication dates and localized News Builder
+name: Verify shared DateHelper reuse and localized Builder
 on:
   push:
     branches: [qa/news-farming-20261229]
@@ -39,20 +39,19 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/muavangcom-astro
-          ref: a7c7e64fd6deb7fa27813d3ee80cc04eab632546
+          ref: f092428da5bd6fe7016cc5a087fef9e788187e93
           token: ${{ secrets.SOURCE_REPO_PAT }}
           persist-credentials: false
       - run: pnpm install --frozen-lockfile
       - name: Exact-source tests
         shell: bash
         run: |
-          test "$(git rev-parse HEAD)" = a7c7e64fd6deb7fa27813d3ee80cc04eab632546
-          node --test tests/muavang-published-age.node.test.mjs tests/muavang-editorial-listing.node.test.mjs tests/style-contract.node.mjs
+          test "$(git rev-parse HEAD)" = f092428da5bd6fe7016cc5a087fef9e788187e93
+          node --test tests/muavang-editorial-listing.node.test.mjs tests/style-contract.node.mjs
           pnpm exec vitest run --exclude src/lib/wordpress/builderInfoBindings.test.mjs --exclude 'tests/*.node.test.mjs'
           node --test src/lib/wordpress/builderInfoBindings.test.mjs tests/*.node.test.mjs
 
   candidate:
-    needs: source
     runs-on: ubuntu-latest
     container: mcr.microsoft.com/playwright:v1.64.0-noble
     timeout-minutes: 25
@@ -60,7 +59,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/muavangcom-astro
-          ref: a7c7e64fd6deb7fa27813d3ee80cc04eab632546
+          ref: f092428da5bd6fe7016cc5a087fef9e788187e93
           token: ${{ secrets.SOURCE_REPO_PAT }}
           persist-credentials: false
       - uses: pnpm/action-setup@v4
