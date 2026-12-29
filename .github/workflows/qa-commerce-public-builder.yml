@@ -1,0 +1,29 @@
+name: Complete public commerce API and native Builder gate
+on:
+  push:
+    branches: ['qa/news-farming-20261229']
+    paths: ['.github/workflows/qa-commerce-public-builder.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: f173d16a2c526a65763d18b13095c2ba4409b604
+          persist-credentials: false
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Production browser read-only acceptance
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/qa-commerce-public-builder.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: commerce-production-native-builder
+          path: evidence/
+          retention-days: 14
