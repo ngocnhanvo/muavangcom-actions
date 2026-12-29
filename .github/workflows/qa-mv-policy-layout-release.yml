@@ -1,0 +1,44 @@
+name: Correct policy alignment and short WordPress descriptions
+on:
+  push:
+    branches: [qa/news-farming-20261229]
+    paths: ['.github/workflows/qa-mv-policy-layout-release.yml']
+permissions:
+  contents: read
+concurrency:
+  group: mv-policy-layout-release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Exact published CMS descriptions only
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/muavang-policy-seo.cjs
+      - name: Existing native Full Build
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/muavang-subpage-trigger-build.cjs
+      - name: Wait for new rendered policy hero
+        run: |
+          node <<'JS'
+          const fs=require('node:fs'),list=JSON.parse(fs.readFileSync('evidence/policy-seo.json','utf8'));
+          (async()=>{for(let i=0;i<60;i++){try{const checks=await Promise.all(list.map(async x=>{const r=await fetch('https://muavang.ap.vn/'+x.slug+'?qa='+Date.now(),{signal:AbortSignal.timeout(12000)});const body=await r.text();return r.ok&&body.includes(x.description)&&body.includes('!text-[clamp(30px,4vw,42px)]')&&body.includes('mx-auto w-full max-w-3xl');}));if(checks.every(Boolean)){console.log('POLICY_FIXED_PUBLIC_READY');return}}catch{}await new Promise(r=>setTimeout(r,10000));}throw new Error('New policy render not visible');})().catch(e=>{console.error(e.message);process.exitCode=1});
+          JS
+      - name: Repeat the exact failing visual regression
+        run: node scripts/muavang-policy-layout-qa.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: policy-layout-release-evidence
+          path: evidence/
+          retention-days: 14
