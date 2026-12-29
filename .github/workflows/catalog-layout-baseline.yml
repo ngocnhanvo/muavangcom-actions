@@ -1,0 +1,33 @@
+name: Product catalog layout baseline
+on:
+  push:
+    branches: [qa/catalog-layout-20261229]
+    paths: ['.github/workflows/catalog-layout-baseline.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Baseline visual and native CMS readback
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright');const fs=require('fs'),assert=require('assert/strict'),crypto=require('crypto');const {observe}=require('./scripts/muavang-subpages-editor.cjs');
+          (async()=>{const b=await chromium.launch({headless:true,args:['--no-sandbox']});fs.mkdirSync('evidence',{recursive:true});try{
+          let wrong=0;for(const [site,route] of [['https://aquathanhxuan.com','/san-pham'],['https://muavang.ap.vn','/san-pham'],['https://muavang.ap.vn','/products']])for(const width of [390,1440]){const p=await b.newPage({viewport:{width,height:900}});await p.goto(site+route,{waitUntil:'load',timeout:60000});let v=await p.evaluate(()=>{let r=e=>e?Math.round(e.getBoundingClientRect().top):null;return {h1:document.querySelector('main h1')?.textContent,headingY:r(document.querySelector('main h1')),gridY:r(document.querySelector('main .product-card-img')),tables:[...document.querySelectorAll('main [data-tablepress-preview]')].map(e=>({id:e.dataset.tablepressPreview,text:e.innerText.slice(0,150)})),cards:[...document.querySelectorAll('main article h2')].map(e=>e.innerText),searchY:r(document.querySelector('#search-form')),sortY:r(document.querySelector('main select[name=sort]')),searchButton:!!document.querySelector('#search-form button[type=submit]'),bread:!!document.querySelector('main nav[aria-label*="danh mục"], main nav[aria-label*="Breadcrumb"]'),overflow:document.documentElement.scrollWidth-innerWidth}});console.log('BASE',site,route,width,JSON.stringify(v));await p.screenshot({path:'evidence/'+(site.includes('aqua')?'aqua':'mv')+route.replace('/','-')+'-'+width+'.png',fullPage:false});if(site.includes('muavang')&&(!v.searchButton||v.tables.length||!v.bread))wrong++;await p.close()}
+          const origin='https://admin.muavang.ap.vn',ctx=await b.newContext(),p=await ctx.newPage();await p.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded'});await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);await p.locator('#wp-submit').click();await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:45000});const n=await ctx.request.get(origin+'/wp-admin/admin-ajax.php?action=rest-nonce');const nonce=(await n.text()).trim();assert.match(nonce,/^[a-f0-9]{10}$/i);const headers={'X-WP-Nonce':nonce};
+          for(const slug of ['san-pham','products']){const res=await ctx.request.get(origin+'/wp-json/wp/v2/pages?context=edit&slug='+slug,{headers});assert.equal(res.status(),200);const [r]=await res.json();assert.ok(r&&r.status==='publish');await p.goto(origin+'/wp-admin/post.php?post='+r.id+'&action=edit',{waitUntil:'domcontentloaded'});await p.locator('#content-tmce').click();await p.locator('#wp-content-wrap.tmce-active').waitFor({timeout:45000});const o=await observe(p);console.log('CMS',JSON.stringify({id:r.id,slug,key:r.acf.key,action:r.acf.action,lang:r.acf.product_lang,rawBytes:r.content.raw.length,sha:crypto.createHash('sha256').update(r.content.raw).digest('hex'),wrappers:o.wrappers,otherText:o.rawText.trim()}));}
+          assert.equal(wrong,0,'RED: catalog currently contains promotional sections or lacks compact search/breadcrumb');}finally{await b.close()}})().catch(e=>{console.error(e.message);process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: catalog-baseline
+          path: evidence/
