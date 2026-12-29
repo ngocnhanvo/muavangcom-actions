@@ -1,0 +1,32 @@
+name: Native checkout labels bounded refinement
+on:
+  push:
+    branches: ['qa/news-farming-20261229']
+    paths: ['.github/workflows/qa-checkout-label-trim.yml']
+permissions:
+  contents: read
+concurrency:
+  group: muavang-commerce-native-drafts
+  cancel-in-progress: false
+jobs:
+  trim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - run: node --check scripts/muavang-checkout-label-trim.cjs
+      - name: Refine two checkout tables and verify signed Builder manifest
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+          APPLY_CHECKOUT_LABEL_TRIM: 'yes'
+        run: node scripts/muavang-checkout-label-trim.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: checkout-native-label-refinement
+          path: evidence/
