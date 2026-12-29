@@ -26,7 +26,7 @@ jobs:
           const nonce=(await (await ctx.request.get(origin+'/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();assert.match(nonce,/^[a-f0-9]{10}$/i);const headers={'X-WP-Nonce':nonce};
           const endpoint=origin+'/wp-json/contact-form-7/v1/contact-forms';
           const existing=await (await ctx.request.get(endpoint,{headers})).json();assert.ok(Array.isArray(existing));
-          for (const lang of ['vi','en']) {
+          for (const lang of ['en']) {
             const en=lang==='en', title=en?'Mùa Vàng — Contact (EN)':'Mùa Vàng — Liên hệ (VI)';
             const names=['your-name','tel-598','text-285','your-email','your-message'];
             const labels=en?['Full name','Phone number','Address','Email','Message']:['Họ và tên','Điện thoại','Địa chỉ','Email','Nội dung'];
