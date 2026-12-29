@@ -23,10 +23,11 @@ jobs:
         shell: bash
         run: |
           set +e
-          node --test tests/muavang-editorial-listing.node.test.mjs > /tmp/editorial-red.log 2>&1
+          node --test --test-reporter=tap tests/muavang-editorial-listing.node.test.mjs > /tmp/editorial-red.log 2>&1
           code=$?
           set -e
           test "$code" -ne 0
+          tail -n 12 /tmp/editorial-red.log
           grep -E 'not ok [123] ' /tmp/editorial-red.log
           count=$(grep -c 'not ok [123] ' /tmp/editorial-red.log)
           test "$count" -eq 3
