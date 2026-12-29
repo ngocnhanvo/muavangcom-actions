@@ -16,6 +16,7 @@ const records=[];
     const r=route.request(), url=new URL(r.url());
     if(url.origin!==base)return route.abort();
     if(url.pathname==='/api/user/info')return route.fulfill({json:profile||{}});
+    if(url.pathname==='/api/user/login')return route.fulfill({status:503,json:{ok:false,msg:'LOCAL ONLY unavailable'}});
     if(url.pathname==='/api/user/order')return route.fulfill({status:401,json:{ok:false}});
     if(url.pathname==='/api/cart/payment-methods')return route.fulfill({json:{ok:true,gateways:[]}});
     return route.fulfill({status:401,json:{ok:false,msg:'LOCAL ONLY QA fixture'}});
@@ -31,17 +32,25 @@ const records=[];
     const facts=await page.evaluate(()=>{
      const x=document.querySelector('[data-mv-account-link]'), cart=document.querySelector('#cart-navigation-link');
      const h=[...document.querySelectorAll('main h1')].filter(e=>e.getClientRects().length);
-     return {h1:h.map(e=>e.textContent.trim()),chrome:!!document.querySelector('.mv-reference-chrome'),navigation:!!document.querySelector('#nav'),account:x?.getAttribute('href'),cart:cart?.getAttribute('href'),overflow:document.documentElement.scrollWidth-innerWidth,lang:document.documentElement.lang,raw:/\[table id=/.test(document.querySelector('main')?.innerText||'')};
+     const greenCTAs=[...document.querySelectorAll('main a,main button')].filter(e=>e.getClientRects().length&&getComputedStyle(e).backgroundColor==='rgb(22, 88, 58)'&&!e.disabled).map(e=>({text:e.textContent.trim(),color:getComputedStyle(e).color}));
+     return {h1:h.map(e=>e.textContent.trim()),chrome:!!document.querySelector('.mv-reference-chrome'),navigation:!!document.querySelector('#nav'),account:x?.getAttribute('href'),cart:cart?.getAttribute('href'),overflow:document.documentElement.scrollWidth-innerWidth,lang:document.documentElement.lang,greenCTAs,raw:/\[table id=/.test(document.querySelector('main')?.innerText||'')};
     });
     assert(facts.chrome&&facts.navigation,f.slug+' shared chrome');
     assert.equal(facts.h1.length,1,f.slug+' one visible h1');
     assert(facts.h1[0].trim(),f.slug+' nonempty title');
     assert.equal(facts.raw,false,f.slug+' native labels not raw shortcode');
     assert(facts.overflow<=1,f.slug+' horizontal overflow '+facts.overflow);
+    for(const c of facts.greenCTAs)assert.equal(c.color,'rgb(255, 255, 255)',f.slug+' green CTA text contrast '+c.text);
     const vi=f.lang==='vi';
     assert.equal(new URL(facts.cart,base).pathname,vi?'/gio-hang':'/cart',f.slug+' cart locale');
     assert.equal(new URL(facts.account,base).pathname,vi?'/tai-khoan':'/account',f.slug+' account locale');
     await page.screenshot({path:path.join(evidence,width+'-'+f.slug+'.png'),fullPage:true});
+    if(f.key==='ssr-checkout'){
+      const login=page.locator('#login-form');assert.equal(await login.count(),1);
+      await login.locator('[name=username]').fill('local-fixture-not-a-real-user');await login.locator('[name=password]').fill('local-fixture-not-a-real-password');
+      await login.locator('button[type=submit]').click();await page.locator('#login-error-message').waitFor({state:'visible'});
+      assert.equal(await login.locator('button[type=submit]').isEnabled(),true);console.log('LOCAL_CHECKOUT_SECURE_SHARED_LOGIN_PASS',width,f.slug);
+    }
     records.push({width,slug:f.slug,...facts});console.log('LOCAL_BROWSER_PAGE_PASS',width,f.slug);
    }
    // Mock account popup checks text escaping; never request real profile.
@@ -61,6 +70,11 @@ const records=[];
    assert(intercepted>0);
    console.log('LOCAL_ACCOUNT_POPUP_AND_GUEST_ROUTE_PASS',width);
    await context.close();
+  }
+ for(const width of [320,768,1024,1201,1920]){
+    const p=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});await p.route('**/api/**',r=>r.fulfill({status:401,json:{ok:false}}));await p.goto(base+'/',{waitUntil:'domcontentloaded'});
+    const boxes=await p.evaluate(()=>{const s=e=>{const r=e?.getBoundingClientRect();return r&&{left:r.left,right:r.right,width:r.width}};return {overflow:document.documentElement.scrollWidth-innerWidth,account:s(document.querySelector('[data-mv-account-link]')),cart:s(document.querySelector('#cart-navigation-link'))}});
+    assert(boxes.overflow<=1&&boxes.account?.width>=32&&boxes.cart?.width>=32&&boxes.account.right<=boxes.cart.left+1&&boxes.cart.right<=width+1,'header overlap '+width+' '+JSON.stringify(boxes));console.log('LOCAL_HEADER_GEOMETRY_PASS',width);await p.close();
   }
  }finally{await browser.close();fs.writeFileSync(path.join(evidence,'result.json'),JSON.stringify(records,null,2));}
 })().catch(err=>{console.error(err.message);process.exitCode=1;});
