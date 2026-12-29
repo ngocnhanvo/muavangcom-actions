@@ -1,0 +1,37 @@
+name: Post detail navigation and CMS image baseline
+on:
+  push:
+    branches: [qa/news-farming-20261229]
+    paths: [.github/workflows/qa-article-cms-nav-probe.yml]
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: main
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: astro
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-php
+          ref: main
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: php
+      - run: |
+          grep -Rnl 'getPost(' astro/src | head -30
+          grep -Rn 'getPost(' astro/src | cut -c1-280 | head -30
+          grep -Rnl 'related-posts-by-slug' php/wp-content | head -20
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - run: |
+          node <<'NODE'
+          const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();try{const p=await b.newPage(),wp='https://admin.muavang.ap.vn',front='https://muavang.ap.vn';
+          const slugs=['giong-dua-hau-nhat-vang-f1','giong-dua-hau-thai-tu-f1','watermelon-hybrid-nhat-vang-f1','chung-toi-luon-trai-tham-va-don-nhan-tai','always-welcome-all-of-excellent-candidates-to-our-company'];
+          for(const slug of slugs){for(const suffix of ['','&relate=true','&navigation=true']){try{const r=await p.request.get(wp+'/wp-json/custom/v1/related-posts-by-slug?slug='+slug+suffix,{timeout:10000});const j=await r.json();const item=x=>x?{id:x.id,slug:x.slug,title:x.title?.rendered||x.title,cat:x.categories_detail,lang:x.acf?.product_lang?.value}:null;console.log('WP_ENDPOINT',slug,suffix,r.status(),JSON.stringify({keys:Object.keys(j),cur:item(j.cur),prev:item(j.prev),next:item(j.next),relate:(j.relate||[]).map(item)}))}catch(e){console.log('WP_ENDPOINT_ERR',slug,suffix,e.message)}}
+          const r=await p.request.get(front+'/api/posts/navigation?slug='+slug,{timeout:10000}).catch(()=>null);console.log('ASTRO_NAV',slug,r?.status(),r?(await r.text()).slice(0,5000):null);
+          }
+          for(const pair of [['vi','tin-tuc'],['en','news']]){const r=await p.request.get(wp+'/wp-json/wp/v2/posts?lang='+pair[0]+'&cat='+pair[1]+'&status=publish&per_page=100&_fields=id,slug,title,content,featured_media,categories_detail');const xs=await r.json();console.log('WP_POST_BODY_INVENTORY',pair[0],JSON.stringify(xs.map(x=>({id:x.id,slug:x.slug,media:x.featured_media,bodyLength:x.content?.rendered?.length,inlineImageCount:(x.content?.rendered?.match(/<img\b/gi)||[]).length}))));}
+          }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
