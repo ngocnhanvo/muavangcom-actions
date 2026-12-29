@@ -30,7 +30,7 @@ jobs:
           cp "$path" /tmp/mv-section.astro
           git show HEAD^:"$path" > "$path"
           set +e
-          node --test tests/muavang-lcp-images.node.test.mjs >/tmp/lcp-red.log 2>&1
+          node --test --test-reporter=tap tests/muavang-lcp-images.node.test.mjs >/tmp/lcp-red.log 2>&1
           red=$?
           set -e
           mv /tmp/mv-section.astro "$path"
