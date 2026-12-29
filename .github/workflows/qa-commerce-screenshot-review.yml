@@ -1,0 +1,40 @@
+name: Review commerce fixture screenshot evidence only
+on:
+  push:
+    branches: ['qa/news-farming-20261229']
+    paths: ['.github/workflows/qa-commerce-screenshot-review.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  crops:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: commerce-local-only-browser-evidence
+          run-id: 52556085261
+          github-token: ${{ github.token }}
+          path: screenshots
+      - name: Create small review crops and print encoded images
+        run: |
+          python3 - <<'PY'
+          from PIL import Image, ImageDraw
+          import base64,io
+          from pathlib import Path
+          for width in (1440,390):
+              slugs=['homepage','gio-hang','thanh-toan','tai-khoan','don-hang-cua-toi','quen-mat-khau','dat-lai-mat-khau','dat-hang-thanh-cong']
+              tw=360 if width==1440 else 240
+              th=250 if width==1440 else 470
+              out=Image.new('RGB',(tw*4,(th+25)*2),'#eee')
+              draw=ImageDraw.Draw(out)
+              for i,slug in enumerate(slugs):
+                  p=Path('screenshots')/(str(width)+'-'+slug+'.png')
+                  im=Image.open(p).convert('RGB')
+                  crop=im.crop((0,0,im.width,min(im.height,int(th*im.width/tw))))
+                  crop.thumbnail((tw,th))
+                  x=(i%4)*tw;y=(i//4)*(th+25)
+                  out.paste(crop,(x,y+25));draw.text((x+5,y+5),slug,fill='#111')
+              b=io.BytesIO();out.save(b,format='JPEG',quality=68)
+              print('COMMERCE_CROP_'+str(width)+'='+base64.b64encode(b.getvalue()).decode())
+          PY
