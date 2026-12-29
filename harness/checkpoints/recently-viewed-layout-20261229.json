@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "id": "recently-viewed-layout-20261229",
+  "status": "done",
+  "goal": "Align shared recently viewed products section with main catalog and localized heading color, verify actual same-browser product history.",
+  "scope": "Astro RecentlyViewedProducts and ProductsSSRPage mount only. No product data, storage or helper changes.",
+  "repositories": {
+    "ngocnhanvo/muavangcom-astro": {
+      "branch": "main",
+      "sha": "663903783fd33a9539a8b97d53cba9a1fa67caea"
+    }
+  },
+  "decisions": [
+    {
+      "decision": "REUSE parent layout for catalog and detail; move shared section into catalog's existing 1240px section, remove independent 2XL container and inner gutters; same catalog grid tracks/gaps, green heading and card styling. No duplicate code/helper; storage unchanged.",
+      "reason": "Baseline screenshot #52519305624 confirmed desktop grid x132/1176 vs recent x16/1408, title #1e293b vs green #16583a. Actual visited product, not fixture."
+    }
+  ],
+  "checks": {
+    "source": {
+      "status": "pass",
+      "url": "https://github.com/ngocnhanvo/muavangcom-actions/actions/runs/52519851371",
+      "summary": "34 existing product tests, source layout contract and style scanner pass.",
+      "shas": {
+        "ngocnhanvo/muavangcom-astro": "663903783fd33a9539a8b97d53cba9a1fa67caea"
+      }
+    },
+    "staging": {
+      "status": "not_applicable"
+    },
+    "deployment": {
+      "status": "pass",
+      "url": "https://github.com/ngocnhanvo/muavangcom-actions/actions/runs/52520228398",
+      "summary": "One production Full Build SUCCESS.",
+      "shas": {
+        "ngocnhanvo/muavangcom-astro": "663903783fd33a9539a8b97d53cba9a1fa67caea"
+      }
+    },
+    "live": {
+      "status": "pass",
+      "url": "https://github.com/ngocnhanvo/muavangcom-actions/actions/runs/52520888400",
+      "summary": "13 real browser checks after actual two product detail visits per locale, 4 catalog breakpoints each plus detail and VI other category. Catalog x132/w1176 and exact card 279/gap20px; mobile x16/173/gap12; green #16583a, no overflow, lazy original images, no current/foreign-locale cards, clean empty history. Actual screenshots reviewed after all images loaded. Artifact 18144237499. EN discovered a pre-existing category/product slug collision organic-agricultural-produces, outside fix; valid real EN detail routes verified.",
+      "shas": {
+        "ngocnhanvo/muavangcom-astro": "663903783fd33a9539a8b97d53cba9a1fa67caea"
+      }
+    }
+  },
+  "blockers": [],
+  "next_step": null
+}
