@@ -1,0 +1,68 @@
+name: Mua Vang homepage contrast QA
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-home-contrast-qa.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: muavang-home-contrast-qa
+  cancel-in-progress: false
+jobs:
+  lighthouse:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund lighthouse@13.9.1 playwright@1.64.0 axe-core@4.14.1
+      - name: Lighthouse baseline or release
+        run: |
+          mkdir -p evidence/contrast
+          export CHROME_PATH=$(node -e "console.log(require('playwright').chromium.executablePath())")
+          for pair in 'vi /' 'en /home'; do
+            set -- $pair
+            for mode in mobile desktop; do
+              preset=""
+              if [ "$mode" = desktop ]; then preset="--preset=desktop"; fi
+              npx --no-install lighthouse "https://muavang.ap.vn$2" --only-categories=accessibility $preset --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" --output=json --output-path="evidence/contrast/$1-$mode.json" --quiet
+            done
+          done
+          node - <<'JS'
+          const fs=require('node:fs');
+          for(const file of fs.readdirSync('evidence/contrast')){
+            if(!file.endsWith('.json'))continue;
+            const r=JSON.parse(fs.readFileSync('evidence/contrast/'+file));const a=r.audits['color-contrast'];
+            console.log(JSON.stringify({file,url:r.finalDisplayedUrl,form:r.configSettings.formFactor,score:r.categories.accessibility.score,contrast:a.score,nodes:a.details?.items?.map(i=>({selector:i.node.selector,summary:i.node.explanation}))}));
+          }
+          JS
+      - name: Inspect current scroll and contrast
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright');const fs=require('fs');
+          (async()=>{const b=await chromium.launch({headless:true});try{
+          for(const [lang,route] of [['vi','/'],['en','/home']]){
+          for(const width of [1440,768,390,320]){
+          const p=await b.newPage({viewport:{width,height:width>=768?900:844}});
+          await p.goto('https://muavang.ap.vn'+route,{waitUntil:'domcontentloaded'});await p.waitForTimeout(300);
+          const element=p.locator('#dichvu .kicker').first();await element.waitFor();
+          const before=await element.evaluate(e=>({text:e.textContent,fg:getComputedStyle(e).color,bg:getComputedStyle(e.closest('section')).backgroundColor,lang:document.documentElement.lang}));
+          await element.scrollIntoViewIfNeeded();
+          const frames=await element.evaluate(async e=>{const r=[];for(let i=0;i<12;i++){let op=[];for(let n=e;n;n=n.parentElement){const s=getComputedStyle(n);if(+s.opacity<1)op.push({tag:n.tagName,cls:n.className,opacity:s.opacity})}r.push(op);await new Promise(r=>setTimeout(r,50))}return r});
+          await p.screenshot({path:'evidence/contrast/'+lang+'-'+width+'-services.png'});
+          await p.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
+          const axe=await p.evaluate(()=>window.axe.run({runOnly:{type:'rule',values:['color-contrast']}}));
+          const compact=a=>a.map(x=>({id:x.id,nodes:x.nodes.map(n=>({target:n.target,summary:n.failureSummary,any:n.any.map(q=>q.data)}))}));
+          console.log(JSON.stringify({lang,width,before,frames,violations:compact(axe.violations),incomplete:compact(axe.incomplete)}));
+          fs.writeFileSync('evidence/contrast/'+lang+'-'+width+'-interaction.json',JSON.stringify({lang,width,before,frames,axe},null,2));
+          await p.close();
+          }
+          }
+          }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1})
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: muavang-contrast-evidence
+          path: evidence/contrast/
