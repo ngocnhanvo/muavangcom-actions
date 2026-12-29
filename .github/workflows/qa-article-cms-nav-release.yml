@@ -1,0 +1,62 @@
+name: Native article body and related navigation live acceptance
+on:
+  push:
+    branches: [qa/news-farming-20261229]
+    paths: [.github/workflows/qa-article-cms-nav-release.yml]
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Existing native Build Website
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/muavang-subpage-trigger-build.cjs
+      - name: Real CMS-body fidelity, adjacent links, related cards and screenshots
+        run: |
+          mkdir -p evidence
+          node <<'NODE'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict');(async()=>{const b=await chromium.launch();try{
+          const p=await b.newPage({viewport:{width:1440,height:1000}}),base='https://muavang.ap.vn',wp='https://admin.muavang.ap.vn';
+          const vi='giong-dua-hau-nhat-vang-f1',en='watermelon-hybrid-nhat-vang-f1';
+          const until=Date.now()+420000;let ready=false;while(Date.now()<until){try{const r=await p.goto(base+'/'+vi,{waitUntil:'domcontentloaded',timeout:15000});if(r?.ok()&&await p.locator('[data-mv-editorial-detail="news"]').count()&&await p.locator('[data-mv-editorial-image]').count()===0&&await p.locator('[data-related-post]').count()===4){ready=true;break}}catch{}await p.waitForTimeout(3000)}assert.ok(ready,'Exact native body and related cards not live after release deadline');
+          const tests=[
+            {lang:'vi',role:'news',slug:vi,list:'/tin-tuc',widths:[1440,768,390,320]},
+            {lang:'en',role:'news',slug:en,list:'/news',widths:[1440,768,390,320]},
+            {lang:'vi',role:'news',slug:'giong-dua-hau-thai-tu-f1',list:'/tin-tuc',widths:[1440,390]},
+            {lang:'en',role:'news',slug:'watermelon-hybrid-thai-tu-f1',list:'/news',widths:[1440,390]},
+            {lang:'vi',role:'recruitment',slug:'chung-toi-luon-trai-tham-va-don-nhan-tai',list:'/tuyen-dung',widths:[1440,390]},
+            {lang:'en',role:'recruitment',slug:'always-welcome-all-of-excellent-candidates-to-our-company',list:'/careers',widths:[1440,390]},
+          ];
+          let navRequests=0;p.on('request',r=>{if(r.url().includes('/api/posts/navigation?'))navRequests++});
+          for(const t of tests){
+            const url=wp+'/wp-json/custom/v1/related-posts-by-slug?slug='+t.slug+'&relate=true';const r=await p.request.get(url,{timeout:15000});assert.equal(r.status(),200);const oracle=await r.json();assert.equal(oracle.cur.slug,t.slug);assert.equal(oracle.cur.acf.product_lang.value,t.lang);
+            const expectedRelated=(oracle.relate||[]).map(x=>x.slug);assert.equal(new Set(expectedRelated).size,expectedRelated.length);assert.ok(expectedRelated.every(x=>x!==t.slug));
+            const prev=oracle.prev?.slug||null,next=oracle.next?.slug||null;
+            const api=await p.request.get(base+'/api/posts/navigation?slug='+t.slug,{timeout:15000});assert.equal(api.status(),200);const fallback=await api.json();assert.equal(fallback.prev?.slug||null,prev);assert.equal(fallback.next?.slug||null,next);
+            for(const width of t.widths){
+              await p.setViewportSize({width,height:1000});const start=Date.now(),countBefore=navRequests;const response=await p.goto(base+'/'+t.slug,{waitUntil:'domcontentloaded',timeout:30000});assert.equal(response.status(),200);await p.locator('[data-mv-editorial-detail="'+t.role+'"]').waitFor();await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(200);
+              const m=await p.evaluate(({native})=>{const root=document.querySelector('#article-content'),article=root.closest('article'),raw=new DOMParser().parseFromString(native,'text/html');const norm=t=>t.replace(/\s+/g,' ').trim();const elements=source=>[...source.querySelectorAll('h2,h3,h4,p,li,figure,img,figcaption,blockquote,table')].map(e=>({tag:e.tagName,text:norm(e.textContent||''),style:e.getAttribute('style'),align:e.getAttribute('align'),alt:e.getAttribute('alt'),width:e.getAttribute('width'),height:e.getAttribute('height')}));const h=document.querySelector('main h1'),nav=document.querySelector('#post-navigation'),prev=document.querySelector('#post-navigation-prev'),next=document.querySelector('#post-navigation-next');const n=performance.getEntriesByType('navigation')[0];return{body:elements(root),native:elements(raw.body),copyW:root.getBoundingClientRect().width,articleW:article.getBoundingClientRect().width,articleImages:article.querySelectorAll('img').length,nativeImages:raw.body.querySelectorAll('img').length,display:getComputedStyle(article).display,header:h.innerText,headingColor:getComputedStyle(h).color,prev:prev.hidden?null:prev.getAttribute('href'),next:next.hidden?null:next.getAttribute('href'),navHidden:nav.hidden,hydrated:nav.dataset.hydrated,related:[...document.querySelectorAll('[data-related-post]')].map(e=>({slug:e.getAttribute('data-related-post'),href:e.querySelector('a').getAttribute('href')})),relatedVisible:!!document.querySelector('[data-related-posts]'),overflow:document.documentElement.scrollWidth>innerWidth,ttfb:Math.round(n.responseStart),dcl:Math.round(n.domContentLoadedEventEnd)}} ,{native:oracle.cur.content.rendered});
+              assert.deepEqual(m.body,m.native,'CMS ordered body elements/attributes differ');assert.equal(m.articleImages,m.nativeImages,'Unexpected injected body image');assert.equal(m.display,'block');assert.ok(m.copyW<=850&&m.copyW>0);assert.equal(m.headingColor,'rgb(22, 88, 58)');assert.ok(!m.overflow);assert.equal(m.prev,prev?'/'+prev:null);assert.equal(m.next,next?'/'+next:null);assert.equal(m.navHidden,!prev&&!next);assert.equal(m.hydrated,'true');assert.equal(navRequests,countBefore,'Redundant AJAX navigation fetch');
+              assert.deepEqual(m.related.map(x=>x.slug),expectedRelated);assert.ok(m.related.every(x=>x.href==='/'+x.slug));assert.equal(m.relatedVisible,expectedRelated.length>0);
+              const back=p.getByRole('link',{name:t.role==='recruitment'?(t.lang==='vi'?'Quay lại tuyển dụng':'Back to careers'):(t.lang==='vi'?'Quay lại tin tức':'Back to news')});assert.equal(new URL(await back.getAttribute('href'),base).pathname,t.list);
+              const crumb=p.locator('main nav[aria-label="Đường dẫn"],main nav[aria-label="Breadcrumb"]').first();assert.ok((await crumb.locator('a').evaluateAll(as=>as.map(a=>new URL(a.href).pathname))).includes(t.list));
+              if(prev)assert.ok((await p.locator('#post-navigation-prev').innerText()).includes(t.lang==='vi'?'Bài trước':'Previous post'));if(next)assert.ok((await p.locator('#post-navigation-next').innerText()).includes(t.lang==='vi'?'Bài sau':'Next post'));
+              console.log('BODY_NAV_PASS',t.lang,t.role,t.slug,width,JSON.stringify({...m,body:m.body.map(x=>x.tag),native:m.native.map(x=>x.tag),elapsed:Date.now()-start}));
+              const label=t.slug+'-'+width;const top=await p.screenshot({type:'jpeg',quality:70,path:'evidence/'+label+'-body.jpg'});if(width===1440||width===390)console.log('SHOT_BODY_'+label+'='+top.toString('base64'));
+              if(expectedRelated.length){const section=p.locator('[data-related-posts]');await section.scrollIntoViewIfNeeded();await p.locator('[data-related-post] img').last().scrollIntoViewIfNeeded();await p.waitForFunction(()=>[...document.querySelectorAll('[data-related-post] img')].every(i=>i.complete&&i.naturalWidth>0),{},{timeout:15000});await section.scrollIntoViewIfNeeded();await p.waitForTimeout(150);const img=await p.screenshot({type:'jpeg',quality:70,path:'evidence/'+label+'-related.jpg'});if(width===1440||width===390)console.log('SHOT_RELATED_'+label+'='+img.toString('base64'));}
+            }
+            if(t.slug==='giong-dua-hau-thai-tu-f1'||t.slug==='watermelon-hybrid-thai-tu-f1'){await p.locator('#post-navigation-prev').click();await p.waitForURL(base+'/'+prev);assert.equal(await p.locator('main h1').count(),1);await p.goto(base+'/'+t.slug,{waitUntil:'domcontentloaded'});await p.locator('#post-navigation-next').click();await p.waitForURL(base+'/'+next);assert.equal(await p.locator('main h1').count(),1);await p.goto(base+'/'+t.slug,{waitUntil:'domcontentloaded'});await p.locator('[data-related-post] a').first().click();await p.waitForURL(base+'/'+expectedRelated[0]);assert.equal(await p.locator('main h1').count(),1);console.log('CLICK_NAV_RELATED_PASS',t.lang);}
+          }
+          await p.goto(base+'/san-pham/bap-nep-lai-cam-tu-f1',{waitUntil:'domcontentloaded'});assert.equal(await p.locator('[data-mv-editorial-detail]').count(),0);assert.equal(await p.locator('[data-recent-product]').count(),1);console.log('PRODUCT_REGRESSION_PASS');
+          }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-article-body-and-nav
+          path: evidence
