@@ -24,11 +24,11 @@ jobs:
           (async()=>{const b=await chromium.launch({headless:true});try{
             const home='https://muavang.ap.vn';
             const variants=[['vi','/tuyen-dung','/chung-toi-luon-trai-tham-va-don-nhan-tai','/lien-he','09/07/2024'],['en','/careers','/always-welcome-all-of-excellent-candidates-to-our-company','/contact','12/12/2024']];
-            const p=await b.newPage({viewport:{width:1440,height:1100}});
+            const p=await b.newPage({viewport:{width:768,height:1100}});
             const until=Date.now()+420000;
             let ready=false;
             while (Date.now()<until) {
-              try {const r=await p.goto(home+variants[0][2],{waitUntil:'domcontentloaded',timeout:15000}); if(r?.ok()&&await p.locator('[data-mv-editorial-detail="recruitment"]').count()){ready=true;break}}catch{}
+              try {const r=await p.goto(home+variants[0][2],{waitUntil:'domcontentloaded',timeout:15000}); if(r?.ok()&&await p.locator('[data-mv-editorial-detail="recruitment"]').count()&&await p.locator('[data-mv-recruitment-image]').evaluate(i=>i.complete&&i.naturalWidth>0&&i.getBoundingClientRect().width<=360.5)){ready=true;break}}catch{}
               await p.waitForTimeout(4000);
             }
             assert.ok(ready,'Exact recruitment template not ready after production deadline');
@@ -41,7 +41,7 @@ jobs:
                 const r=await p.goto(home+detail,{waitUntil:'domcontentloaded'});assert.equal(r.status(),200);
                 await p.evaluate(()=>document.fonts.ready);await p.locator('[data-mv-recruitment-image]').waitFor({state:'visible'});
                 await p.waitForFunction(()=>{const i=document.querySelector('[data-mv-recruitment-image]');return i?.complete&&i.naturalWidth>0});
-                await p.waitForTimeout(400);
+                await p.waitForFunction(()=>[...document.querySelectorAll('.share-btn')].every(x=>x.getAttribute('href')!=='#'));await p.waitForTimeout(400);
                 const info=await p.evaluate(()=>{const h=document.querySelector('main h1'),a=document.querySelector('#article-content'),i=document.querySelector('[data-mv-recruitment-image]'),n=document.querySelector('#post-navigation');return {heading:h.textContent.trim(),color:getComputedStyle(h).color,headingSize:parseFloat(getComputedStyle(h).fontSize),copyWidth:a.getBoundingClientRect().width,copy:a.innerText,image:[i.naturalWidth,i.naturalHeight,i.getBoundingClientRect().width],imageUrl:i.currentSrc,share:[...document.querySelectorAll('.share-btn')].map(x=>({label:x.getAttribute('aria-label'),href:x.getAttribute('href')})),navigation:[...n.querySelectorAll('a')].filter(e=>!e.hidden).map(e=>e.getAttribute('href')),overflow:document.documentElement.scrollWidth>innerWidth}});
                 assert.equal(info.color,'rgb(22, 88, 58)');assert.ok(info.headingSize>=30&&info.headingSize<=48);assert.ok(info.copyWidth<=850);assert.ok(!info.overflow);assert.ok(info.image[2]<=info.image[0]+1);assert.ok(info.imageUrl.includes('jpg3501'));assert.ok(info.copy.includes('2024'));assert.ok(info.copy.includes('0988 385 386'));assert.ok(info.copy.includes('muavangseed@gmail.com'));assert.ok(info.copy.includes('goldenharvestseed'));assert.ok(info.share.every(x=>x.href&&x.href!=='#'));assert.ok(info.share.every(x=>x.label.startsWith(lang==='en'?'Share via':'Chia sẻ qua')));assert.ok(!info.navigation.some(x=>x===detail));assert.equal(await p.locator('main h1').count(),1);assert.ok((await p.locator('main time').first().innerText()).includes(date));
                 const back=p.getByRole('link',{name:lang==='vi'?'Quay lại tuyển dụng':'Back to careers'});assert.equal(new URL(await back.getAttribute('href'),home).pathname,list);
