@@ -1,0 +1,84 @@
+name: Final catalog contrast and responsive QA
+on:
+  push:
+    branches: [qa/catalog-layout-20261229]
+    paths: ['.github/workflows/catalog-final-qa.yml']
+permissions:
+  contents: read
+concurrency:
+  group: muavang-catalog-release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0 lighthouse@13.9.1
+      - name: Existing native production trigger
+        if: github.run_attempt == 1
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/muavang-subpage-trigger-build.cjs
+      - name: Wait for exact compact listing and no redundant mount
+        run: |
+          node <<'JS'
+          (async()=>{for(let i=0;i<60;i++){let a=[];for(const route of ['/san-pham','/products']){try{const r=await fetch('https://muavang.ap.vn'+route+'?catalog='+Date.now());const html=await r.text();a.push(r.ok&&html.includes('data-catalog-grid')&&html.includes('bg-[#16583a] px-6 py-3 font-semibold !text-white')&&html.includes('line-clamp-2 break-words text-left leading-tight')&&!html.includes('data-tablepress-preview="mv_sub_products_'))}catch{a.push(false)}}if(a.every(Boolean)){console.log('CATALOG_LIVE');return}await new Promise(r=>setTimeout(r,10000))}throw Error('Compact catalog not live after timeout')})().catch(e=>{console.error(e);process.exitCode=1})
+          JS
+      - name: Browser layout and real product interactions
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');const origin='https://muavang.ap.vn';
+          const expected={'/san-pham':['Bắp nếp lai Cẩm Tú F1','Giống bắp nếp lai Bạch Long F1','Giống bắp nếp Thanh Bạch F1','Rau củ quả và nông sản hữu cơ'],'/products':['Organic agricultural produce','Waxy corn hybrid Thanh Bạch F1','White waxy corn hybrid Bạch Long F1']};
+          (async()=>{const b=await chromium.launch({headless:true,args:['--no-sandbox']});fs.mkdirSync('evidence',{recursive:true});const errors=[];
+          try{
+          for(const route of Object.keys(expected))for(const width of [320,390,768,1440]){
+           const p=await b.newPage({viewport:{width,height:900},reducedMotion:'reduce'});
+           try{
+            const response=await p.goto(origin+route+'?qa='+Date.now(),{waitUntil:'load',timeout:45000});assert.equal(response.status(),200);
+            await p.locator('[data-catalog-grid]').waitFor();
+            const v=await p.evaluate(()=>{const top=e=>Math.round(e.getBoundingClientRect().top);const m=document.querySelector('main');return {headingY:top(m.querySelector('h1')),gridY:top(m.querySelector('[data-catalog-grid]')),searchY:top(m.querySelector('#search-form')),sortY:top(m.querySelector('#product-sort')),cards:[...m.querySelectorAll('[data-catalog-product] h2')].map(e=>e.innerText.trim()),total:Number(m.querySelector('[data-catalog-total]').dataset.catalogTotal),columns:getComputedStyle(m.querySelector('[data-catalog-grid]')).gridTemplateColumns.split(' ').length,overflow:document.documentElement.scrollWidth-innerWidth,tables:[...m.querySelectorAll('[data-tablepress-preview]')].map(e=>e.dataset.tablepressPreview),crumb:m.querySelector('nav[aria-label="Đường dẫn"], nav[aria-label="Breadcrumb"]')?.innerText,images:[...m.querySelectorAll('[data-catalog-product] img')].filter(e=>e.getBoundingClientRect().top<innerHeight).map(e=>({done:e.complete,width:e.naturalWidth}))}});
+            assert.deepEqual(v.cards.slice().sort(),expected[route].slice().sort());assert.equal(v.total,v.cards.length);assert.ok(v.headingY<250&&v.gridY<490,JSON.stringify(v));assert.equal(v.columns,width>=1024?4:width>=640?3:2);assert.ok(v.overflow<=1);assert.ok(v.crumb);assert.ok(!v.tables.some(t=>t==='mv_sub_products_vi'||t==='mv_sub_products_en'));assert.ok(v.images.every(x=>!x.done||x.width>0));if(width===1440)assert.ok(Math.abs(v.searchY-v.sortY)<=5);assert.ok(await p.locator('#search-form button[type=submit]').isVisible());
+            await p.screenshot({path:'evidence/catalog-'+route.slice(1)+'-'+width+'.png'});
+            const trigger=p.locator('#dropdown-trigger');await trigger.click();assert.equal(await trigger.getAttribute('aria-expanded'),'true');assert.ok(await p.locator('#dropdown-menu').isVisible());await p.screenshot({path:'evidence/catalog-'+route.slice(1)+'-'+width+'-filter.png'});await p.keyboard.press('Escape');assert.equal(await trigger.getAttribute('aria-expanded'),'false');assert.ok(await trigger.evaluate(e=>document.activeElement===e));await trigger.click();await p.locator('main h1').click();assert.equal(await trigger.getAttribute('aria-expanded'),'false');
+            console.log('CATALOG_LAYOUT_PASS',route,width,JSON.stringify(v));
+           }catch(e){errors.push({route,width,error:String(e)});await p.screenshot({path:'evidence/error-'+route.slice(1)+'-'+width+'.png'}).catch(()=>{});}finally{await p.close()}
+          }
+          for(const [route,term,cat] of [['/san-pham','Cẩm Tú','hat-giong-bap-nep-lai'],['/products','Waxy','waxy-corn-hybrid-seeds']]){
+           const p=await b.newPage({viewport:{width:390,height:900}});try{
+           await p.goto(origin+route,{waitUntil:'load'});await p.locator('#search-input').fill(term);await Promise.all([p.waitForURL(u=>u.searchParams.get('q')===term),p.locator('#search-form button[type=submit]').click()]);await p.waitForLoadState('domcontentloaded');let names=await p.locator('[data-catalog-product] h2').allTextContents();assert.ok(names.length>0&&names.length<expected[route].length&&names.every(n=>n.toLowerCase().includes(term.toLowerCase())),JSON.stringify(names));
+           const sort=p.locator('#product-sort');await Promise.all([p.waitForURL(u=>u.searchParams.get('sort')==='name-desc'),sort.selectOption('name-desc')]);await p.waitForLoadState('domcontentloaded');assert.equal(new URL(p.url()).searchParams.get('q'),term);
+           await p.goto(origin+route,{waitUntil:'load'});await p.locator('#dropdown-trigger').click();const leaf=p.locator('#dropdown-menu a').filter({hasText:route==='/san-pham'?'Hạt giống bắp nếp lai':'Waxy corn hybrid seeds'}).first();const link= p.locator('#dropdown-menu a[href$="/'+cat+'"]').first();assert.equal(await link.count(),1);await Promise.all([p.waitForURL(u=>u.pathname.endsWith('/'+cat)),link.click()]);await p.waitForLoadState('domcontentloaded');assert.ok((await p.locator('[data-catalog-product]').count())>0);assert.ok((await p.locator('main h1').innerText()).length>0);const detail=p.locator('[data-catalog-product] a').first();const href=await detail.getAttribute('href');const detailRes=await p.goto(new URL(href,origin).href,{waitUntil:'domcontentloaded'});assert.equal(detailRes.status(),200);
+           await p.goto(origin+route+'?q=__no_catalog_match__',{waitUntil:'load'});assert.equal(await p.locator('[data-catalog-product]').count(),0);assert.equal(await p.locator('[data-catalog-total]').getAttribute('data-catalog-total'),'0');console.log('CATALOG_BEHAVIOR_PASS',route);
+           }catch(e){errors.push({route,behavior:String(e)});}finally{await p.close()}
+          }
+          }finally{await b.close();fs.writeFileSync('evidence/catalog-qa.json',JSON.stringify({errors},null,2));}assert.equal(errors.length,0,JSON.stringify(errors));console.log('CATALOG_PUBLIC_GATE_PASS');
+          })().catch(e=>{console.error(String(e.message).split('\n')[0]);process.exitCode=1});
+          JS
+      - name: Lighthouse accessibility and performance
+        if: success()
+        run: |
+          mkdir -p evidence
+          export CHROME_PATH=$(node -e "console.log(require('playwright').chromium.executablePath())")
+          for route in san-pham products; do
+            for mode in mobile desktop; do
+              preset=""
+              [ "$mode" = desktop ] && preset="--preset=desktop"
+              npx --no-install lighthouse "https://muavang.ap.vn/$route" --only-categories=accessibility,performance $preset --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" --output=json --output-path="evidence/$route-$mode.json" --quiet
+            done
+          done
+          node <<'JS'
+          const fs=require('fs'),assert=require('node:assert/strict');
+          for(const route of ['san-pham','products'])for(const mode of ['mobile','desktop']){
+            const a=JSON.parse(fs.readFileSync('evidence/'+route+'-'+mode+'.json'));
+            console.log('LIGHTHOUSE',route,mode,JSON.stringify({a11y:a.categories.accessibility.score,performance:a.categories.performance.score,LCP:a.audits['largest-contentful-paint'].numericValue,SI:a.audits['speed-index'].numericValue,contrast:a.audits['color-contrast'].details?.items?.length,failed:Object.values(a.audits).filter(x=>x.score===0&&x.details?.type==='accessibility').map(x=>x.id)}));
+            assert.equal(a.audits['color-contrast'].score,1);assert.equal(a.categories.accessibility.score,1);
+          }
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: catalog-final-evidence
+          path: evidence/
