@@ -1,0 +1,80 @@
+name: Release About accessibility fix and verify live
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/about-accessibility-release-qa.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: muavang-about-accessibility-release
+  cancel-in-progress: false
+jobs:
+  release-qa:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0 lighthouse@13.9.1 axe-core@4.10.3
+      - name: Existing native production trigger
+        if: github.run_attempt == 1
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/muavang-subpage-trigger-build.cjs
+      - name: Wait for exact updated public markup
+        run: |
+          node <<'JS'
+          (async()=>{for(let i=0;i<60;i++){const pages=await Promise.all(['/gioi-thieu','/about-us'].map(async p=>{const r=await fetch('https://muavang.ap.vn'+p+'?abouta11y='+Date.now());return r.ok?await r.text():''}));if(pages.every(s=>s.includes('text-[#42654a]')&&!s.includes('text-[#62944c]'))&&pages[0].includes('Tiếng Việt — chọn ngôn ngữ')&&pages[1].includes('English — choose language')){console.log('ABOUT_FIX_LIVE');return}await new Promise(r=>setTimeout(r,10000))}throw Error('Updated public markup not found')})().catch(e=>{console.error(e);process.exitCode=1})
+          JS
+      - name: Audit live accessibility
+        run: |
+          mkdir -p evidence
+          export CHROME_PATH=$(node -e "console.log(require('playwright').chromium.executablePath())")
+          for page in about home; do
+            for lang in vi en; do
+              if [ "$page" = about ]; then
+                route=/gioi-thieu
+                [ "$lang" = en ] && route=/about-us
+              else
+                route=/
+                [ "$lang" = en ] && route=/home
+              fi
+              for mode in mobile desktop; do
+                preset=""
+                [ "$mode" = desktop ] && preset="--preset=desktop"
+                npx --no-install lighthouse "https://muavang.ap.vn$route" --only-categories=accessibility $preset --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" --output=json --output-path="evidence/$page-$lang-$mode.json" --quiet
+              done
+            done
+          done
+          node - <<'JS'
+          const fs=require('fs');const assert=require('node:assert/strict');let bad=[];
+          for(const f of fs.readdirSync('evidence').filter(x=>x.endsWith('.json'))){const r=JSON.parse(fs.readFileSync('evidence/'+f));const refs=r.categories.accessibility.auditRefs;const failures=refs.filter(x=>r.audits[x.id].score!==null&&r.audits[x.id].score<1).map(x=>({id:x.id,items:r.audits[x.id].details?.items?.map(i=>({selector:i.node?.selector,explanation:i.node?.explanation}))}));const contrast=r.audits['color-contrast'];console.log('AUDIT',f,JSON.stringify({url:r.finalDisplayedUrl,score:r.categories.accessibility.score,contrast:contrast.score,violations:contrast.details?.items?.length??0,failures}));if(contrast.score!==1||failures.length>0||r.categories.accessibility.score!==1)bad.push(f)}
+          assert.equal(bad.length,0,'Accessibility fails: '+bad.join(','));
+          JS
+      - name: Browser interaction and scroll contrast review
+        if: always()
+        run: |
+          mkdir -p evidence
+          node <<'JS'
+          const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+          const path=require.resolve('axe-core/axe.min.js');
+          function lum(s){const a=s.match(/[\d.]+/g).slice(0,3).map(x=>Number(x)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return a[0]*.2126+a[1]*.7152+a[2]*.0722}
+          (async()=>{const b=await chromium.launch({headless:true,args:['--no-sandbox']});let failures=[];
+          for(const route of ['/gioi-thieu','/about-us','/','/home'])for(const width of [320,390,768,1440]){
+            const p=await b.newPage({viewport:{width,height:844}});try{
+              const res=await p.goto('https://muavang.ap.vn'+route,{waitUntil:'load',timeout:45000});assert.equal(res.status(),200);const en=route==='/about-us'||route==='/home',label=en?'English':'Tiếng Việt';
+              assert.ok((await p.locator('html').getAttribute('lang')).startsWith(en?'en':'vi'));const btn=p.locator('button.language-toggle');assert.ok((await btn.getAttribute('aria-label')).startsWith(label));const visible=await btn.isVisible();
+              if(visible){await btn.click();assert.equal(await btn.getAttribute('aria-expanded'),'true');await p.locator('.language-panel').waitFor({state:'visible'});await p.screenshot({path:'evidence/'+(route==='/'?'home-vi':route.slice(1))+'-'+width+'-language.png'});await btn.click();assert.equal(await btn.getAttribute('aria-expanded'),'false');await btn.focus();assert.ok(await btn.evaluate(e=>e===document.activeElement));}
+              await p.addScriptTag({path});const matches=p.locator('.mv-about-section [class*="text-[#42654a]"]');let details=[];
+              if(route==='/gioi-thieu'||route==='/about-us'){assert.equal(await matches.count(),9);for(const el of await matches.all()){await el.scrollIntoViewIfNeeded();const c=await el.evaluate(e=>{let p=e;let bg;while(p){const v=getComputedStyle(p).backgroundColor;if(v!=='rgba(0, 0, 0, 0)'&&v!=='transparent'){bg=v;break}p=p.parentElement}return {label:e.innerText,fg:getComputedStyle(e).color,bg,opacity:getComputedStyle(e).opacity}});const a=lum(c.fg),bb=lum(c.bg);const ratio=(Math.max(a,bb)+.05)/(Math.min(a,bb)+.05);assert.ok(ratio>=4.5,JSON.stringify({...c,ratio}));details.push({...c,ratio});}await p.screenshot({path:'evidence/'+route.slice(1)+'-'+width+'-scroll.png'});}
+              const axe=await p.evaluate(async()=>await axe.run({runOnly:{type:'rule',values:['color-contrast','label-content-name-mismatch']}}));assert.equal(axe.violations.length,0,JSON.stringify(axe.violations.map(x=>({id:x.id,nodes:x.nodes.map(n=>n.target)}))));const record={route,width,visible,details,axeIncomplete:axe.incomplete.map(x=>({id:x.id,nodes:x.nodes.map(n=>n.target)}))};console.log('BROWSER_PASS',JSON.stringify(record));fs.writeFileSync('evidence/'+(route==='/'?'home-vi':route.slice(1))+'-'+width+'-review.json',JSON.stringify(record,null,2));
+            }catch(e){failures.push({route,width,error:String(e)});console.log('BROWSER_FAIL',JSON.stringify(failures.at(-1)))}finally{await p.close()}}
+            await b.close();assert.equal(failures.length,0,JSON.stringify(failures))})().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: about-accessibility-after
+          path: evidence/
