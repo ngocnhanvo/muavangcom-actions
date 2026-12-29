@@ -46,6 +46,9 @@ const records=[];
     assert.equal(new URL(facts.account,base).pathname,vi?'/tai-khoan':'/account',f.slug+' account locale');
     await page.screenshot({path:path.join(evidence,width+'-'+f.slug+'.png'),fullPage:true});
     if(f.key==='ssr-checkout'){
+      assert.equal(await page.locator('#checkout-form').getAttribute('data-terms-configured'),'false');
+      assert.equal(await page.locator('#submit-checkout-btn').isEnabled(),false);
+      assert(!(await page.locator('main').innerText()).includes('của ESC'));
       const login=page.locator('#login-form');assert.equal(await login.count(),1);
       await login.locator('[name=username]').fill('local-fixture-not-a-real-user');await login.locator('[name=password]').fill('local-fixture-not-a-real-password');
       await login.locator('button[type=submit]').click();await page.locator('#login-error-message').waitFor({state:'visible'});
