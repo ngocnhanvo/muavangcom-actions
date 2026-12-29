@@ -1,0 +1,61 @@
+name: Read-only Mua Vang Speed Index diagnosis
+on:
+  push:
+    branches: ['qa/speed-index-20261229']
+    paths: ['.github/workflows/speed-index-diagnosis.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 15
+    steps:
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0 lighthouse@13.9.1
+      - name: Actual response timing, cold and repeated
+        run: |
+          mkdir -p evidence
+          for route in / /gioi-thieu; do
+            for n in 1 2 3 4 5; do
+              echo "CURL $route $n"
+              curl -sS -L --max-time 30 -D /tmp/headers -o /dev/null -w 'status=%{http_code} dns=%{time_namelookup} connect=%{time_connect} tls=%{time_appconnect} ready=%{time_pretransfer} ttfb=%{time_starttransfer} total=%{time_total} bytes=%{size_download}\n' "https://muavang.ap.vn$route"
+              grep -Ei '^(server|cf-cache-status|age|cache-control|server-timing|content-encoding|x-cache|location):' /tmp/headers || true
+            done
+          done | tee evidence/network.txt
+      - name: Lighthouse performance and trace
+        run: |
+          export CHROME_PATH=$(node -e "console.log(require('playwright').chromium.executablePath())")
+          for route in home about; do
+            url=https://muavang.ap.vn/
+            [ "$route" = about ] && url=https://muavang.ap.vn/gioi-thieu
+            for mode in mobile desktop; do
+              preset=""
+              [ "$mode" = desktop ] && preset="--preset=desktop"
+              for n in 1 2 3; do
+                file="evidence/$route-$mode-$n.json"
+                npx --no-install lighthouse "$url" --only-categories=performance $preset --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" --output=json --output-path="$file" --quiet
+                node - "$file" <<'JS'
+          const fs=require('fs');const r=JSON.parse(fs.readFileSync(process.argv[2])); const a=r.audits;const pick=['speed-index','first-contentful-paint','largest-contentful-paint','total-blocking-time','cumulative-layout-shift','server-response-time','mainthread-work-breakdown','bootup-time','total-byte-weight','render-blocking-insight','lcp-breakdown-insight','font-display-insight','network-dependency-tree-insight','image-delivery-insight'];
+          console.log('LH',process.argv[2],JSON.stringify({url:r.finalDisplayedUrl,score:r.categories.performance.score,method:r.configSettings.throttlingMethod,metrics:Object.fromEntries(pick.map(k=>[k,{value:a[k]?.numericValue,display:a[k]?.displayValue,score:a[k]?.score,savings:a[k]?.metricSavings}])),observed:a.metrics?.details?.items?.[0],blocking:a['render-blocking-insight']?.details?.items?.slice(0,2),network:a['network-requests']?.details?.items?.sort((x,y)=>(y.endTime??0)-(x.endTime??0)).slice(0,8).map(x=>({url:x.url,resourceType:x.resourceType,transferSize:x.transferSize,networkRequestTime:x.networkRequestTime,endTime:x.endTime})),filmstrip:a['screenshot-thumbnails']?.details?.items?.map(x=>x.timing)}))
+          JS
+              done
+            done
+          done
+      - name: Browser timing with motion normal and reduced
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright');const fs=require('fs');
+          (async()=>{const b=await chromium.launch({args:['--no-sandbox']});
+          for(const route of ['/','/gioi-thieu'])for(const width of [390,1440])for(const motion of ['no-preference','reduce']){
+            const p=await b.newPage({viewport:{width,height:844},reducedMotion:motion});
+            await p.addInitScript(()=>{window.samples=[];window.paint=[];new PerformanceObserver(list=>window.paint.push(...list.getEntries().map(e=>({name:e.name,start:e.startTime})))).observe({type:'paint',buffered:true});const start=()=>{let last=-1;function tick(){const t=Math.round(performance.now());if(t-last>=200){last=t; const data=Array.from(document.querySelectorAll('body *')).filter(e=>{const r=e.getBoundingClientRect();return r.width>10&&r.height>10&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth}).map(e=>{const s=getComputedStyle(e);return {tag:e.tagName,cls:typeof e.className==='string'?e.className.slice(0,100):'',opacity:s.opacity,animation:s.animationName,transition:s.transitionDuration}}).filter(x=>Number(x.opacity)<.99||x.animation!=='none');window.samples.push({t,n:data.length,items:data.slice(0,15)})}if(t<6500)requestAnimationFrame(tick)}requestAnimationFrame(tick)};document.addEventListener('DOMContentLoaded',start,{once:true})});
+            await p.goto('https://muavang.ap.vn'+route,{waitUntil:'domcontentloaded',timeout:45000});await p.waitForTimeout(6600);
+            const record=await p.evaluate(()=>({nav:performance.getEntriesByType('navigation')[0]?.toJSON(),paint:window.paint,samples:window.samples,resources:performance.getEntriesByType('resource').map(e=>({url:e.name,type:e.initiatorType,start:Math.round(e.startTime),response:Math.round(e.responseStart),end:Math.round(e.responseEnd),bytes:e.transferSize})).sort((a,b)=>b.end-a.end).slice(0,15)}));
+            const name=(route==='/'?'home':'about')+'-'+width+'-'+motion;fs.writeFileSync('evidence/'+name+'.json',JSON.stringify(record));console.log('BROWSER',name,JSON.stringify({ttfb:record.nav.responseStart,wait:record.nav.responseStart-record.nav.requestStart,dom:record.nav.domContentLoadedEventEnd,load:record.nav.loadEventEnd,paint:record.paint,resources:record.resources,samples:record.samples.filter((x,i,a)=>i===0||x.n!==a[i-1].n).slice(0,12)}));await p.close()
+          }await b.close()})().catch(e=>{console.error(e);process.exitCode=1})
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: speed-index-evidence
+          path: evidence/
