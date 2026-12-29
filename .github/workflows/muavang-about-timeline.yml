@@ -1,0 +1,99 @@
+name: Mua Vang About timeline scoped release
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-about-timeline.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: muavang-about-rebuild
+  cancel-in-progress: false
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: ad4cac03022b2edcb4d181cc7775fcef04306136
+          path: astro-checkout
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+          package_json_file: astro-checkout/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: pnpm install --frozen-lockfile
+        working-directory: astro-checkout
+      - name: Verify timeline date parser and compile Astro
+        working-directory: astro-checkout
+        run: |
+          node ../scripts/muavang-about-timeline-source.mjs src/astro/components/MuaVangReference/AboutSection.astro
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs';
+          import { createRequire } from 'node:module';
+          const require=createRequire(import.meta.url);
+          const { transform }=await import(createRequire(require.resolve('astro/package.json')).resolve('@astrojs/compiler'));
+          const f='src/astro/components/MuaVangReference/AboutSection.astro';
+          const r=await transform(readFileSync(f,'utf8'),{filename:f});if(r.diagnostics?.some(d=>d.severity===1))throw Error(JSON.stringify(r.diagnostics));console.log('ABOUT_ASTRO_COMPILE_PASS');
+          JS
+  native:
+    needs: source
+    if: github.repository == 'ngocnhanvo/muavangcom-actions'
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Remove historical block from both About pages only
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/muavang-about-timeline-native.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: about-timeline-native
+          path: evidence/about-timeline-native/
+      - name: Build website in WordPress
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/muavang-subpage-trigger-build.cjs
+  browser:
+    needs: native
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Wait for timeline release
+        run: |
+          node <<'JS'
+          (async()=>{for(let i=0;i<48;i++){try{const rr=await Promise.all(['gioi-thieu','about-us'].map(s=>fetch('https://muavang.ap.vn/'+s+'?qa='+Date.now(),{signal:AbortSignal.timeout(15000)}).then(r=>r.text())));if(rr.every(t=>t.includes('data-mv-timeline-item')&&!t.includes('data-mv-about-role="facts"'))){console.log('TIMELINE_LIVE');return}}catch{}await new Promise(r=>setTimeout(r,10000))}throw Error('Timeline release not visible')})().catch(e=>{console.error(e.message);process.exitCode=1})
+          JS
+      - name: Validate chronology, original ratios and responsive layout
+        run: node scripts/muavang-about-timeline-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: about-timeline-public
+          path: evidence/about-timeline/
+      - name: Verify Visual Builder selection after release
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/muavang-about-builder-qa.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: about-timeline-builder
+          path: evidence/about-builder/
