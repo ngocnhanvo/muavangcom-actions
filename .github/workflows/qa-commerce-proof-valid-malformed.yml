@@ -1,0 +1,42 @@
+name: Verify target-owned commerce server proof with empty login only
+on:
+  push:
+    branches: ['qa/news-farming-20261229']
+    paths: ['.github/workflows/qa-commerce-proof-valid-malformed.yml']
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm valid server proof reaches empty-body validation only
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        run: |
+          python3 - <<'PY'
+          import os,re,hashlib,hmac,time,json,urllib.request,urllib.error
+          from urllib.parse import urlsplit
+          from urllib.request import HTTPRedirectHandler,build_opener
+          values={}
+          for line in os.environ['ENV_FILE'].splitlines():
+              m=re.match(r'\s*(WC_URL|WOO_KEY|WOO_SECRET)\s*=\s*(.*?)\s*$',line)
+              if m:
+                  k,v=m.groups()
+                  assert k not in values
+                  values[k]=v.strip('"').strip("'")
+          assert values.get('WC_URL','').rstrip('/')=='https://admin.muavang.ap.vn'
+          key,secret=values.get('WOO_KEY',''),values.get('WOO_SECRET','')
+          assert key.startswith('ck_') and len(secret)>=16,'Target-owned Woo proof secret names unavailable'
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):return None
+          op=build_opener(NoRedirect())
+          body=b'{}'
+          stamp=str(int(time.time()))
+          payload='\n'.join(['v1','login','',stamp,hashlib.sha256(body).hexdigest()])
+          sig=hmac.new(secret.encode(),payload.encode(),hashlib.sha256).hexdigest()
+          req=urllib.request.Request('https://admin.muavang.ap.vn/wp-json/esc-storefront/v1/login',data=body,headers={'Content-Type':'application/json','X-ESC-Store-Key':key,'X-ESC-Store-Time':stamp,'X-ESC-Store-Signature':sig},method='POST')
+          try: op.open(req,timeout=45)
+          except urllib.error.HTTPError as e:
+              result=json.loads(e.read(4096));assert e.code==400 and result.get('code')=='invalid_login','Target proof did not reach malformed-body validation'
+              assert not e.headers.get('Set-Cookie')
+              print('TARGET_OWNED_PROOF_VALID_EMPTY_BODY_REJECTED=PASS')
+          else:raise RuntimeError('Empty login should never authenticate')
+          PY
