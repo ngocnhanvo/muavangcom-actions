@@ -1,0 +1,18 @@
+name: Inspect reusable purchase entry
+on:
+  push:
+    branches: ['qa/news-farming-20261229']
+    paths: ['.github/workflows/qa-commerce-product-entry.yml']
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: d1a9972e232188bd52b64900ca6fe89626202e30
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - run: |
+          git ls-files src | grep -Ei '(productdetail|addtocart|buynow|cartbutton|price)'
+          git grep -n -l -Ei 'addToCart|/api/cart/add' -- src | head -80
