@@ -1,0 +1,92 @@
+name: Verify candidate signed Builder preview locally against real native manifest
+on:
+  push:
+    branches: ['qa/news-farming-20261229']
+    paths: ['.github/workflows/qa-commerce-signed-preview-local.yml']
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: f173d16a2c526a65763d18b13095c2ba4409b604
+          path: actions-hub
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: 716d5bd0c0d501c8e0d11961a91cfee65c8bc52f
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: source
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with: {version: 9.15.9}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - uses: actions/cache/restore@v4
+        with:
+          path: source/.cache
+          key: muavang-prod-dot-cache-v3-${{ runner.os }}-signed-preview-${{ github.run_id }}
+          restore-keys: |
+            muavang-prod-dot-cache-v3-${{ runner.os }}-
+      - name: Build final candidate from actual published cache, no deploy
+        working-directory: source
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        run: |
+          set -eu
+          python3 - <<'PY'
+          import os,re,json
+          from pathlib import Path
+          data=os.environ['ENV_FILE']
+          assert re.search(r'(?m)^WC_URL\s*=\s*["\']?https://admin\.muavang\.ap\.vn/?["\']?\s*$',data)
+          assert re.search(r'(?m)^WC_URL_CLIENT\s*=\s*["\']?https://muavang\.ap\.vn/?["\']?\s*$',data)
+          assert 'ESC_SESSION_SECRET=' not in data
+          p=Path('.cache/data.json')
+          pages=json.loads(p.read_text())['pages']
+          assert any(x.get('slug')=='gio-hang' and x.get('id')==82855 for x in pages)
+          data=re.sub(r'(?m)^(cacheAll|MUAVANG_FRESH_LIVE_SOURCES)\s*=.*$', '', data)+'\ncacheAll=true\nMUAVANG_FRESH_LIVE_SOURCES=false\n'
+          Path('.env').write_text(data,encoding='utf-8')
+          PY
+          pnpm install --frozen-lockfile
+          pnpm run build-git
+      - name: Existing Playwright native dependency
+        working-directory: actions-hub
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Check signed preview markers only with exact live WordPress table versions
+        working-directory: source
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          set -e
+          HOST=127.0.0.1 PORT=4321 rootDir=dist/ node --env-file=.env dist/server/entry.mjs >"$RUNNER_TEMP/local-preview-ssr.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; rm -f .env' EXIT
+          for i in $(seq 1 40); do curl -fSs http://127.0.0.1:4321/ >/dev/null && break; sleep 1; done
+          cd ../actions-hub
+          node <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict');
+          const m=require('./tests/muavang-commerce-native-publish-manifest.json');
+          (async()=>{const origin='https://admin.muavang.ap.vn',b=await chromium.launch({headless:true});
+          try{
+            const ctx=await b.newContext({viewport:{width:1440,height:900}}),wp=await ctx.newPage(),local=await ctx.newPage();
+            await wp.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded'});
+            await wp.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);
+            await wp.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);await wp.locator('#wp-submit').click();
+            await wp.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:60000});
+            for(const row of m.pages){
+              await wp.goto(origin+'/wp-admin/edit.php?post_type=page&page=esc-visual-builder&esc_vb_page='+row.id,{waitUntil:'domcontentloaded',timeout:60000});
+              const frame=wp.locator('#esc-vb-frame');await frame.waitFor({timeout:30000});
+              await wp.waitForFunction(()=>document.querySelector('#esc-vb-frame')?.getAttribute('src')?.includes('/esc-builder/preview/'),{timeout:30000});
+              const raw=await frame.getAttribute('src');const u=new URL(raw);assert(u.origin==='https://muavang.ap.vn'&&u.pathname==='/esc-builder/preview/'+row.id&&u.searchParams.has('ticket'));
+              const response=await local.goto('http://127.0.0.1:4321'+u.pathname+u.search,{waitUntil:'domcontentloaded',timeout:60000});
+              assert.equal(response.status(),200,row.slug+' signed preview HTTP');
+              const cells=await local.locator('[data-esc-source-table="'+row.tables[0]+'"][data-esc-builder-cell-field="label"]').evaluateAll(nodes=>nodes.map(n=>({version:(n.getAttribute('data-esc-rendered-version')||'').length,row:Number(n.getAttribute('data-esc-source-row')),visible:n.getClientRects().length>0})));
+              assert(cells.length>0&&cells.every(x=>x.version===64&&Number.isSafeInteger(x.row)&&x.row>=0)&&cells.some(x=>x.visible),row.slug+' signed version and visible physical label');
+              console.log('LOCAL_SIGNED_NATIVE_LABEL_MARKERS_PASS',row.slug,cells.length);
+            }
+          }finally{await b.close()}})().catch(e=>{console.error(String(e.message).replace(/ticket=[a-f0-9]{64}/g,'ticket=[redacted]').slice(0,220));process.exitCode=1})
+          JS
