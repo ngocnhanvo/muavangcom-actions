@@ -1,0 +1,28 @@
+name: Product detail deployed browser probe
+on:
+  push:
+    branches: [qa/news-farming-20261229]
+    paths: [.github/workflows/qa-product-detail-probe.yml]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - run: |
+          mkdir -p evidence
+          node <<'NODE'
+          const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();try{
+          const p=await b.newPage({viewport:{width:1440,height:900}}),base='https://muavang.ap.vn';
+          for(const path of ['/san-pham/bap-nep-lai-cam-tu-f1','/products','/products/bap-nep-lai-cam-tu-f1']){
+            const r=await p.goto(base+path,{waitUntil:'domcontentloaded'});const m=await p.evaluate(()=>{const e=s=>document.querySelector(s),rect=s=>{const a=e(s);if(!a)return null;const b=a.getBoundingClientRect(),c=getComputedStyle(a);return{x:b.x,y:b.y,w:b.width,h:b.height,color:c.color,bg:c.backgroundColor,font:c.fontSize,fit:c.objectFit,text:a.textContent.trim().slice(0,200)}};return{lang:document.documentElement.lang,h1:rect('main h1'),body:rect('#data-content-wrapper'),image:rect('#product-main-image'),quote:rect('#data-content-wrapper a[href*="quote=1"]'),quoteHref:e('#data-content-wrapper a[href*="quote=1"]')?.href,active:[...document.querySelectorAll('#nav a.active')].map(x=>new URL(x.href).pathname),product:e('[data-recent-product]')?.dataset.recentProduct,langLinks:[...document.querySelectorAll('[data-language]')].map(x=>[x.dataset.language,x.dataset.languageHref]),catalog:[...document.querySelectorAll('main a[href^="/products/"]')].map(a=>[a.textContent.trim(),a.getAttribute('href')]),related:rect('[data-related-products]'),relatedCard:rect('[data-related-products] img'),relatedBtn:rect('[data-product-quote-button]'),desc:e('.product-description')?.innerHTML}});
+            console.log('DEPLOYED_PRODUCT_PROBE',path,r.status(),JSON.stringify(m));await p.waitForTimeout(500);if(path.includes('cam-tu-f1')){const ss=await p.screenshot({type:'jpeg',quality:70,path:'evidence/'+path.split('/')[1]+'.jpg'});console.log('SHOT_'+path.split('/')[1]+'='+ss.toString('base64'))}
+          }
+          }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: product-detail-probe
+          path: evidence
