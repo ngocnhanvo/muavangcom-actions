@@ -26,7 +26,7 @@ const norm=s=>String(s||'').replace(/\s+/g,' ').trim();
     for(const row of table.rows){
      assert.ok(norm(await section.innerText()).includes(norm(row.title)),'title missing '+row.title);
      if(row.description){const text=norm(row.description.replace(/<[^>]+>/g,' ').replaceAll('&amp;','&').replaceAll('&lt;','<').replaceAll('&gt;','>'));assert.ok(norm(await section.innerText()).includes(text),'description missing '+row.title)}
-     if(row.image){const img=section.locator('img').filter({hasNot:page.locator('span')});assert.ok((await section.locator('img').evaluateAll(es=>es.map(e=>e.alt))).includes(row.alt),'image ALT missing '+row.title)}
+     if(row.image){assert.ok((await section.locator('img').evaluateAll(es=>es.map(e=>e.alt))).includes(row.alt),'image ALT missing '+row.title)}
     }
     if(width===1440||width===390)await section.screenshot({path:out+'/'+p.locale+'-'+width+'-'+table.role+'.png',animations:'disabled'});
    }
@@ -36,9 +36,8 @@ const norm=s=>String(s||'').replace(/\s+/g,' ').trim();
    assert.match(fonts,/Manrope/i);
    await page.screenshot({path:out+'/'+p.locale+'-'+width+'-target.png',fullPage:true,animations:'disabled'});
    const targetTitle=await page.title();
-   await page.goto(origin+'/'+(p.locale==='en'?'home':''),{waitUntil:'domcontentloaded',timeout:60000}).catch(()=>{}); // homepage locale reference separately visited below
-   await page.goto(p.locale==='vi'?origin+'/':origin+'/home',{waitUntil:'domcontentloaded',timeout:60000}).catch(()=>{});
-   await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:out+'/'+p.locale+'-'+width+'-home-reference.png',fullPage:true,animations:'disabled'}).catch(()=>{});
+   await page.goto(p.locale==='vi'?origin+'/':origin+'/home',{waitUntil:'domcontentloaded',timeout:60000});
+   await page.evaluate(async()=>{await document.fonts.ready;document.querySelectorAll('main img').forEach(i=>i.loading='eager')});await page.waitForTimeout(800);await page.screenshot({path:out+'/'+p.locale+'-'+width+'-home-reference.png',fullPage:true,animations:'disabled'});
    await page.goto(p.source,{waitUntil:'domcontentloaded',timeout:60000});
    await page.screenshot({path:out+'/'+p.locale+'-'+width+'-content-reference.png',fullPage:true,animations:'disabled'});
    results.push({locale:p.locale,width,targetTitle,actualRows:p.tables.map(t=>({table:t.id,count:t.rows.length})),fonts,issues,source:p.source,visualReview:'REQUIRES_MANUAL_REVIEW'});fs.writeFileSync(out+'/results.json',JSON.stringify(results,null,2));await page.close();
