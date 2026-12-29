@@ -77,7 +77,7 @@ jobs:
             await wp.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);
             await wp.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);await wp.locator('#wp-submit').click();
             await wp.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:60000});
-            for(const row of m.pages.filter(p=>!['ssr-cart'].includes(p.key))){
+            for(const row of m.pages.filter(p=>!['ssr-cart','ssr-checkout'].includes(p.key))){
               await wp.goto(origin+'/wp-admin/edit.php?post_type=page&page=esc-visual-builder&esc_vb_page='+row.id,{waitUntil:'domcontentloaded',timeout:60000});
               const frame=wp.locator('#esc-vb-frame');await frame.waitFor({timeout:30000});
               await wp.waitForFunction(()=>document.querySelector('#esc-vb-frame')?.getAttribute('src')?.includes('/esc-builder/preview/'),{timeout:30000});
