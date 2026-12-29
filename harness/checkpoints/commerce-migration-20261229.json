@@ -1,6 +1,6 @@
 {
   "task": "Mua Vang commerce migration from Marine Aqua",
-  "status": "source_pass_native_drafts_candidate_browser_in_progress",
+  "status": "php_production_pass_astro_visual_final_pending",
   "sourceReadOnly": {
     "astro": "3bade037fe76710a4c27a3e5ebbf8ac0a9db60bb",
     "php": "f623cc8fa2a14b311d40a0ce044152587ce35ffc",
@@ -24,7 +24,7 @@
     "Record true limitations and handoff"
   ],
   "candidate": {
-    "astro": "506f488764f2ff5ee16d23146ea013e519a93edb",
+    "astro": "e29f02cac42e3665fecc62efb9b97d19dd1ac847",
     "php": "80a4cc3e58a6773ab6687e33810d207b8c577c1c",
     "actionsRelease": "0e1ef083e5ad6a8fb81777dfacab2c2bc6f9b43b"
   },
@@ -44,7 +44,12 @@
     "styleContract": true,
     "nativeDrafts": 52553434872,
     "nativeDraftArtifact": 18159790007,
-    "browserFixture": 52555907850
+    "browserFixture": 52557008920,
+    "phpRelease": 52556298644,
+    "phpReadback": 52557300409,
+    "firstBrowserPass": 52556085261,
+    "firstBrowserArtifact": 18160205622,
+    "visualReview": 52556580192
   },
   "nativeDraftIds": [
     82855,
@@ -63,14 +68,14 @@
     82894
   ],
   "publication": "All 14 drafts; 14 ESC Tables, 368 labels; 16 prior published pages unchanged. Prepared status-only publish script and exact manifest, no execution.",
-  "releasePath": "Existing manually authorized GitHub Actions workflow muavang-php-release.yml, signed-in access confirmed; three successful historical manual deployments. Bridge remains disabled. Exact native manifest candidate includes 4 PHP theme modules and lint/proof gate. Await browser fixture before promotion.",
+  "releasePath": "Native manual workflow exact main SHA; PHP successfully deployed 4 files, SHA256 readback, 81 files checked, signed ready marker PASS; six guest/forged proofs rejected, no actual credentials/order/payment/mail. Bridge untouched disabled.",
   "runtimeBlockers": [
     "ESC_SESSION_SECRET not provisioned in Node runtime; fail-closed 503 confirmed; never put key in build ENV_FILE, archive or clone Marine key.",
     "Woo configured payment gateways empty; no payment or order placement authorized/possible; configure real target gateway and real purchasable Woo product pricing/stock. Unsupported gateway/types, implicit registration remain fail-closed."
   ],
   "notDone": [
-    "Production PHP/Astro deployment",
-    "True end-to-end customer login/order/checkout with secure configured target and authorized sandbox",
-    "Real visual production verification for 14 commerce pages"
+    "Astro/CMS public promotion and Full Build",
+    "Secure runtime secret and gateway configuration",
+    "Real customer flow (only mocks/fixtures so far)"
   ]
 }
