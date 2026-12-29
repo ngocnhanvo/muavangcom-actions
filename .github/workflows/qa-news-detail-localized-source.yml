@@ -1,0 +1,22 @@
+name: Read exact Japanese yellow watermelon counterparts
+on:
+  push:
+    branches: [qa/news-farming-20261229]
+    paths: [.github/workflows/qa-news-detail-localized-source.yml]
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - run: |
+          node <<'NODE'
+          const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();try{const p=await b.newPage();await p.goto('https://muavang.ap.vn/news',{waitUntil:'domcontentloaded'});await p.locator('[data-mv-post-card]').first().waitFor();
+          const posts=await p.locator('[data-mv-post-card]').evaluateAll(as=>as.map(e=>({slug:e.getAttribute('data-mv-post-card'),title:e.querySelector('h2')?.innerText,href:e.querySelector('a')?.getAttribute('href')})));console.log('EN_LIST',JSON.stringify(posts));
+          const target=posts.find(e=>/watermelon|nhat vang|nhật vàng/i.test(e.title+' '+e.slug));if(!target)throw Error('No exact EN listing target');console.log('EN_TARGET',JSON.stringify(target));
+          const r=await p.request.get('https://admin.muavang.ap.vn/wp-json/custom/v1/related-posts-by-slug?slug='+target.slug);const j=await r.json(),x=j.cur;console.log('EN_NATIVE',JSON.stringify({id:x.id,slug:x.slug,date:x.date,cat:x.categories_detail,lang:x.acf?.product_lang,title:x.title?.rendered,content:x.content?.rendered,media:x.featured_media}));
+          const source=await p.request.get('https://bachthao.com/wp-json/wp/v2/posts?slug='+target.slug+'&_fields=id,slug,title,content,featured_media,date');console.log('EN_SOURCE_EXACT',source.status(),(await source.text()).slice(0,12000));
+          const srclist=await p.request.get('https://bachthao.com/wp-json/wp/v2/posts?search=watermelon&per_page=20&_fields=id,slug,title,content,featured_media,date');console.log('EN_SOURCE_SEARCH',srclist.status(),(await srclist.text()).slice(0,14000));
+          }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
