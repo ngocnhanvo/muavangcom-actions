@@ -1,0 +1,30 @@
+name: Identify original recruitment source and target menu anchor
+on:
+  push:
+    branches: [qa/news-farming-20261229]
+    paths: ['.github/workflows/mv-recruitment-source.yml']
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - run: |
+          node <<'JS'
+          const {chromium}=require('playwright'),fs=require('node:fs');
+          (async()=>{const b=await chromium.launch({headless:true});try{const c=await b.newContext({viewport:{width:1440,height:900}}),p=await c.newPage();fs.mkdirSync('evidence',{recursive:true});
+          for(const q of ['tuyển dụng','recruitment','candidate','career']){const u='https://bachthao.com/wp-json/wp/v2/search?per_page=100&search='+encodeURIComponent(q);const r=await c.request.get(u,{timeout:20000});console.log('SOURCE_SEARCH',q,r.status(),JSON.stringify(await r.json()).slice(0,14000));}
+          const results=await (await c.request.get('https://bachthao.com/wp-json/wp/v2/search?per_page=100&search=tuy%E1%BB%83n%20d%E1%BB%A5ng')).json();
+          for(const x of results.filter(x=>x.subtype==='post')){const r=await c.request.get('https://bachthao.com/wp-json/wp/v2/posts/'+x.id+'?_fields=id,date,modified,slug,title,content,categories,link');const d=await r.json();console.log('SOURCE_JOB_ARTICLE',JSON.stringify(d).slice(0,18000));await p.goto(d.link,{waitUntil:'domcontentloaded',timeout:25000});console.log('SOURCE_JOB_VISIBLE',d.id,(await p.locator('body').innerText()).slice(0,8000));await p.screenshot({path:'evidence/source-'+d.id+'.png',fullPage:true});}
+          for(const url of ['https://muavang.com/','https://muavang.com/tuyen-dung/','https://muavang.ap.vn/','https://muavang.ap.vn/tuyen-dung','https://muavang.ap.vn/careers','https://muavang.ap.vn/recruitment']){try{const r=await p.goto(url,{waitUntil:'domcontentloaded',timeout:25000});const links=await p.locator('a').evaluateAll(es=>es.map(e=>({text:e.innerText.trim(),href:e.getAttribute('href')})).filter(x=>/tuyển dụng|careers|recruitment|jobs|candidate/i.test(x.text+' '+x.href)));console.log('EXACT_ROUTE',JSON.stringify({url,status:r.status(),final:new URL(p.url()).pathname,title:await p.title(),links,body:(await p.locator('body').innerText()).slice(0,5000)}));await p.screenshot({path:'evidence/route-'+url.replace(/[^a-z0-9]/gi,'-')+'.png',fullPage:false});}catch(e){console.log('ROUTE_ERROR',url,String(e.message).split('\n')[0]);}}
+          }finally{await b.close()}})().catch(e=>{console.error(e.stack||e.message);process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recruitment-source-oracle
+          path: evidence/
