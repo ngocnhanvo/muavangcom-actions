@@ -29,8 +29,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Run menu regression and compile Astro component
         run: |
-          pnpm test:run
-          node --test tests/muavang-header-menu.node.test.mjs tests/style-contract.node.mjs
+          pnpm exec vitest run --exclude src/lib/wordpress/builderInfoBindings.test.mjs --exclude 'tests/*.node.test.mjs'
+          node --test src/lib/wordpress/builderInfoBindings.test.mjs tests/*.node.test.mjs tests/muavang-live-build.test.mjs tests/style-contract.node.mjs
           node scripts/esc-table-style-contract.mjs
           node --check tests/muavang-header-menu-browser.cjs
           node --input-type=module <<'JS'
