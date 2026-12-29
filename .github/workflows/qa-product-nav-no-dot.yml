@@ -1,0 +1,47 @@
+name: Remove yellow active navigation marker
+on:
+  push:
+    branches: [qa/news-farming-20261229]
+    paths: [.github/workflows/qa-product-nav-no-dot.yml]
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Existing native Build Website
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/muavang-subpage-trigger-build.cjs
+      - name: Verify nav marker gone and active hierarchy retained
+        run: |
+          mkdir -p evidence
+          node <<'NODE'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict');(async()=>{const b=await chromium.launch();try{
+          const p=await b.newPage({viewport:{width:1440,height:900}}),base='https://muavang.ap.vn';
+          async function go(path){const r=await p.goto(base+path,{waitUntil:'domcontentloaded',timeout:25000});assert.equal(r.status(),200);await p.evaluate(()=>document.fonts.ready)}
+          const vi=['/san-pham','/san-pham/danh-muc-hat-giong','/san-pham/hat-giong-bap-nep-lai'],en=['/products','/products/seed-portfolio','/products/waxy-corn-hybrid-seeds'];
+          async function markers(){return p.locator('#nav a.active').evaluateAll(as=>as.map(a=>{const p=getComputedStyle(a,'::after'),c=getComputedStyle(a),row=getComputedStyle(a.parentElement);return{href:a.getAttribute('href'),aria:a.getAttribute('aria-current'),marker:p.content,display:p.display,markerBg:p.backgroundColor,activeColor:c.color,colorBg:c.backgroundColor,rowBg:row.backgroundColor}}))}
+          const absent=m=>m.marker==='none'||m.marker==='normal'||m.display==='none';
+          const until=Date.now()+420000;let ready=false;while(Date.now()<until){try{await go('/san-pham/bap-nep-lai-cam-tu-f1');const x=await markers();if(x.length===3&&x.every(absent)){ready=true;break}}catch{}await p.waitForTimeout(3000)}assert.ok(ready,'Yellow active nav marker still live');
+          const cases=[['/san-pham/bap-nep-lai-cam-tu-f1',vi,'location'],[vi[2],vi,'page'],['/products/waxy-corn-hybrid-thanh-bach-f1',en,'location'],['/giong-dua-hau-thai-tu-f1',['/tin-tuc'],'location'],['/watermelon-hybrid-thai-tu-f1',['/news'],'location']];
+          const link=href=>p.locator('#nav a[href="'+href+'"]');
+          for(const [path,chain,aria] of cases)for(const width of [1440,390]){
+            await p.setViewportSize({width,height:900});await go(path);
+            if(width===390){await p.locator('header.head button.menu').click();await p.locator('#nav').waitFor({state:'visible'});}
+            for(const href of chain.slice(0,-1)){if(width===390)await link(href).locator('..').locator('[data-mv-submenu-toggle]').click();else await link(href).hover();await p.waitForTimeout(220)}
+            assert.ok(await link(chain.at(-1)).isVisible());const m=await markers();assert.deepEqual(m.map(x=>x.href),chain);assert.equal(m.at(-1).aria,aria);assert.ok(m.every(absent));assert.ok(m.every(x=>['rgb(39, 128, 77)','rgb(22, 88, 58)','rgb(26, 92, 60)'].includes(x.activeColor)));if(chain.length>1)assert.ok(m.slice(1).every(x=>x.colorBg==='rgb(232, 238, 219)'||x.rowBg==='rgb(232, 238, 219)'));
+            console.log('NAV_MARKER_PASS',path,width,JSON.stringify(m));
+            if(path.includes('cam-tu-f1')||path.includes('thai-tu-f1')){const ss=await p.screenshot({type:'jpeg',quality:75,path:'evidence/'+path.split('/').pop()+'-'+width+'.jpg'});if(path.includes('cam-tu-f1'))console.log('SHOT_NO_DOT_'+width+'='+ss.toString('base64'));}
+            if(path.includes('cam-tu-f1')&&width===1440){const leaf=link(chain.at(-1));await leaf.focus();assert.ok(await leaf.evaluate(e=>e===document.activeElement));const outline=await leaf.evaluate(e=>getComputedStyle(e).outlineWidth);assert.notEqual(outline,'0px');await p.keyboard.press('Escape');assert.equal(await leaf.isVisible(),false);console.log('KEYBOARD_PASS');}
+          }
+          }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nav-no-yellow-marker
+          path: evidence
