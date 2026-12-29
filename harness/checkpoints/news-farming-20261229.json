@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "id": "news-farming-20261229",
+  "status": "active",
+  "goal": "Redesign Mua Vang native localized News and Farming knowledge pages while retaining real WordPress Posts and the approved homepage design.",
+  "scope": "Astro editorial listing and native ESC intro only; two Farming category terms + Page action/key and intro cells; no existing Post writes; no menu changes; Full Build via existing production pipeline.",
+  "repositories": {
+    "ngocnhanvo/muavangcom-astro": {
+      "branch": "qa/news-farming-20261229",
+      "sha": "9cacab4d6b428ac6e4def2287cab9759efda4e15"
+    },
+    "ngocnhanvo/muavangcom-actions": {
+      "branch": "qa/news-farming-20261229",
+      "sha": "862c21370a6cc49bc7a65d5d0fec3fc1f992c0c6"
+    },
+    "ngocnhanvo/knowledge": {
+      "branch": "main",
+      "sha": "b47b4d44ff2cf6229dfce4548f42d5d03d2255f5"
+    }
+  },
+  "decisions": [
+    {
+      "decision": "Use existing SSR PostsPage for both editorial families; locale counterpart by WordPress origin_page_id; preserve native four Page mounts",
+      "reason": "News is 5 real posts per locale; Farming had no published posts or category. Do not invent."
+    },
+    {
+      "decision": "Leave existing 10 Posts unchanged",
+      "reason": "Production detail route audit confirms all 10 have HTTP 200 with correct H1; source before and after hashes unchanged."
+    },
+    {
+      "decision": "Native farming terms 1795/1796, pages 82700/82703 use ssr-posts + PostsPage",
+      "reason": "Prepared actual empty localized taxonomy for future CMS publishing and retained current native Insert Code."
+    }
+  ],
+  "checks": {
+    "source": {
+      "status": "not_tested"
+    },
+    "staging": {
+      "status": "not_tested"
+    },
+    "deployment": {
+      "status": "not_tested"
+    },
+    "live": {
+      "status": "not_tested"
+    }
+  },
+  "blockers": [],
+  "next_step": "Wait for final source gate #52489540869 and final exact local build candidate #52489546400; inspect responsive crop, fast-forward main from observed 4e2478337f90e9b0a4cab7e05fd1a83c5ad45e94 to 9cacab4d6b428ac6e4def2287cab9759efda4e15 only when unchanged and verified. Trigger native existing Build Website via release QA; verify public, native builder and contrast. Prior source/staging #52488675407 built earlier SHA 7f9bbce... with 16/16; CMS native save/readback is PASS and unchanged."
+}
