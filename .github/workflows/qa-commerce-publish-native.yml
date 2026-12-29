@@ -1,0 +1,36 @@
+name: Publish exact 14 approved Mua Vang native commerce pages
+on:
+  push:
+    branches: ['qa/news-farming-20261229']
+    paths: ['.github/workflows/qa-commerce-publish-native.yml']
+permissions:
+  contents: read
+concurrency:
+  group: muavang-native-commerce-publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a35877f1
+          persist-credentials: false
+      - name: Verify exact source stage
+        run: |
+          node --check scripts/muavang-commerce-native-publish.cjs
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: CMS status-only guarded publish; no Full Build
+        env:
+          COMMERCE_PUBLISH_APPROVAL: "52553434872:14-native-drafts"
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/muavang-commerce-native-publish.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: muavang-commerce-publish-native-proof
+          path: evidence/commerce-publish-result.json
+          if-no-files-found: ignore
