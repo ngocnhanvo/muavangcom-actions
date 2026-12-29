@@ -1,0 +1,50 @@
+name: Contact native CF7 setup
+on:
+  push:
+    branches: [qa/contact-layout-20261229]
+    paths: ['.github/workflows/contact-cf7-setup.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Create dedicated VI and EN CF7 forms
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright'); const assert=require('node:assert/strict');
+          (async()=>{const b=await chromium.launch({args:['--no-sandbox']});try{
+          const origin='https://admin.muavang.ap.vn',ctx=await b.newContext(),p=await ctx.newPage();
+          await p.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded',timeout:60000});await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);await p.locator('#wp-submit').click();await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:45000});
+          const nonce=(await (await ctx.request.get(origin+'/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();assert.match(nonce,/^[a-f0-9]{10}$/i);const headers={'X-WP-Nonce':nonce};
+          const endpoint=origin+'/wp-json/contact-form-7/v1/contact-forms';
+          const existing=await (await ctx.request.get(endpoint,{headers})).json();assert.ok(Array.isArray(existing));
+          for (const lang of ['vi','en']) {
+            const en=lang==='en', title=en?'Mùa Vàng — Contact (EN)':'Mùa Vàng — Liên hệ (VI)';
+            const names=['your-name','tel-598','text-285','your-email','your-message'];
+            const labels=en?['Full name','Phone number','Address','Email','Message']:['Họ và tên','Điện thoại','Địa chỉ','Email','Nội dung'];
+            const types=['text*','tel*','text*','email*','textarea*'];
+            const form=labels.map((l,i)=>'<label>'+l+' ['+types[i]+' '+names[i]+' maxlength:'+(i===4?2000:400)+']</label>').join('\n')+'\n[submit "'+(en?'Send message':'Gửi liên hệ')+'"]';
+            const mail={active:true,recipient:'info@muavang.com',sender:'Mua Vang <wordpress@admin.muavang.ap.vn>',subject:en?'Website contact: [your-name]':'Liên hệ website: [your-name]',body:labels.map((l,i)=>l+': ['+names[i]+']').join('\n'),additional_headers:'Reply-To: [your-email]',attachments:'',use_html:false,exclude_blank:false};
+            const matches=existing.filter(x=>x.title===title);assert.ok(matches.length<=1,'Duplicate dedicated form');
+            let result;
+            if(matches.length){result=await (await ctx.request.get(endpoint+'/'+matches[0].id,{headers})).json();}
+            else {const r=await ctx.request.post(endpoint,{headers,data:{title,locale:en?'en_US':'vi',form,mail,mail_2:{active:false},context:'save'}});result=await r.json();assert.ok(r.ok(),'CF7 create failed: '+String(result.code));}
+            assert.ok(Number.isInteger(result.id)&&result.id>0,'invalid CF7 id');
+            const r=await ctx.request.get(endpoint+'/'+result.id,{headers});assert.ok(r.ok());const check=await r.json();assert.equal(check.title,title);assert.equal(check.properties.mail.recipient,mail.recipient);assert.equal(check.properties.mail.additional_headers,mail.additional_headers);assert.equal(check.properties.mail_2.active,false);
+            for(const name of names)assert.ok(check.properties.form.content.includes(name),'missing CF7 field '+name);
+            console.log('CF7_READBACK',lang,check.id,'recipient=verified', 'fields=5','config_errors='+JSON.stringify(result.config_errors||{}));
+            // Empty required fields can never send mail; verify native validation and CORS only.
+            const guest=await b.newContext();
+            const res=await guest.request.post(endpoint+'/'+check.id+'/feedback',{headers:{Origin:'https://muavang.ap.vn'},multipart:{_wpcf7_unit_tag:'wpcf7-f'+check.id+'-o1',_wpcf7:String(check.id),_wpcf7_locale:en?'en_US':'vi','your-name':'','tel-598':'','text-285':'','your-email':'','your-message':''}});
+            const validation=await res.json();assert.equal(res.status(),200);assert.equal(validation.status,'validation_failed');assert.equal(validation.invalid_fields.length,5);assert.equal(res.headers()['access-control-allow-origin'],'https://muavang.ap.vn');console.log('CF7_NATIVE_VALIDATION_PASS',lang,check.id,validation.invalid_fields.map(x=>x.field).join(','));await guest.close();
+          }
+          }finally{await b.close();}})().catch(e=>{console.error(String(e.message).split('\n')[0]);process.exitCode=1});
+          JS
