@@ -93,13 +93,38 @@
   "browser_evidence": {
     "baseline": "https://github.com/ngocnhanvo/muavangcom-actions/actions/runs/52474514595",
     "cms_audit": "https://github.com/ngocnhanvo/muavangcom-actions/actions/runs/52474898873",
-    "source_qa": "https://github.com/ngocnhanvo/muavangcom-actions/actions/runs/52475206926"
+    "source_qa": "https://github.com/ngocnhanvo/muavangcom-actions/actions/runs/52475206926",
+    "production": "https://github.com/ngocnhanvo/muavangcom-actions/actions/runs/52475884118",
+    "production_artifact": "https://github.com/ngocnhanvo/muavangcom-actions/actions/runs/52475884118/artifacts/18125292979",
+    "cms_write_readback": "https://github.com/ngocnhanvo/muavangcom-actions/actions/runs/52475713203"
   },
   "gates": {
     "source_compile": "PASS 34 routes, 73 Vitest files, Tailwind",
-    "native_cms": "pending",
-    "public_browser": "pending",
-    "design_family": "pending",
-    "accessibility": "pending"
+    "native_cms": "PASS 2 native table save/readback, editor mount verified, 8 row/title selection checks",
+    "public_browser": "PASS 8 locale/viewport combinations, 32 images decoded; eager first/lazy rest, static paths, no overflow, contact CTAs",
+    "design_family": "PASS manual screenshot review of VI 1440/768/390/320, EN 1440 and VI/EN builder; cream/forest/yellow, asymmetrical images and line separators; photo source reused",
+    "accessibility": "PASS 100/100 and contrast 100 at both locales mobile/desktop; CLS 0",
+    "performance": {
+      "vi_mobile": {
+        "score": 98,
+        "LCP_ms": 1892.69,
+        "SI_ms": 3369.76
+      },
+      "vi_desktop": {
+        "score": 99,
+        "LCP_ms": 578.16,
+        "SI_ms": 1261.26
+      },
+      "en_mobile": {
+        "score": 98,
+        "LCP_ms": 1955.58,
+        "SI_ms": 3322.67
+      },
+      "en_desktop": {
+        "score": 99,
+        "LCP_ms": 586.89,
+        "SI_ms": 1310.54
+      }
+    }
   }
 }
