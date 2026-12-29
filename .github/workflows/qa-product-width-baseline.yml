@@ -1,0 +1,36 @@
+name: Product detail width and footer baseline
+on:
+  push:
+    branches: [qa/news-farming-20261229]
+    paths: [.github/workflows/qa-product-width-baseline.yml]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - run: |
+          mkdir -p evidence
+          node <<'NODE'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict');(async()=>{const b=await chromium.launch();try{
+          const p=await b.newPage({viewport:{width:1440,height:900}}),aqua='https://aquathanhxuan.com';
+          const r=await p.goto(aqua+'/san-pham',{waitUntil:'domcontentloaded'});assert.equal(r.status(),200);
+          const links=await p.locator('main a[href*="/san-pham/"]').evaluateAll(as=>[...new Set(as.filter(a=>a.querySelector('img')).map(a=>a.href))]);
+          console.log('AQUA_CARD_ROUTES',JSON.stringify(links.slice(0,12)));let target='';
+          for(const url of links.slice(0,12)){const rr=await p.goto(url,{waitUntil:'domcontentloaded',timeout:20000});if(rr.ok()&&await p.locator('#product-main-image').count()){target=url;break}}
+          assert.ok(target,'Aqua real product detail missing');
+          for(const [name,url] of [['aqua',target],['muavang','https://muavang.ap.vn/san-pham/bap-nep-lai-cam-tu-f1']])for(const width of [1440,1920,390]){
+            await p.setViewportSize({width,height:1000});const r=await p.goto(url,{waitUntil:'domcontentloaded'});assert.equal(r.status(),200);await p.evaluate(()=>document.fonts.ready);
+            const m=await p.evaluate(()=>{const e=s=>document.querySelector(s),rect=s=>{const a=e(s);if(!a)return null;const b=a.getBoundingClientRect();return{x:b.x,w:b.width,y:b.y,h:b.height,fit:getComputedStyle(a).objectFit}};return{hero:rect('#data-content-wrapper'),image:rect('#product-main-image'),related:rect('[data-related-products]'),recent:rect('[data-recently-viewed]'),footerCTA:[...document.querySelectorAll('section[aria-label]')].map(e=>e.getAttribute('aria-label')).filter(s=>s.includes('thông tin')||s.includes('information')),overflow:document.documentElement.scrollWidth>innerWidth}});
+            console.log('WIDTH_BASELINE',name,url,width,JSON.stringify(m));const ss=await p.screenshot({type:'jpeg',quality:65,path:'evidence/'+name+'-'+width+'.jpg'});if(width!==1920)console.log('SHOT_'+name+'_'+width+'='+ss.toString('base64'));
+            if(name==='muavang'){assert.ok(m.footerCTA.length===1,'baseline CTA missing');}
+          }
+          assert.fail('Baseline Mua Vang must remove existing CTA and use Aqua width');
+          }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: product-width-baseline
+          path: evidence
