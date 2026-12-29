@@ -1,0 +1,74 @@
+name: Mua Vang lazy loading production QA
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-lcp-release-qa.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: muavang-lcp-audit
+  cancel-in-progress: false
+jobs:
+  release-qa:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0 lighthouse@13.9.1
+      - name: Trigger existing production Build Website
+        if: github.run_attempt == 1
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/muavang-subpage-trigger-build.cjs
+      - name: Wait for new HTML in both languages
+        run: |
+          node <<'JS'
+          (async()=>{for(let i=0;i<60;i++){const pages=await Promise.all(['/', '/home'].map(async p=>{const r=await fetch('https://muavang.ap.vn'+p+'?lcpqa='+Date.now());return r.ok?await r.text():''}));if(pages.every(s=>s.includes('46vw')&&s.includes('loading="lazy"')&&s.includes('loading="eager"'))){console.log('LCP_LIVE');return}await new Promise(r=>setTimeout(r,10000))}
+          throw Error('New HTML not deployed')})().catch(e=>{console.error(e);process.exitCode=1})
+          JS
+      - name: Verify images defer and load on scrolling
+        run: |
+          mkdir -p evidence
+          cat > /tmp/lcp-scroll.cjs <<'JS'
+          const {chromium}=require(process.cwd()+'/node_modules/playwright');const fs=require('node:fs');const assert=require('node:assert/strict');
+          const urls=['/','/home'];const selectors='.categories img,.products img,.about img,.services img,.newsgrid img,.video-grid img,.mv-reference footer img';
+          (async()=>{const b=await chromium.launch({headless:true,args:['--no-sandbox']});let failures=[];
+          for(const route of urls)for(const width of [320,390,768,1440]){const p=await b.newPage({viewport:{width,height:width>768?900:844},deviceScaleFactor:width===390?2:1,reducedMotion:'reduce'});let responses=[],bad=[];
+          p.on('response',r=>{if(r.request().resourceType()==='image'){responses.push({url:r.url(),status:r.status()});if(r.status()>=400)bad.push(r.url())}});
+          try {const response=await p.goto('https://muavang.ap.vn'+route,{waitUntil:'load',timeout:45000});assert.equal(response.status(),200);await p.waitForTimeout(500);
+          const initial=await p.evaluate(sel=>({hero:[...document.querySelectorAll('.hero img')].map(e=>({loaded:e.complete&&e.naturalWidth>0,loading:e.loading,priority:e.fetchPriority,sizes:e.sizes,src:e.currentSrc,w:e.getBoundingClientRect().width})),logo:!!(document.querySelector('header .logo img')?.complete&&document.querySelector('header .logo img')?.naturalWidth),off:[...document.querySelectorAll(sel)].map(e=>({src:e.getAttribute('src'),loading:e.loading,top:e.getBoundingClientRect().top,loaded:e.complete&&e.naturalWidth>0})),total:performance.getEntriesByType('resource').filter(r=>/\.(webp|jpg|png)(\?|$)/.test(r.name)).reduce((a,r)=>a+r.transferSize,0),overflow:document.documentElement.scrollWidth-innerWidth}),selectors);
+          assert.ok(initial.hero[0]?.loaded,'hero not loaded');assert.equal(initial.hero[0].loading,'eager');assert.equal(initial.hero[0].priority,'high');assert.ok(initial.hero[0].sizes.includes('46vw'));assert.ok(initial.logo);assert.ok(initial.off.length>=20);assert.ok(initial.off.every(x=>x.loading==='lazy'));assert.ok(initial.off.some(x=>x.top>(width>768?900:844)+1500&&!x.loaded),'no far-offscreen image deferred');assert.ok(initial.overflow<=1);
+          const before=responses.length;await p.screenshot({path:'evidence/'+(route==='/'?'vi':'en')+'-'+width+'-top.png'});
+          const images=p.locator(selectors);for(let i=0;i<await images.count();i++){const im=images.nth(i);if(!await im.isVisible())continue;await im.scrollIntoViewIfNeeded();await im.evaluate(e=>{if(e.complete&&e.naturalWidth>0)return;return new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('timeout '+e.src)),8000);e.addEventListener('load',()=>{clearTimeout(timer);resolve()},{once:true});e.addEventListener('error',()=>{clearTimeout(timer);reject(Error(e.src))},{once:true})})})}
+          assert.equal(bad.length,0,'image HTTP errors '+bad.join(','));const result={route,width,initial,requestsBefore:before,requestsAfter:responses.length,bad};console.log('BROWSER_PASS',JSON.stringify(result));fs.writeFileSync('evidence/'+(route==='/'?'vi':'en')+'-'+width+'-scroll.json',JSON.stringify(result,null,2));await p.screenshot({path:'evidence/'+(route==='/'?'vi':'en')+'-'+width+'-bottom.png'});
+          }catch(e){failures.push({route,width,error:String(e)});console.log('BROWSER_FAIL',JSON.stringify(failures.at(-1)))}finally{await p.close()}}
+          await b.close();fs.writeFileSync('evidence/browser-failures.json',JSON.stringify(failures,null,2));if(failures.length)throw Error(JSON.stringify(failures))})().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+          node --check /tmp/lcp-scroll.cjs
+          node /tmp/lcp-scroll.cjs
+      - name: Lighthouse performance after release
+        run: |
+          export CHROME_PATH=$(node -e "console.log(require('playwright').chromium.executablePath())")
+          for lang in vi en; do
+            route=/
+            [ "$lang" = en ] && route=/home
+            for mode in mobile desktop; do
+              preset=""
+              [ "$mode" = desktop ] && preset="--preset=desktop"
+              for i in 1 2 3; do
+                npx --no-install lighthouse "https://muavang.ap.vn$route" --only-categories=performance $preset --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" --output=json --output-path="evidence/$lang-$mode-$i-lh.json" --quiet
+              done
+            done
+          done
+          node - <<'JS'
+          const fs=require('fs');for(const f of fs.readdirSync('evidence').filter(x=>x.endsWith('-lh.json'))){const r=JSON.parse(fs.readFileSync('evidence/'+f));console.log('LH',f,JSON.stringify({lcp:r.audits['largest-contentful-paint'].numericValue,fcp:r.audits['first-contentful-paint'].numericValue,cls:r.audits['cumulative-layout-shift'].numericValue,score:r.categories.performance.score,lcpElement:r.audits['largest-contentful-paint-element']?.details,breakdown:r.audits['lcp-breakdown-insight']?.details,discovery:r.audits['lcp-discovery-insight']?.details,total:r.audits['total-byte-weight']?.numericValue}))}
+          JS
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: muavang-lcp-after
+          path: evidence/
