@@ -1,0 +1,24 @@
+name: Commerce runtime availability read-only
+on:
+  push:
+    branches: [qa/news-farming-20261229]
+    paths: [.github/workflows/qa-commerce-runtime-inventory.yml]
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git ls-files .github/workflows | grep -Ei 'astro|deploy|php' | head -60
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Verify exact runtime fail-closed state with no credentials or order mutations
+        run: |
+          node <<'NODE'
+          const {request}=require('playwright');(async()=>{const c=await request.newContext();try{
+          const base='https://muavang.ap.vn';const r=await c.post(base+'/api/user/login',{headers:{Origin:base,'Content-Type':'application/json'},data:'{',timeout:15000});
+          console.log('SESSION_RUNTIME',r.status(),r.status()===503?'MISSING_OR_INVALID':r.status()===500?'LEGACY_SECRET_GATE_PASSED_NO_WP_REQUEST':'OTHER_RESPONSE', 'cookieIssued',Boolean(r.headers()['set-cookie']));
+          const p=await c.get(base+'/api/cart/payment-methods',{timeout:15000});let keys=[],methods=[];try{const j=await p.json();keys=Object.keys(j);const v=Array.isArray(j)?j:j.methods||j.data||[];if(Array.isArray(v))methods=v.map(x=>({id:x.id||x.method_id||x.key,enabled:x.enabled}));}catch{}
+          console.log('PAYMENT_METHOD_AVAILABILITY',p.status(),JSON.stringify({keys,methods}));
+          }finally{await c.dispose()}})().catch(e=>{console.error(String(e.message).slice(0,160));process.exitCode=1});
+          NODE
