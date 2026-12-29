@@ -67,10 +67,11 @@ jobs:
           assert.ok(fonts.some(f=>f.url.endsWith('/fonts/manrope/manrope-400.woff2')&&f.status===200));assert.ok(fonts.some(f=>f.url.endsWith('/fonts/manrope/manrope-700.woff2')&&f.status===200));assert.ok(fonts.every(f=>!(/quicksand|roboto|\.ttf|fonts\.gstatic/i.test(f.url))),'legacy font request');
           assert.ok(rendered.some(r=>r.fonts.some(f=>f.familyName==='Manrope'&&f.isCustomFont&&f.glyphCount>0)),'Manrope not actually rendered');}
           }catch(e){failures.push({route,width,error:String(e)});console.log('FONT_QA_ERROR',JSON.stringify(failures.at(-1)))}finally{await p.close()}
-          }}finally{await b.close()}
+          }}}finally{await b.close()}
           fs.writeFileSync('evidence/fonts/'+(baseline?'before':'after')+'-failures.json',JSON.stringify(failures,null,2));
           if(!baseline&&failures.length)throw Error(JSON.stringify(failures));})().catch(e=>{console.error(e);process.exitCode=1});
           JS
+          node --check /tmp/mv-font-check.cjs
           node /tmp/mv-font-check.cjs before
       - name: Trigger existing production Build Website
         if: github.run_attempt == 1
