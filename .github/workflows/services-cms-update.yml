@@ -1,0 +1,46 @@
+name: Services native CMS update
+on:
+  push:
+    branches: [qa/services-layout-20261229]
+    paths: ['.github/workflows/services-cms-update.yml']
+permissions:
+  contents: read
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Append native image column, preserve all service records
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright');const fs=require('node:fs');const assert=require('node:assert/strict');
+          (async()=>{const b=await chromium.launch({args:['--no-sandbox']});try{
+          const origin='https://admin.muavang.ap.vn',ctx=await b.newContext(),p=await ctx.newPage();fs.mkdirSync('evidence',{recursive:true});
+          await p.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded',timeout:60000});await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);await p.locator('#wp-submit').click();await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:45000});
+          const open=async id=>{await p.goto(origin+'/wp-admin/admin.php?page=tablepress&action=edit&table_id='+id,{waitUntil:'domcontentloaded',timeout:45000});await p.waitForFunction(()=>window.tp?.table?.data,{},{timeout:25000});return p.evaluate(()=>({id:window.tp.table.id,data:window.tp.table.data,visibility:window.tp.table.visibility,options:window.tp.table.options,schema:window.tp.columnSchema}));};
+          const ids=['mv_sub_services_vi','mv_sub_services_en'],requested={vi:['Tư vấn khoa học nông nghiệp','Sách khoa học kỹ thuật nông nghiệp','Khuyến nông – Truyền thông kỹ thuật nông nghiệp','Dịch vụ chăm sóc cây cảnh'],en:['Agricultural science consulting','Agricultural science and technical books','Agricultural extension and technical outreach','Garden and ornamental plant care']};
+          for(const id of ids){const lang=id.endsWith('_vi')?'vi':'en';const home=await open('mv_ref_services_'+lang),before=await open(id);assert.equal(before.id,id);assert.deepEqual(before.data[0].slice(0,5),['eyebrow','title','description','button_text','link']);assert.equal(before.data.length,6);const imageIndex=home.data[0].indexOf('image');assert.equal(imageIndex,1);const pics=home.data.slice(2).reverse().map(r=>r[imageIndex]);assert.equal(pics.length,4);assert.ok(pics.every(x=>/^<img src="\/wp-content\/uploads\//.test(x)));const expected=before.data.map((r,i)=>[...r.slice(0,5),i===0?'image':i===1?(lang==='vi'?'Ảnh dịch vụ':'Service image'):pics[i-2].replace('alt=""','alt="'+requested[lang][i-2]+'"')]);for(let i=2;i<6;i++)expected[i][1]=requested[lang][i-2];
+          expected[5][2]=lang==='vi'?'<p>Chăm sóc sân vườn và cảnh quan: cắt tỉa cây, vệ sinh, tưới nước, bón phân, theo dõi sâu bệnh và bảo dưỡng cây theo nhu cầu.</p>':'<p>Garden and landscape care: pruning, cleaning, watering, fertilizing, pest monitoring and ongoing plant maintenance as needed.</p>';
+          fs.writeFileSync('evidence/'+id+'-before.json',JSON.stringify(before,null,2));fs.writeFileSync('evidence/'+id+'-expected.json',JSON.stringify(expected,null,2));
+          if(JSON.stringify(before.data)===JSON.stringify(expected)){console.log('ALREADY',id);continue;}
+          assert.equal(before.data[0].length,5,'Expected original 5-column schema, stop if changed');
+          const input=p.locator('#columns-append-number');await input.fill('1');const btn=input.locator('xpath=following::button[1]');const label=(await btn.innerText()).trim()||await btn.getAttribute('aria-label')||await btn.getAttribute('title');console.log('APPEND_BUTTON',label);assert.match(label,/add|append|thêm/i);await btn.click();await p.waitForTimeout(500);
+          let transformed=false;let intercept=null;
+          await p.route('**/wp-admin/admin-ajax.php',async route=>{const req=route.request();if(req.method()!=='POST')return route.continue();const body=req.postData()||'',params=new URLSearchParams(body);if(params.get('action')!=='tablepress_save_table')return route.continue();try{assert.equal(params.get('tablepress[id]'),id);const nativeRows=JSON.parse(params.get('tablepress[data]'));assert.equal(nativeRows.length,6);assert.ok(nativeRows.every(r=>r.length===6));assert.deepEqual(nativeRows.map(r=>r.slice(0,5)),before.data);console.log('NATIVE_APPEND_PAYLOAD',id, nativeRows[0].length,'schema-revision-present',params.has('esc_column_revision'));params.set('tablepress[data]',JSON.stringify(expected));transformed=true;await route.continue({postData:params.toString()});}catch(e){intercept=e;await route.abort();}});
+          const result=p.waitForResponse(r=>r.url().includes('/wp-admin/admin-ajax.php')&&r.request().method()==='POST'&&(r.request().postData()||'').includes('action=tablepress_save_table'),{timeout:35000});
+          await p.getByRole('button',{name:'Save Changes',exact:true}).first().click();const saved=await result;assert.ok(!intercept,intercept?.message);assert.ok(transformed,'Native save intercepted');assert.equal(saved.status(),200);const resp=await saved.json();assert.ok(resp.success===true,'Native TablePress save unsuccessful');await p.unroute('**/wp-admin/admin-ajax.php');const after=await open(id);assert.deepEqual(after.data,expected);assert.deepEqual(after.visibility.columns,[1,1,1,1,1,1]);fs.writeFileSync('evidence/'+id+'-after.json',JSON.stringify(after,null,2));console.log('NATIVE_TABLE_READBACK_PASS',id,'rows',after.data.length,'columns',after.data[0].length);
+          }
+          }finally{await b.close();}})().catch(e=>{console.error(String(e.message).split('\n')[0]);process.exitCode=1});
+          
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: services-cms-before-after
+          path: evidence/
