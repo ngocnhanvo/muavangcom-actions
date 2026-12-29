@@ -1,0 +1,34 @@
+name: Mua Vang commerce shell source gate
+on:
+  push:
+    branches: [qa/news-farming-20261229]
+    paths: [.github/workflows/qa-commerce-shell-source.yml]
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: eaf6c9374a664128dad49208ef7dd4007d32f58f
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: |
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';import assert from 'node:assert/strict';import {createRequire} from 'node:module';
+          const {transform}=await import(createRequire(import.meta.resolve('astro/package.json')).resolve('@astrojs/compiler'));
+          for(const f of ['src/astroutils/Header/Cart.astro','src/astroutils/Header/UserAccount.astro','src/astro/components/MuaVangReference/Section.astro','src/astro/components/Layout/Layout.astro']){const s=readFileSync(f,'utf8');const t=await transform(s,{filename:f});assert.equal(t.diagnostics.filter(d=>d.severity===1).length,0,JSON.stringify(t.diagnostics))}
+          const cart=readFileSync('src/astroutils/Header/Cart.astro','utf8'),account=readFileSync('src/astroutils/Header/UserAccount.astro','utf8'),header=readFileSync('src/astro/components/MuaVangReference/Section.astro','utf8'),layout=readFileSync('src/astro/components/Layout/Layout.astro','utf8');
+          assert.doesNotMatch(cart,/cart_key|searchParams\.set\(/);assert.match(cart,/getZustandCartData/);assert.match(cart,/cart:updated/);assert.doesNotMatch(account,/innerHTML/);assert.match(account,/textContent/);assert.match(account,/credentials:"same-origin"/);assert.match(header,/cartPage&&<Cart/);assert.match(header,/accountPage&&<UserAccount/);assert.match(layout,/"ssr-cart","ssr-checkout","ssr-checkoutdone","account","orderhistory"/);
+          console.log('COMMERCE_SHELL_CONTRACT_PASS');
+          NODE
+          pnpm exec vitest run --exclude src/lib/wordpress/builderInfoBindings.test.mjs --exclude 'tests/*.node.test.mjs'
+          node --test src/lib/wordpress/builderInfoBindings.test.mjs tests/*.node.test.mjs
+          node scripts/esc-table-style-contract.mjs
