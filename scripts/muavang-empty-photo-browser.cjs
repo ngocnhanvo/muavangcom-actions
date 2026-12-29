@@ -21,7 +21,14 @@ const results=[];try {
    for(const [row,r] of t.rows.entries()){
     if(!r.image&&r.kind!=='leader')continue;
     const sel='[data-esc-builder-image-row="'+row+'"][data-esc-builder-image-field="image"]';
-    const slot=section.locator(sel+':visible');assert.equal(await slot.count(),1,'Unique visible slot '+t.id+' '+row);
+    const marked=section.locator(sel+':visible');
+    if(await marked.count()!==1){
+      const diagnostic=await section.evaluate((e)=>Array.from(e.querySelectorAll('img,[data-esc-builder-image-row],[data-esc-builder-row]')).map(n=>({tag:n.tagName,row:n.getAttribute('data-esc-builder-row'),ir:n.getAttribute('data-esc-builder-image-row'),field:n.getAttribute('data-esc-builder-image-field'),class:typeof n.className==='string'?n.className.slice(0,140):'',visible:n.getBoundingClientRect().width>0,src:!!n.getAttribute('src')})));
+      fs.writeFileSync(out+'/'+p.locale+'-'+t.role+'-diagnostic.json',JSON.stringify(diagnostic,null,2));
+      console.log('SLOT_DIAGNOSTIC '+t.id+' row '+row+' matches '+await marked.count()+' '+JSON.stringify(diagnostic).slice(0,3000));
+      await b.screenshot({path:out+'/'+p.locale+'-'+t.role+'-failure.png'});
+    }
+    const slot=marked;assert.equal(await slot.count(),1,'Unique visible slot '+t.id+' '+row);
     await slot.scrollIntoViewIfNeeded();await slot.click();
     const caption=b.locator('#esc-vb-image-caption'),choose=b.locator('#esc-vb-image-choose');
     await b.waitForFunction(({table,row})=>{const c=document.querySelector('#esc-vb-image-caption'),btn=document.querySelector('#esc-vb-image-choose');return c?.textContent?.trim()===table+' · image · dòng '+(row+1)&&btn&&!btn.disabled&&btn.getBoundingClientRect().height>0},{table:t.id,row},{timeout:20000});
