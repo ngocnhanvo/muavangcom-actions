@@ -1,0 +1,95 @@
+name: Release About motion and verify live
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/about-motion-release-qa.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: muavang-about-motion-release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0 lighthouse@13.9.1
+      - name: Existing native production trigger
+        if: github.run_attempt == 1
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/muavang-subpage-trigger-build.cjs
+      - name: Wait for exact new public behavior
+        run: |
+          node <<'JS'
+          (async()=>{for(let i=0;i<60;i++){let a=[];for(const route of ['/gioi-thieu','/about-us']){try{const r=await fetch('https://muavang.ap.vn'+route+'?motion='+Date.now());a.push(r.ok&&(await r.text()).includes('.mv-about-section [data-mv-timeline-item] > div:last-child'))}catch{a.push(false)}}if(a.every(Boolean)){console.log('ABOUT_MOTION_LIVE');return}await new Promise(r=>setTimeout(r,10000))}throw Error('New script not public after timeout')})().catch(e=>{console.error(e);process.exitCode=1})
+          JS
+      - name: Browser QA for scroll, reduced motion, no JavaScript and Builder guard
+        run: |
+          node <<'JS'
+          const assert = require('node:assert/strict');
+          const {chromium}=require('playwright');
+          const fs=require('fs');
+          const fsPath=process.env.CANDIDATE_SCRIPT;
+          const candidate=fsPath?fs.readFileSync(fsPath,'utf8').replace(/^\s*<script is:inline>\s*/,'').replace(/\s*<\/script>\s*$/,''):null;
+          (async()=>{
+          const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+          let errors=[];mkdir();
+          for(const route of ['/gioi-thieu','/about-us'])for(const width of (candidate?[390,1440]:[320,390,768,1440])){
+           const p=await browser.newPage({viewport:{width,height:844},reducedMotion:'no-preference'});
+           try{
+           if(candidate) await p.route('**/*',async r=>{if(r.request().resourceType()!=='document')return r.continue();const res=await r.fetch();let body=await res.text();const re=/<script\b[^>]*>\s*\(\(\) => \{\s*if \(window\.__mvReferenceReady\)[\s\S]*?<\/script>/;assert.ok(re.test(body),'reference behavior script not found');body=body.replace(re,()=>'<script>'+candidate+'</script>');await r.fulfill({response:res,body});});
+           await p.addInitScript(()=>{window.__motionEvents=[];const f=Element.prototype.animate;Element.prototype.animate=function(fr,opt){const a=f.call(this,fr,opt);if(this.closest('.mv-about-section'))window.__motionEvents.push({role:this.closest('.mv-about-section').dataset.mvAboutRole,tag:this.tagName,cls:this.className,frames:fr,options:opt,at:scrollY,opacity:getComputedStyle(this).opacity});return a;};});
+           const res=await p.goto('https://muavang.ap.vn'+route,{waitUntil:'load',timeout:45000});assert.equal(res.status(),200);
+           await p.waitForFunction(()=>window.__mvReferenceReady===true);
+           assert.equal(await p.evaluate(()=>window.__motionEvents.length),0,'initial viewport animation must not occur');
+           const roleList=await p.locator('.mv-about-section').evaluateAll(xs=>xs.map(x=>x.dataset.mvAboutRole));console.log('ROLES',route,width,JSON.stringify(roleList));
+           for (let y=180;y<await p.evaluate(()=>document.documentElement.scrollHeight);y+=560){await p.evaluate(y=>window.scrollTo({top:y,behavior:'instant'}),y);await p.waitForTimeout(150);if(!await p.evaluate(()=>window.__motionCapture)&&await p.evaluate(()=>document.getAnimations().some(a=>a.effect?.target?.closest('.mv-about-section')&&a.playState==='running'))){await p.evaluate(()=>window.__motionCapture=true);await p.screenshot({path:'evidence/'+route.slice(1)+'-'+width+'-in-motion.png'});}}
+           await p.waitForTimeout(850);const events=await p.evaluate(()=>window.__motionEvents);
+           const roles=[...new Set(events.map(x=>x.role))];
+           console.log('MOTION',route,width,JSON.stringify({roles,count:events.length,events:events.slice(0,4)}));
+           for(const role of ['story','values','board','achievements'])assert.ok(roles.includes(role),'missing motion for '+role);
+           assert.ok(events.every(x=>x.at>0&&x.opacity==='1'&&x.frames.every(f=>!('opacity'in f))),'motion must not obscure content');
+           assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'horizontal overflow');
+           await p.screenshot({path:'evidence/'+route.slice(1)+'-'+width+'.png'});
+           }catch(e){errors.push({route,width,error:String(e)});console.log('FAIL',JSON.stringify(errors.at(-1)))}finally{await p.close()}
+          }
+          for(const test of ['reduce','builder','no-js']){
+          const p=await browser.newPage({viewport:{width:390,height:844},reducedMotion:test==='reduce'?'reduce':'no-preference',javaScriptEnabled:test!=='no-js'});
+          try{
+          if(test==='builder')await p.addInitScript(()=>{const d=()=>{if(document.documentElement){document.documentElement.classList.add('esc-builder-preview');return true}return false};if(!d())new MutationObserver((_,o)=>{if(d())o.disconnect()}).observe(document,{childList:true,subtree:true})});
+          if(test!=='no-js')await p.addInitScript(()=>{window.__aboutAnimations=0;const f=Element.prototype.animate;Element.prototype.animate=function(...a){if(this.closest('.mv-about-section'))window.__aboutAnimations++;return f.apply(this,a)}});
+          await p.goto('https://muavang.ap.vn/gioi-thieu',{waitUntil:'load'});await p.locator('[data-mv-timeline-item]').last().scrollIntoViewIfNeeded();await p.waitForTimeout(400);assert.ok(await p.locator('[data-mv-timeline-item]').last().isVisible());if(test!=='no-js')assert.equal(await p.evaluate(()=>window.__aboutAnimations),0);console.log('SAFE',test);
+          }catch(e){errors.push({test,error:String(e)})}finally{await p.close()}}
+          await browser.close();assert.equal(errors.length,0,JSON.stringify(errors));
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          function mkdir(){fs.mkdirSync('evidence',{recursive:true})}
+          JS
+      - name: Lighthouse Accessibility and performance on both locales
+        run: |
+          mkdir -p evidence
+          export CHROME_PATH=$(node -e "console.log(require('playwright').chromium.executablePath())")
+          for route in gioi-thieu about-us; do
+            for mode in mobile desktop; do
+              preset=""
+              [ "$mode" = desktop ] && preset="--preset=desktop"
+              npx --no-install lighthouse "https://muavang.ap.vn/$route" --only-categories=accessibility,performance $preset --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" --output=json --output-path="evidence/$route-$mode.json" --quiet
+            done
+          done
+          node <<'JS'
+          const fs=require('fs'),assert=require('node:assert/strict');
+          for(const route of ['gioi-thieu','about-us'])for(const mode of ['mobile','desktop']){
+            const a=JSON.parse(fs.readFileSync('evidence/'+route+'-'+mode+'.json'));
+            const c=a.audits['color-contrast'];assert.equal(c.score,1);assert.equal(c.details.items.length,0);assert.equal(a.categories.accessibility.score,1);
+            console.log('LIGHTHOUSE',route,mode,JSON.stringify({a11y:a.categories.accessibility.score,performance:a.categories.performance.score,LCP:a.audits['largest-contentful-paint'].numericValue,SI:a.audits['speed-index'].numericValue,TBT:a.audits['total-blocking-time'].numericValue,CLS:a.audits['cumulative-layout-shift'].numericValue}));
+          }
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: about-motion-production-evidence
+          path: evidence/
