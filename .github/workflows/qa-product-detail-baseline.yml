@@ -1,0 +1,35 @@
+name: Product detail design baseline
+on:
+  push:
+    branches: [qa/news-farming-20261229]
+    paths: [.github/workflows/qa-product-detail-baseline.yml]
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - run: |
+          mkdir -p evidence
+          node <<'NODE'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict');(async()=>{const b=await chromium.launch();try{
+          const p=await b.newPage({viewport:{width:1440,height:1000}}),base='https://muavang.ap.vn';
+          const paths=[base+'/san-pham/bap-nep-lai-cam-tu-f1',base+'/san-pham',base+'/', 'https://aquathanhxuan.com/san-pham'];
+          let detail=null;
+          for(const url of paths){for(const width of [1440,390]){try{
+            await p.setViewportSize({width,height:1000});const r=await p.goto(url,{waitUntil:'domcontentloaded',timeout:25000});assert.ok(r.ok());await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(800);
+            const m=await p.evaluate(()=>{const e=s=>document.querySelector(s),rect=s=>{const a=e(s);if(!a)return null;const b=a.getBoundingClientRect(),c=getComputedStyle(a);return {x:b.x,y:b.y,w:b.width,h:b.height,color:c.color,bg:c.backgroundColor,font:c.fontSize,text:a.textContent.trim().slice(0,250)}};return {h1:rect('main h1'),image:rect('#product-main-image'),description:rect('.product-description'),body:rect('#data-content-wrapper'),active:[...document.querySelectorAll('#nav a.active')].map(x=>x.href),gallery:document.querySelectorAll('.product-gallery-thumb').length,related:[...document.querySelectorAll('section h3')].map(x=>x.textContent.trim()).slice(0,10),langLinks:[...document.querySelectorAll('[data-language]')].map(x=>({lang:x.dataset.language,href:x.dataset.languageHref})),product:e('[data-recent-product]')?.dataset.recentProduct,content:e('.product-description')?.innerHTML,quote:[...document.querySelectorAll('a[href*="quote=1"]')].map(a=>a.href),overflow:document.documentElement.scrollWidth>innerWidth,images:[...document.querySelectorAll('#data-content-wrapper img')].map(i=>({src:i.getAttribute('src'),nw:i.naturalWidth,nh:i.naturalHeight,loading:i.loading})),catalogLinks:[...document.querySelectorAll('main a[href*="/san-pham/"]')].map(a=>a.getAttribute('href')).slice(0,10)}});
+            console.log('BASELINE',url,width,JSON.stringify(m));if(url.includes('bap-nep-lai-cam-tu-f1')&&width===1440)detail=m;
+            const id=(url.includes('aqua')?'aqua':url.endsWith('cam-tu-f1')?'detail':url.endsWith('/san-pham')?'catalog':'home')+'-'+width;
+            const ss=await p.screenshot({type:'jpeg',quality:70,path:'evidence/'+id+'.jpg'});console.log('SHOT_'+id+'='+ss.toString('base64'));
+            if(url.includes('cam-tu-f1')){const sec=p.locator('section').filter({has:p.getByText('Sản phẩm tương tự',{exact:true})}).first();if(await sec.count()){await sec.scrollIntoViewIfNeeded();await p.waitForTimeout(300);const ss=await p.screenshot({type:'jpeg',quality:70,path:'evidence/related-'+width+'.jpg'});console.log('SHOT_related-'+width+'='+ss.toString('base64'))}}
+          }catch(e){console.log('BASELINE_LIMITATION',url,width,String(e.message).slice(0,160));if(url.includes('cam-tu-f1'))throw e;}}}
+          assert.ok(detail);assert.ok(detail.h1.color==='rgb(22, 88, 58)'&&detail.active.some(h=>h.endsWith('/san-pham')),'Product detail must use approved green title and active product navigation');
+          }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: product-detail-baseline
+          path: evidence
