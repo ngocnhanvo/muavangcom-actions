@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "id": "news-editorial-detail-20261229",
+  "status": "done",
+  "goal": "Redesign Japanese yellow watermelon news post via existing shared editorial detail and restore verified source facts in the native VI/EN records.",
+  "scope": "Astro PostDetails single component extends category-driven layout for News/Farming; WordPress Posts 82725 & 82734 content only. Existing recruitment and product detail unaffected. No other Post writes.",
+  "repositories": {
+    "ngocnhanvo/muavangcom-astro": {
+      "branch": "main",
+      "sha": "2e6b370a53f3d0ebdbd0099dbbbffded6e53d0be"
+    }
+  },
+  "decisions": [
+    {
+      "decision": "REUSE/EXTEND current taxonomy-driven PostDetails, ExtractHTML, DateHelper and localized ShareButtons. Map real VI/EN News, Farming, Careers categories; responsive heading/photo and body hierarchy, no new renderer or slug-specific styling.",
+      "reason": "Actual before screenshot #52525138338 found purple 75px heading, 1260px line, omitted existing media. Homepage/recruitment reference inspected; actual source image 445×365 preserved at <=360px desktop, <=240px mobile."
+    },
+    {
+      "decision": "Restore full factual content from Bách Thảo post #200 same slug/date/media #201. EN counterpart source #779 matches native date/slug/media but has empty body; faithful translation of verified VI details, native 82725/82734 only content updated. Original identity/title/date/categories/media82724/ACF matched exactly; two semantic sections and seven facts.",
+      "reason": "Target previously summarized one sentence and omitted verified origin, adaptability, disease resistance, fruit count and planting parameters. No invented claims; authenticated native REST readback confirmed exactly the intended content. Full native pre-update snapshot preserved in artifact."
+    }
+  ],
+  "checks": {
+    "source": {
+      "status": "pass",
+      "url": "https://github.com/ngocnhanvo/muavangcom-actions/actions/runs/52525766811",
+      "summary": "Exact source compile, shared taxonomy contract, full existing Vitest/Node and Tailwind scanner success.",
+      "shas": {
+        "ngocnhanvo/muavangcom-astro": "2e6b370a53f3d0ebdbd0099dbbbffded6e53d0be"
+      }
+    },
+    "staging": {
+      "status": "not_applicable"
+    },
+    "deployment": {
+      "status": "pass",
+      "url": "https://github.com/ngocnhanvo/muavangcom-actions/actions/runs/52526537221",
+      "summary": "Only one actual native Full Build on exact production source, after two content-only writes.",
+      "shas": {
+        "ngocnhanvo/muavangcom-astro": "2e6b370a53f3d0ebdbd0099dbbbffded6e53d0be"
+      }
+    },
+    "live": {
+      "status": "pass",
+      "url": "https://github.com/ngocnhanvo/muavangcom-actions/actions/runs/52526355646",
+      "summary": "8/8 VI/EN widths 1440/768/390/320, click from actual News list, native source fact/semantic readback, green H1 48/30px, body 634px desktop, 7 list items, image no upscale, localized share/back, no overflow; recruitment VI/EN and product detail regression PASS. Actual 4 screenshots reviewed. Artifact 18145674327. Farming has no actual posts, no fixture fabricated; source taxonomy contract covers new articles.",
+      "shas": {
+        "ngocnhanvo/muavangcom-astro": "2e6b370a53f3d0ebdbd0099dbbbffded6e53d0be"
+      }
+    }
+  },
+  "blockers": [],
+  "next_step": null
+}
