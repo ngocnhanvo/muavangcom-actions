@@ -10,7 +10,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/muavangcom-astro
-          ref: ca2cf0df5b4ca06f1cfd88ef814240116bc9b214
+          ref: 716d5bd0c0d501c8e0d11961a91cfee65c8bc52f
           token: ${{ secrets.SOURCE_REPO_PAT }}
           persist-credentials: false
       - uses: pnpm/action-setup@v4
@@ -20,4 +20,12 @@ jobs:
         with:
           node-version: '24'
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec vitest run src/lib/wordpress/businessPageLabels.test.ts
+      - run: |
+          pnpm exec vitest run --exclude src/lib/wordpress/builderInfoBindings.test.mjs --exclude 'tests/*.node.test.mjs'
+          node --test src/lib/wordpress/builderInfoBindings.test.mjs tests/*.node.test.mjs
+          node scripts/esc-table-style-contract.mjs
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';import {createRequire} from 'node:module';
+          const req=createRequire(import.meta.url),{transform}=await import(createRequire(req.resolve('astro/package.json')).resolve('@astrojs/compiler'));
+          const r=await transform(readFileSync('src/pages/esc-builder/preview/[pageId].astro','utf8'),{filename:'src/pages/esc-builder/preview/[pageId].astro'});if(r.diagnostics?.some(x=>x.severity===1))throw Error('Signed preview compile');console.log('SIGNED_PREVIEW_COMPILE_PASS');
+          JS
