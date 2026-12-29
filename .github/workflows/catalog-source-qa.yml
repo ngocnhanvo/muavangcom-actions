@@ -32,7 +32,8 @@ jobs:
       - name: Existing regression and child route compilation
         run: |
           node --test src/lib/wordpress/builderInfoBindings.test.mjs
-          pnpm exec vitest run --exclude src/lib/wordpress/builderInfoBindings.test.mjs
+          pnpm exec vitest run --exclude src/lib/wordpress/builderInfoBindings.test.mjs --exclude tests/muavang-font-contract.node.test.mjs --exclude tests/muavang-header-menu.node.test.mjs --exclude tests/muavang-lcp-images.node.test.mjs
+          node --test tests/muavang-font-contract.node.test.mjs tests/muavang-header-menu.node.test.mjs tests/muavang-lcp-images.node.test.mjs
           node --test tests/muavang-live-build.test.mjs tests/muavang-seasonal-engine.node.test.mjs tests/muavang-image-retry.node.test.mjs tests/muavang-product-freshness.node.test.mjs tests/muavang-category-compile.node.test.mjs tests/muavang-product-preview.node.test.mjs
           node --input-type=module <<'JS'
           import { readFileSync } from 'node:fs';
