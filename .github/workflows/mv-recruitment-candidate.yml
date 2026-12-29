@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/muavangcom-astro
-          ref: 9b6dca0ffb8f1185ca0a6dc870e1fd756de1a33e
+          ref: 6daa47c4e4e06a0f4b05d1473f3821906f01df25
           token: ${{ secrets.SOURCE_REPO_PAT }}
           persist-credentials: false
       - uses: pnpm/action-setup@v4
@@ -27,57 +27,11 @@ jobs:
           node-version: '24'
       - run: pnpm install --frozen-lockfile
       - run: |
-          test "$(git rev-parse HEAD)" = 9b6dca0ffb8f1185ca0a6dc870e1fd756de1a33e
+          test "$(git rev-parse HEAD)" = 6daa47c4e4e06a0f4b05d1473f3821906f01df25
           node --test tests/muavang-editorial-listing.node.test.mjs tests/style-contract.node.mjs
           pnpm exec vitest run --exclude src/lib/wordpress/builderInfoBindings.test.mjs --exclude 'tests/*.node.test.mjs'
           node --test src/lib/wordpress/builderInfoBindings.test.mjs tests/*.node.test.mjs
-  cms:
-    needs: source
-    runs-on: ubuntu-latest
-    container: mcr.microsoft.com/playwright:v1.64.0-noble
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v4
-      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
-      - name: Reuse native draft creation and Insert Code gate for exact two recruitment Pages
-        env:
-          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
-          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
-        run: |
-          cat > tests/muavang-subpages-manifest.json <<'JSON'
-          {"schema":1,"knowledgeSha":"76f821e0adee053b3e17c77413f8baf2dac23af9","astroSha":"9b6dca0ffb8f1185ca0a6dc870e1fd756de1a33e","target":"https://admin.muavang.ap.vn","home":[82635,82637],"source":"https://bachthao.com/chung-toi-luon-trai-tham-va-don-nhan-tai/","pages":[{"role":"recruitment","locale":"vi","slug":"tuyen-dung","title":"Tuyển dụng","key":"ssr-posts","action":"PostsPage","tables":["mv_sub_recruitment_vi"],"rows":[["","Chào đón nhân tài","<p>Mùa Vàng chú trọng tuyển dụng, đào tạo và phát triển đội ngũ để cùng xây dựng công ty. Nếu bạn quan tâm đến cơ hội làm việc tại Mùa Vàng, hãy liên hệ để trao đổi thêm.</p>","Liên hệ tuyển dụng","/lien-he"]]},{"role":"recruitment","locale":"en","slug":"careers","title":"Careers","key":"ssr-posts","action":"PostsPage","tables":["mv_sub_recruitment_en"],"rows":[["","Welcoming talented people","<p>Mua Vang values recruiting, training and developing its team to support the company's growth. If you are interested in working with Mua Vang, please contact us to learn more.</p>","Contact us about careers","/contact"]]}]}
-          JSON
-          node scripts/muavang-subpages-drafts.cjs
-      - name: Create only actual recruitment taxonomy and publish native Pages for final verification
-        env:
-          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
-          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
-        run: |
-          node <<'JS'
-          const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),crypto=require('node:crypto');
-          const out=require('./evidence/draft-result.json'),m=require('./tests/muavang-subpages-manifest.json');
-          const origin=m.target;assert.equal(out.success,true);assert.equal(out.pages.length,2);
-          const hash=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
-          (async()=>{const b=await chromium.launch({headless:true});try{const ctx=await b.newContext(),p=await ctx.newPage();
-           await p.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded'});await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);await p.locator('#wp-submit').click();await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:45000});
-           const nonce=(await(await ctx.request.get(origin+'/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();assert.match(nonce,/^[a-f0-9]{10}$/);const headers={'X-WP-Nonce':nonce};
-           async function api(method,path,data){const r=await ctx.request.fetch(origin+'/wp-json/'+path,{method,headers,...(data?{data}:{}),timeout:45000});assert.ok([200,201].includes(r.status()),path+' HTTP '+r.status());return r.json();}
-           const posts=await api('GET','wp/v2/posts?context=edit&status=publish&per_page=100&_fields=id,slug,title,categories,acf');assert.equal(posts.length,10);const beforeHash=hash(posts);
-           const terms=[],created=[];
-           for(const s of m.pages){const matches=await api('GET','wp/v2/categories?slug='+s.slug+'&hide_empty=false');assert.ok(matches.length<=1);const term=matches[0]||await api('POST','wp/v2/categories',{name:s.title,slug:s.slug,parent:0});assert.equal(term.slug,s.slug);assert.equal(term.count,0);assert.equal(term.parent,0);terms.push({id:term.id,slug:term.slug});}
-           for(const s of out.pages){const rec=await api('GET','wp/v2/pages/'+s.id+'?context=edit');assert.equal(rec.slug,s.slug);assert.equal(rec.status,'draft');assert.equal(rec.acf.key,'ssr-posts');assert.equal(rec.acf.action,'PostsPage');assert.ok(rec.content.raw.includes(s.tables[0]));const saved=await api('POST','wp/v2/pages/'+s.id,{status:'publish'});assert.equal(saved.status,'publish');assert.equal(saved.slug,s.slug);assert.equal(saved.content.raw,rec.content.raw);created.push({id:s.id,slug:s.slug,locale:s.locale,table:s.tables[0]});console.log('RECRUITMENT_PAGE_PUBLISHED',s.id,s.locale,s.slug);}
-           assert.equal(Number((await api('GET','wp/v2/pages/'+created[1].id+'?context=edit')).acf.origin_page_id),created[0].id);
-           assert.equal(hash(await api('GET','wp/v2/posts?context=edit&status=publish&per_page=100&_fields=id,slug,title,categories,acf')),beforeHash);
-           fs.writeFileSync('evidence/recruitment-cms.json',JSON.stringify({created,terms,preservedPosts:posts.length},null,2));console.log('RECRUITMENT_CMS_PASS',JSON.stringify({created,terms}));
-          }finally{await b.close()}})().catch(e=>{console.error(e.stack||e.message);process.exitCode=1});
-          JS
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: recruitment-cms
-          path: evidence/
   candidate:
-    needs: cms
     runs-on: ubuntu-latest
     container: mcr.microsoft.com/playwright:v1.64.0-noble
     timeout-minutes: 15
@@ -85,7 +39,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/muavangcom-astro
-          ref: 9b6dca0ffb8f1185ca0a6dc870e1fd756de1a33e
+          ref: 6daa47c4e4e06a0f4b05d1473f3821906f01df25
           token: ${{ secrets.SOURCE_REPO_PAT }}
           persist-credentials: false
       - uses: pnpm/action-setup@v4
@@ -123,7 +77,7 @@ jobs:
           for(const [slug,lang,peer,title,intro,contact] of routes)for(const width of [1440,768,390,320]){
            const p=await b.newPage({viewport:{width,height:900}}),errors=[];p.on('pageerror',e=>errors.push(e.message));let r=await p.goto(base+'/'+slug,{waitUntil:'domcontentloaded',timeout:45000});if(r.status()!==200||!await p.locator('[data-mv-editorial-listing]').count()){const qs=new URLSearchParams({basename:'/',curUrl:'/'+slug});r=await p.goto(base+'/ssr/posts/'+slug+'/1?'+qs,{waitUntil:'domcontentloaded'});}
            assert.equal(r.status(),200);assert.equal(await p.locator('html').getAttribute('lang'),lang);assert.equal(await p.locator('main h1').count(),1);assert.equal((await p.locator('main h1').innerText()).trim(),title);assert.equal(await p.locator('[data-mv-editorial-intro] h2').innerText(),intro);assert.equal(await p.locator('[data-mv-editorial-intro] a').getAttribute('href'),contact);
-           assert.equal(await p.locator('[data-mv-post-card]').count(),0);assert.equal(await p.locator('[data-mv-post-total]').getAttribute('data-mv-post-total'),'0');assert.match(await p.locator('[data-mv-post-empty]').innerText(),lang==='vi'?/Chưa có thông báo tuyển dụng/:/No job postings/);
+           assert.equal(await p.locator('#search-input').getAttribute('placeholder'),lang==='vi'?'Tìm kiếm tin tuyển dụng…':'Search job postings…');assert.equal(await p.locator('[data-mv-post-card]').count(),0);assert.equal(await p.locator('[data-mv-post-total]').getAttribute('data-mv-post-total'),'0');assert.match(await p.locator('[data-mv-post-empty]').innerText(),lang==='vi'?/Chưa có thông báo tuyển dụng/:/No job postings/);
            assert.equal(await p.locator('[data-language="'+(lang==='vi'?'en':'vi')+'"]').getAttribute('data-language-href'),'/'+peer);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);assert.deepEqual(errors,[]);
            await p.screenshot({path:'evidence/'+slug+'-'+width+'.png',fullPage:true,animations:'disabled'});if(width===1440||width===390){const im=await p.screenshot({type:'jpeg',quality:42,animations:'disabled'});console.log('RECRUITMENT_CROP '+slug+'-'+width+' '+im.toString('base64'))}
            console.log('RECRUITMENT_CANDIDATE_PASS',slug,width);await p.close();
