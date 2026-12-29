@@ -1,0 +1,23 @@
+name: Article menu active baseline
+on:
+  push:
+    branches: [qa/news-farming-20261229]
+    paths: [.github/workflows/qa-post-menu-baseline.yml]
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - run: |
+          node <<'NODE'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict');(async()=>{const b=await chromium.launch();try{
+          const p=await b.newPage({viewport:{width:1440,height:900}});
+          for(const slug of ['tin-tuc','giong-dua-hau-thai-tu-f1']){
+            const r=await p.goto('https://muavang.ap.vn/'+slug,{waitUntil:'domcontentloaded'});assert.equal(r.status(),200);
+            const active=await p.locator('#nav a.active').evaluateAll(a=>a.map(x=>({href:x.getAttribute('href'),text:x.textContent.trim()})));
+            console.log('ACTIVE_BASELINE',slug,JSON.stringify(active));assert.ok(active.some(x=>x.href==='/tin-tuc'),'News must remain active in article detail');
+          }
+          }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
