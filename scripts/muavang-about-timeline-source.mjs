@@ -1,4 +1,4 @@
 import assert from 'node:assert/strict';import fs from 'node:fs';import vm from 'node:vm';
 const s=fs.readFileSync(process.argv[2],'utf8');const fn=s.match(/const dateKey=\(label:string\)=>\{[\s\S]*?\n\};/)?.[0];assert.ok(fn,'timeline date parser absent');const key=vm.runInNewContext(fn.replace('(label:string)','(label)')+'; dateKey');
 for(const [label,expected] of [['22/09/2012',20120922],['2013',20130000],['07/2013',20130700],['22 Sep 2012',20120922],['Jul 2013',20130700],['2017',20170000],['2019',20190000],['Chuyển đổi giống',Number.MAX_SAFE_INTEGER]])assert.equal(key(label),expected,label);
-assert.match(s,/data-mv-timeline-item/);assert.match(s,/max-w-\[min\(100%,250px\)\]/);console.log('TIMELINE_SOURCE_CONTRACT_PASS');
+assert.match(s,/data-mv-timeline-item/);assert.ok(s.includes('w-[250px] max-w-full')&&s.includes('max-w-[250px]'));console.log('TIMELINE_SOURCE_CONTRACT_PASS');
