@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: a35877f1
+          ref: a35877f1c570687b53c2b2035d9dbba20448fc18
           persist-credentials: false
       - name: Verify exact source stage
         run: |
