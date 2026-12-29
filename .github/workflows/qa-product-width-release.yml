@@ -1,0 +1,49 @@
+name: Product detail width and footer release
+on:
+  push:
+    branches: [qa/news-farming-20261229]
+    paths: [.github/workflows/qa-product-width-release.yml]
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Existing native Build Website
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/muavang-subpage-trigger-build.cjs
+      - name: Real width parity and detail-only CTA removal
+        run: |
+          mkdir -p evidence
+          node <<'NODE'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict');(async()=>{const b=await chromium.launch();try{
+          const p=await b.newPage({viewport:{width:1440,height:1000}}),base='https://muavang.ap.vn',vi='/san-pham/bap-nep-lai-cam-tu-f1',en='/products/waxy-corn-hybrid-thanh-bach-f1';
+          async function go(url){const r=await p.goto(url,{waitUntil:'domcontentloaded',timeout:25000});assert.equal(r.status(),200);await p.evaluate(()=>document.fonts.ready)}
+          let ready=false;const until=Date.now()+420000;while(Date.now()<until){try{await go(base+vi);if(await p.locator('section[aria-label="Bạn cần thêm thông tin?"]').count()===0&&Math.abs(await p.locator('#data-content-wrapper').evaluate(e=>e.getBoundingClientRect().width)-1248)<1){ready=true;break}}catch{}await p.waitForTimeout(3000)}assert.ok(ready,'Updated width and omitted CTA not yet live');
+          const widths=[1440,1920,768,390,320],reference=new Map();
+          for(const width of widths){await p.setViewportSize({width,height:1000});await go('https://aquathanhxuan.com/san-pham/api-melafix-237ml');const m=await p.locator('#data-content-wrapper').evaluate(e=>({x:e.getBoundingClientRect().x,w:e.getBoundingClientRect().width}));reference.set(width,m);console.log('AQUA_WIDTH',width,JSON.stringify(m));}
+          const tests=[{lang:'vi',path:vi,other:'/san-pham/giong-bap-nep-lai-bach-long-f1',parent:'/san-pham',cta:'Bạn cần thêm thông tin?'},{lang:'en',path:en,other:'/products/white-waxy-corn-hybrid-bach-long-f1',parent:'/products',cta:'Need more information?'}];
+          for(const t of tests){await go(base+t.other);for(const width of widths){
+            await p.setViewportSize({width,height:1000});await go(base+t.path);await p.waitForFunction(()=>{const i=document.querySelector('#product-main-image');return i.complete&&i.naturalWidth>0});await p.locator('[data-recently-viewed]').waitFor({state:'visible'});
+            const m=await p.evaluate(()=>{const e=s=>document.querySelector(s),rect=s=>{const a=e(s);if(!a)return null;const b=a.getBoundingClientRect(),c=getComputedStyle(a);return{x:b.x,w:b.width,y:b.y,h:b.height,fit:c.objectFit,color:c.color,bg:c.backgroundColor}};const quote=e('#data-content-wrapper a[href*="quote=1"]'),img=e('#product-main-image'),main=e('[data-mv-product-detail]'),footer=e('footer');return {hero:rect('#data-content-wrapper'),related:rect('[data-related-products]'),recent:rect('[data-recently-viewed]'),image:rect('#product-main-image'),imgLoading:img.loading,imgPriority:img.fetchPriority,heading:rect('main h1'),quote:quote?.href,active:[...document.querySelectorAll('#nav a.active')].map(a=>new URL(a.href).pathname),footerCTA:[...document.querySelectorAll('section[aria-label]')].map(e=>e.getAttribute('aria-label')).filter(s=>s.includes('thông tin')||s.includes('information')),footer:!!footer,mainToFooter:footer?footer.getBoundingClientRect().top-main.getBoundingClientRect().bottom:null,body:e('.product-description')?.innerHTML,relatedLinks:[...document.querySelectorAll('[data-related-products] article a')].map(a=>a.getAttribute('href')),recentLinks:[...document.querySelectorAll('[data-recent-list] a')].map(a=>a.getAttribute('href')),overflow:document.documentElement.scrollWidth>innerWidth}});
+            assert.equal(m.footerCTA.length,0);assert.ok(m.footer);assert.ok(m.mainToFooter>=-1&&m.mainToFooter<2,'Unexpected gap between main and footer');
+            const aqua=reference.get(width);for(const k of ['hero','related','recent']){assert.ok(Math.abs(m[k].w-aqua.w)<1,k+' width does not match reference');assert.ok(Math.abs(m[k].x-aqua.x)<1,k+' alignment does not match reference')}
+            assert.ok(!m.overflow);assert.equal(m.image.fit,'contain');assert.equal(m.heading.color,'rgb(22, 88, 58)');assert.equal(m.imgLoading,'eager');assert.equal(m.imgPriority,'high');assert.ok(m.active.includes(t.parent));assert.ok(m.relatedLinks.length>0&&m.recentLinks.includes(t.other));assert.ok(!m.recentLinks.includes(t.path));assert.equal(new URL(m.quote).searchParams.get('productPath'),t.path);
+            if(t.lang==='vi')assert.equal(m.body.trim(),'<p>Giống bắp nếp lai đơn. Liên hệ để được tư vấn thời vụ và điều kiện canh tác.</p>');
+            console.log('DETAIL_WIDTH_PASS',t.lang,width,JSON.stringify(m));
+            if([1440,1920,390].includes(width)){let s=await p.screenshot({type:'jpeg',quality:68,path:'evidence/'+t.lang+'-'+width+'-main.jpg'});if(t.lang==='vi')console.log('SHOT_MAIN_'+width+'='+s.toString('base64'));await p.locator('[data-recently-viewed]').scrollIntoViewIfNeeded();await p.waitForTimeout(300);let f=await p.screenshot({type:'jpeg',quality:68,path:'evidence/'+t.lang+'-'+width+'-footer.jpg'});if(t.lang==='vi')console.log('SHOT_FOOTER_'+width+'='+f.toString('base64'))}
+          }
+          await go(base+t.path);const q=p.locator('#data-content-wrapper a[href*="quote=1"]'),href=await q.getAttribute('href');await q.click();await p.waitForURL(u=>u.pathname===new URL(href,base).pathname);assert.equal(new URL(p.url()).searchParams.get('productPath'),t.path);console.log('QUOTE_NAV_PASS',t.lang);}
+          await go(base+'/giong-dua-hau-thai-tu-f1');assert.equal(await p.locator('[data-mv-editorial-detail="news"]').count(),1);assert.equal(await p.locator('#nav a[href="/tin-tuc"].active').count(),1);console.log('ARTICLE_REGRESSION_PASS');
+          await go(base+'/san-pham');assert.equal(await p.locator('#nav a[href="/san-pham"].active').count(),1);console.log('CATALOG_REGRESSION_PASS');
+          }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: product-wide-layout-acceptance
+          path: evidence
