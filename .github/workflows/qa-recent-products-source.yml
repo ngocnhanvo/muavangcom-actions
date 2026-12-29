@@ -1,0 +1,40 @@
+name: Recently viewed source acceptance
+on:
+  push:
+    branches: [qa/news-farming-20261229]
+    paths: [.github/workflows/qa-recent-products-source.yml]
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: 663903783fd33a9539a8b97d53cba9a1fa67caea
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: |
+          test "$(git rev-parse HEAD)" = 663903783fd33a9539a8b97d53cba9a1fa67caea
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
+          const recent=readFileSync('src/astro/components/Product/RecentlyViewedProducts.astro','utf8');
+          const catalog=readFileSync('src/astro/pages/ProductsSSRPage.astro','utf8');
+          const detail=readFileSync('src/astro/pages/ProductDetailsPage.astro','utf8');
+          assert.match(recent,/data-recent-list class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4"/);
+          assert.match(catalog,/data-catalog-grid class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4"/);
+          assert.match(catalog,/<RecentlyViewedProducts language=\{language\} \/>\s*<\/section>/);
+          assert.match(detail,/<RecentlyViewedProducts language=\{language\} currentProductId=\{product\._id\} \/>/);
+          assert.match(recent,/!text-\[#16583a\]/);
+          assert.doesNotMatch(recent,/max-w-screen-2xl/);
+          assert.match(recent,/section.hidden = items.length === 0/);
+          console.log('RECENT_LAYOUT_CONTRACT_PASS');
+          NODE
+          pnpm exec vitest run src/lib/wordpress/products
+          node scripts/esc-table-style-contract.mjs
