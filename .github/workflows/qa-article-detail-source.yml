@@ -10,7 +10,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/muavangcom-astro
-          ref: 03a85b88cecc1c86b63b4eeffa105fb661cb9a18
+          ref: 83c4b33209983ed6a26276cb9b27d65cd683ac10
           token: ${{ secrets.SOURCE_REPO_PAT }}
       - uses: pnpm/action-setup@v4
         with:
@@ -21,7 +21,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: |
-          test "$(git rev-parse HEAD)" = 03a85b88cecc1c86b63b4eeffa105fb661cb9a18
+          test "$(git rev-parse HEAD)" = 83c4b33209983ed6a26276cb9b27d65cd683ac10
           node --input-type=module <<'NODE'
           import {readFileSync} from 'node:fs';
           import assert from 'node:assert/strict';
