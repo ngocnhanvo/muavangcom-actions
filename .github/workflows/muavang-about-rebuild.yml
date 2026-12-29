@@ -1,0 +1,59 @@
+name: Mua Vang About dual baseline source and native CMS gate
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-about-rebuild.yml','scripts/muavang-about-rebuild.cjs']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: muavang-about-rebuild
+  cancel-in-progress: false
+jobs:
+  astro-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: c31af2a609705934a720fa2de229f6da147e8104
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: pnpm install --frozen-lockfile
+      - name: Verify menu contract and compile Astro
+        run: |
+          node --test tests/muavang-header-menu.node.test.mjs
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs';
+          import { createRequire } from 'node:module';
+          const require=createRequire(import.meta.url);
+          const {transform}=await import(createRequire(require.resolve('astro/package.json')).resolve('@astrojs/compiler'));
+          const files=['src/astro/components/MuaVangReference/AboutSection.astro','src/astro/components/MuaVangReference/ReferenceMenu.astro','src/astro/pages/MuaVangPublicPage.astro',...['story','values','board','facts','achievements'].map(role=>'src/astro/tablepress/Mv_about_'+role+'.astro')];
+          for(const f of files){const r=await transform(readFileSync(f,'utf8'),{filename:f});if(r.diagnostics?.some(d=>d.severity===1))throw Error(f+' '+JSON.stringify(r.diagnostics));console.log('ASTRO_TEMPLATE_COMPILE '+f);}
+          JS
+  cms:
+    needs: astro-source
+    if: github.repository == 'ngocnhanvo/muavangcom-actions'
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Migrate only the two existing About pages
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/muavang-about-rebuild.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: muavang-about-native-evidence
+          path: evidence/about/
