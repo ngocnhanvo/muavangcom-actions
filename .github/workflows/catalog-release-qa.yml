@@ -36,7 +36,7 @@ jobs:
            const ctx=await b.newContext(),p=await ctx.newPage();
            await p.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded'});await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);await p.locator('#wp-submit').click();await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:45000});
            const n=await ctx.request.get(origin+'/wp-admin/admin-ajax.php?action=rest-nonce');const nonce=(await n.text()).trim();assert.match(nonce,/^[a-f0-9]{10}$/i);const headers={'X-WP-Nonce':nonce};
-           async function read(t){const r=await ctx.request.get(origin+'/wp-json/wp/v2/pages/'+t.id+'?context=edit',{headers});assert.equal(r.status(),200);return r.json()}
+           async function read(t){const r=await ctx.request.get(origin+'/wp-json/wp/v2/pages/'+t.id+'?context=edit',{headers,maxRetries:3,timeout:60000});assert.equal(r.status(),200);return r.json()}
            function identity(t,r){assert.equal(r.id,t.id);assert.equal(r.slug,t.slug);assert.equal(r.status,'publish');assert.equal(r.acf.key,'ssr-products');assert.equal(r.acf.action,'ProductsSSRPage');assert.equal(r.acf.product_lang.value??r.acf.product_lang,t.lang)}
            async function native(t,ids){await p.goto(origin+'/wp-admin/post.php?post='+t.id+'&action=edit',{waitUntil:'domcontentloaded'});await p.locator('#content-tmce').click();await p.locator('#wp-content-wrap.tmce-active').waitFor({timeout:45000});let o=await observe(p);verifyEditor(ids,o);assert.equal(o.rawText.trim(),'');await p.screenshot({path:'evidence/native-'+t.slug+'-'+(ids.length?'before':'after')+'.png'});}
            async function post(t,content){const r=await ctx.request.post(origin+'/wp-json/wp/v2/pages/'+t.id,{headers,data:{content},timeout:60000});assert.equal(r.status(),200);return r.json()}
@@ -45,11 +45,11 @@ jobs:
            fs.writeFileSync('evidence/catalog-mount-rollback.json',JSON.stringify(backups.map(({target,raw})=>({target,raw})),null,2));
            const changed=[];
            try{
-           for(const backup of backups){const t=backup.target;let r=await read(t);identity(t,r);assert.equal(hash(r.content.raw),t.sha);changed.push(backup);await post(t,'');r=await read(t);identity(t,r);assert.equal(r.content.raw.trim(),'');assert.equal(r.title.raw,backup.title);assert.deepEqual(r.acf,backup.acf);await native(t,[]);const table=await ctx.request.get(origin+'/wp-json/tablepress/v1/table/'+t.table,{headers});assert.equal(table.status(),200);assert.equal((await table.json()).success,true);console.log('CATALOG_MOUNT_REMOVED_TABLE_RETAINED',t.id,t.table);}
+           for(const backup of backups){const t=backup.target;let r=await read(t);identity(t,r);assert.equal(hash(r.content.raw),t.sha);changed.push(backup);await post(t,'');r=await read(t);identity(t,r);assert.equal(r.content.raw.trim(),'');assert.equal(r.title.raw,backup.title);assert.deepEqual(r.acf,backup.acf);await native(t,[]);const table=await ctx.request.get(origin+'/wp-json/tablepress/v1/table/'+t.table,{headers,maxRetries:4,timeout:60000});assert.equal(table.status(),200);assert.equal((await table.json()).success,true);console.log('CATALOG_MOUNT_REMOVED_TABLE_RETAINED',t.id,t.table);}
            }catch(e){for(const backup of changed.reverse()){const current=await read(backup.target);if(current.content.raw.trim()===''){await post(backup.target,backup.raw);assert.equal(hash((await read(backup.target)).content.raw),backup.target.sha);console.log('RESTORED',backup.target.id);}}throw e}
            console.log('NATIVE_CATALOG_GATE_PASS 2');
            }finally{await b.close()}
-          })().catch(e=>{console.error(e.message);process.exitCode=1});
+          })().catch(e=>{console.error(String(e.message).split('\n')[0]);process.exitCode=1});
           JS
       - name: Existing native production trigger
         if: github.run_attempt == 1
@@ -90,7 +90,7 @@ jobs:
            }catch(e){errors.push({route,behavior:String(e)});}finally{await p.close()}
           }
           }finally{await b.close();fs.writeFileSync('evidence/catalog-qa.json',JSON.stringify({errors},null,2));}assert.equal(errors.length,0,JSON.stringify(errors));console.log('CATALOG_PUBLIC_GATE_PASS');
-          })().catch(e=>{console.error(e.message);process.exitCode=1});
+          })().catch(e=>{console.error(String(e.message).split('\n')[0]);process.exitCode=1});
           JS
       - name: Lighthouse accessibility and performance
         if: success()
