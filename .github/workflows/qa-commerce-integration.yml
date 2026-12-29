@@ -29,15 +29,11 @@ jobs:
           git config --global user.name 'Commerce Integration'
           git config --global user.email 'actions@users.noreply.github.com'
           cd astro
-          test "$(git rev-parse HEAD)" = d1a9972e232188bd52b64900ca6fe89626202e30
-          git merge --no-ff --no-edit 42aa5c90a4e80c35c257a2c57e1d5811d185ee85
-          git merge --no-ff --no-edit d3bf4fc3e7ab44dafece038eb520e2b60319a8e2
-          git merge --no-ff --no-edit 854833bd34b54865a9eb07b9d1193bff53cdb243
+          test "$(git rev-parse HEAD)" = 1225e82f78895e20eafef807e075d7adf35defb5
+          git merge --no-ff --no-edit 3af7cb8552f0c78746415d1437470e09b241cc0f
           git diff --stat d1a9972e232188bd52b64900ca6fe89626202e30 HEAD
           cd ../php
-          test "$(git rev-parse HEAD)" = f17bb4568ec517e2806037940af60296a1c6536d
-          git merge --no-ff --no-edit cdaaf36620ccc4f388d0ffa95c25c091c4b1f9a6
-          git merge --no-ff --no-edit 6b07e9381d33d7a084cfb5878433cc4ef8409379
+          test "$(git rev-parse HEAD)" = 80a4cc3e58a6773ab6687e33810d207b8c577c1c
           git diff --stat f17bb4568ec517e2806037940af60296a1c6536d HEAD
       - uses: pnpm/action-setup@v4
         with:
