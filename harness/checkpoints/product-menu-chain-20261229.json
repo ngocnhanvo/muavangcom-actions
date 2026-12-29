@@ -1,0 +1,12 @@
+{
+  "base": "cf8e9de759313ed9f969a04289d4a019339dcbfa",
+  "deployed": "bbc4b40d7c399351072817dd55e71a4d19bbdf6a",
+  "red": 52546498576,
+  "source": 52547092255,
+  "build": 52547488068,
+  "browser": 52547330287,
+  "artifact": 18156530421,
+  "cases": 28,
+  "fix": "Reuse current native category menu URL resolver and existing recursive hasCurrent. Listing uses actual slugSSR excluding pagination. Selected submenu row background #e8eedb vs hover #f0f3e8. Category leaf aria-current page/location; parent active class only.",
+  "notes": "Woo product 82716 product_cat 1777; desktop and mobile actual exact Cẩm Tú 3-level path, other locale/product/categories and article regression PASS. Existing shared yellow active marker also appears under submenu desktop; no interaction or CMS changes."
+}
