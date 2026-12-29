@@ -1,0 +1,26 @@
+{
+  "task": "Article detail active menu",
+  "base": "373094d33383a1b1a4fc4a43584333ddf0dbb533",
+  "deployed": "1a9fe793972bd00e29b2f00fb469e395aea0e3ee",
+  "red": {
+    "run": 52533193885,
+    "evidence": "Listing active /tin-tuc; Thái Tử detail no active item"
+  },
+  "reused": "PostDetails existing editorial taxonomy moved to shared mvReference.ts; ReferenceMenu current route comparison reused; top recruitment link highlighted with aria-current; no CMS writes",
+  "sourceGate": {
+    "run": 52534022483,
+    "vitest": 419,
+    "node": 53,
+    "styleSections": 32
+  },
+  "fullBuild": {
+    "run": 52534463840,
+    "status": "success"
+  },
+  "browser": {
+    "run": 52534298001,
+    "artifact": 18149707549,
+    "routeViewportChecks": 28,
+    "observed": "Desktop real News green text and gold marker, mobile background highlight. Real links prev/next/related retained; product unaffected. VI/EN Farming listing verified; new hypothetical farming detail category covered by source fixture only, because actual category empty."
+  }
+}
