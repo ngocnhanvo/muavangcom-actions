@@ -1,0 +1,113 @@
+name: Mua Vang empty image slot regression and release
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-about-empty-photo.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: muavang-about-rebuild
+  cancel-in-progress: false
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: 368d81ee5c1eab9981b6085b5b9299545ee147fe
+          path: astro-checkout
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+          package_json_file: astro-checkout/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: pnpm install --frozen-lockfile
+        working-directory: astro-checkout
+      - name: Verify timeline regression and compile Astro
+        working-directory: astro-checkout
+        run: |
+          node ../scripts/muavang-about-timeline-source.mjs src/astro/components/MuaVangReference/AboutSection.astro
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs';
+          import { createRequire } from 'node:module';
+          const require=createRequire(import.meta.url);
+          const { transform }=await import(createRequire(require.resolve('astro/package.json')).resolve('@astrojs/compiler'));
+          const f='src/astro/components/MuaVangReference/AboutSection.astro';
+          const r=await transform(readFileSync(f,'utf8'),{filename:f});if(r.diagnostics?.some(d=>d.severity===1))throw Error(JSON.stringify(r.diagnostics));console.log('ABOUT_ASTRO_COMPILE_PASS');
+          JS
+  php:
+    needs: source
+    if: github.repository == 'ngocnhanvo/muavangcom-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-php
+          ref: f17bb4568ec517e2806037940af60296a1c6536d
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: source-php
+          persist-credentials: false
+      - name: Test actual REST read and write with isolated fixtures
+        run: |
+          php -l source-php/wp-content/plugins/esc-visual-builder/includes/image-editor.php
+          php -l source-php/wp-content/plugins/esc-visual-builder/includes/image-editor-ui.php
+          php source-php/tests/muavang-empty-photo.test.php
+      - name: Deploy the two image adapter files using existing protected FTPS transport
+        if: github.run_attempt == 1
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          assert re.search(r'(?m)^WC_URL\s*=\s*["\']?https://admin\.muavang\.ap\.vn/?["\']?\s*$',os.environ['ENV_FILE'])
+          p=Path('scripts/muavang-php-live-release.py')
+          s=p.read_text()
+          s,n=re.subn(r'(?ms)^FILES = \(.*?^\)', 'FILES = ("wp-content/plugins/esc-visual-builder/includes/image-editor.php","wp-content/plugins/esc-visual-builder/includes/image-editor-ui.php",)',s,count=1)
+          assert n==1
+          p.write_text(s)
+          PY
+          python3 scripts/muavang-php-live-release.py
+  browser:
+    needs: php
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Build website in WordPress
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/muavang-subpage-trigger-build.cjs
+      - name: Wait for public release (empty placeholder remains unchanged)
+        run: |
+          node <<'JS'
+          (async()=>{for(let i=0;i<50;i++){try{const rr=await Promise.all(['gioi-thieu','about-us'].map(s=>fetch('https://muavang.ap.vn/'+s+'?qa='+Date.now(),{signal:AbortSignal.timeout(15000)}).then(r=>r.text())));if(rr.every(t=>t.includes('mv-about-empty-photo'))){console.log('EMPTY_SLOT_LIVE');return}}catch{}await new Promise(r=>setTimeout(r,10000))}throw Error('Empty slot release not visible')})().catch(e=>{console.error(e.message);process.exitCode=1})
+          JS
+      - name: Verify every About media slot and unsaved draft
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/muavang-empty-photo-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: about-empty-photo
+          path: evidence/empty-photo/
