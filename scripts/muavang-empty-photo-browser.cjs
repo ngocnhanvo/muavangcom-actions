@@ -16,19 +16,23 @@ const results=[];try {
   while(Date.now()<deadline){for(const f of b.frames()){if(await f.locator('[data-mv-about-role="board"] .mv-about-empty-photo').count().catch(()=>0)){frame=f;break}}if(frame)break;await b.waitForTimeout(2000)}
   assert.ok(frame,'Updated About preview not loaded');
   const rowResults=[];let emptySlot;
-  for(const t of p.tables){
+  for(const t of [...p.tables].sort((a,b)=>(a.role==='board'?0:1)-(b.role==='board'?0:1))){
    const section=frame.locator('[data-mv-about-role="'+t.role+'"]');
    for(const [row,r] of t.rows.entries()){
     if(!r.image&&r.kind!=='leader')continue;
     const sel='[data-esc-builder-image-row="'+row+'"][data-esc-builder-image-field="image"]';
-    const marked=section.locator(sel+':visible');
-    if(await marked.count()!==1){
-      const diagnostic=await section.evaluate((e)=>Array.from(e.querySelectorAll('img,[data-esc-builder-image-row],[data-esc-builder-row]')).map(n=>({tag:n.tagName,row:n.getAttribute('data-esc-builder-row'),ir:n.getAttribute('data-esc-builder-image-row'),field:n.getAttribute('data-esc-builder-image-field'),class:typeof n.className==='string'?n.className.slice(0,140):'',visible:n.getBoundingClientRect().width>0,src:!!n.getAttribute('src')})));
+    const rowRoot=section.locator('[data-esc-builder-row="'+row+'"]');
+    await rowRoot.scrollIntoViewIfNeeded();
+    const marked=r.image?section.locator('img'+sel):section.locator('.mv-about-empty-photo'+sel);
+    await marked.waitFor({state:'visible',timeout:8000}).catch(()=>{});
+    const visible=await marked.isVisible();
+    if(await marked.count()!==1||!visible){
+      const diagnostic=await section.evaluate((e)=>Array.from(e.querySelectorAll('img,[data-esc-builder-image-row],[data-esc-builder-row]')).map(n=>({tag:n.tagName,row:n.getAttribute('data-esc-builder-row'),ir:n.getAttribute('data-esc-builder-image-row'),field:n.getAttribute('data-esc-builder-image-field'),class:typeof n.className==='string'?n.className.slice(0,140):'',visible:n.getBoundingClientRect().width>0,src:!!n.getAttribute('src'),chain:[n,n.parentElement,n.parentElement?.parentElement].filter(Boolean).map(x=>({tag:x.tagName,c:typeof x.className==='string'?x.className.slice(0,120):'',r:x.getBoundingClientRect().toJSON(),display:getComputedStyle(x).display,visibility:getComputedStyle(x).visibility,width:getComputedStyle(x).width,height:getComputedStyle(x).height}))})));
       fs.writeFileSync(out+'/'+p.locale+'-'+t.role+'-diagnostic.json',JSON.stringify(diagnostic,null,2));
       console.log('SLOT_DIAGNOSTIC '+t.id+' row '+row+' matches '+await marked.count()+' '+JSON.stringify(diagnostic).slice(0,3000));
       await b.screenshot({path:out+'/'+p.locale+'-'+t.role+'-failure.png'});
     }
-    const slot=marked;assert.equal(await slot.count(),1,'Unique visible slot '+t.id+' '+row);
+    const slot=marked;assert.equal(await slot.count(),1,'Unique slot '+t.id+' '+row);assert.ok(visible,'Invisible slot '+t.id+' '+row);
     await slot.scrollIntoViewIfNeeded();await slot.click();
     const caption=b.locator('#esc-vb-image-caption'),choose=b.locator('#esc-vb-image-choose');
     await b.waitForFunction(({table,row})=>{const c=document.querySelector('#esc-vb-image-caption'),btn=document.querySelector('#esc-vb-image-choose');return c?.textContent?.trim()===table+' · image · dòng '+(row+1)&&btn&&!btn.disabled&&btn.getBoundingClientRect().height>0},{table:t.id,row},{timeout:20000});
