@@ -2,7 +2,7 @@ name: Mua Vang photo slot read-only browser QA
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/muavang-about-photo-qa.yml']
+    paths: ['.github/workflows/muavang-about-photo-qa.yml', 'scripts/muavang-empty-photo-browser.cjs']
   workflow_dispatch:
 permissions:
   contents: read
