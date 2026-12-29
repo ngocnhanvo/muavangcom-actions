@@ -13,6 +13,8 @@ jobs:
           ref: 03a85b88cecc1c86b63b4eeffa105fb661cb9a18
           token: ${{ secrets.SOURCE_REPO_PAT }}
       - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -23,7 +25,9 @@ jobs:
           node --input-type=module <<'NODE'
           import {readFileSync} from 'node:fs';
           import assert from 'node:assert/strict';
-          import { transform } from '@astrojs/compiler';
+          import { createRequire } from 'node:module';
+          const astroRequire=createRequire(import.meta.resolve('astro/package.json'));
+          const { transform } = await import(astroRequire.resolve('@astrojs/compiler'));
           const detail=readFileSync('src/astro/pages/PostDetails.astro','utf8');
           const share=readFileSync('src/astroutils/ShareButtons.astro','utf8');
           for(const [filename,source] of [['PostDetails.astro',detail],['ShareButtons.astro',share]]) {
