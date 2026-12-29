@@ -1,0 +1,1696 @@
+{
+  "target": "https://admin.muavang.ap.vn",
+  "knowledgeSha": "76f821e0adee053b3e17c77413f8baf2dac23af9",
+  "sources": {
+    "auth": "550efb80ddb5e652c795b9fce4ad37cfee2b7f91",
+    "cart": "a615ab78bb81128759aa8032f70e2e43235a7076",
+    "receiptLabelCorrection": "Generic copy approved by integration owner; matches actual receipt behavior"
+  },
+  "writeScope": "Draft only, native TablePress labels and page records. No commerce/account/order mutation, publish, or build.",
+  "pages": [
+    {
+      "role": "cart",
+      "locale": "vi",
+      "slug": "gio-hang",
+      "title": "Giỏ hàng",
+      "key": "ssr-cart",
+      "action": "CartPage",
+      "tables": [
+        "cart_ui_vi"
+      ],
+      "rows": [
+        [
+          "cart",
+          "Giỏ hàng"
+        ],
+        [
+          "checkout",
+          "Thanh toán"
+        ],
+        [
+          "complete",
+          "Hoàn tất"
+        ],
+        [
+          "cart_title",
+          "Giỏ hàng của bạn"
+        ],
+        [
+          "cart_empty",
+          "Giỏ hàng trống."
+        ],
+        [
+          "cart_shop_now",
+          "Tiếp tục mua sắm"
+        ],
+        [
+          "cart_select",
+          "Chọn một dòng"
+        ],
+        [
+          "product",
+          "Sản phẩm"
+        ],
+        [
+          "quantity",
+          "Số lượng"
+        ],
+        [
+          "price",
+          "Đơn giá"
+        ],
+        [
+          "summary_title",
+          "Tổng cộng"
+        ],
+        [
+          "summary_total",
+          "Tổng tiền"
+        ],
+        [
+          "summary_subtotal",
+          "Tạm tính"
+        ],
+        [
+          "summary_discount",
+          "Giảm giá"
+        ],
+        [
+          "summary_tax",
+          "Thuế"
+        ],
+        [
+          "submit_button",
+          "Tiến hành thanh toán"
+        ],
+        [
+          "coupon_none",
+          "Không có mã giảm giá"
+        ],
+        [
+          "coupon_code",
+          "Mã giảm giá"
+        ],
+        [
+          "demo_product",
+          "Sản phẩm minh họa"
+        ],
+        [
+          "demo_notice",
+          "Dữ liệu minh họa"
+        ]
+      ],
+      "id": 82855,
+      "origin": 0
+    },
+    {
+      "role": "cart",
+      "locale": "en",
+      "slug": "cart",
+      "title": "Cart",
+      "key": "ssr-cart",
+      "action": "CartPage",
+      "tables": [
+        "cart_ui_en"
+      ],
+      "rows": [
+        [
+          "cart",
+          "Cart"
+        ],
+        [
+          "checkout",
+          "Checkout"
+        ],
+        [
+          "complete",
+          "Complete"
+        ],
+        [
+          "cart_title",
+          "Your cart"
+        ],
+        [
+          "cart_empty",
+          "Your cart is empty."
+        ],
+        [
+          "cart_shop_now",
+          "Shop now"
+        ],
+        [
+          "cart_select",
+          "Sel"
+        ],
+        [
+          "product",
+          "Product"
+        ],
+        [
+          "quantity",
+          "Quantity"
+        ],
+        [
+          "price",
+          "Price"
+        ],
+        [
+          "summary_title",
+          "Total"
+        ],
+        [
+          "summary_total",
+          "Total"
+        ],
+        [
+          "summary_subtotal",
+          "Subtotal"
+        ],
+        [
+          "summary_discount",
+          "Discount"
+        ],
+        [
+          "summary_tax",
+          "Tax"
+        ],
+        [
+          "submit_button",
+          "Proceed to checkout"
+        ],
+        [
+          "coupon_none",
+          "No coupon"
+        ],
+        [
+          "coupon_code",
+          "Coupon"
+        ],
+        [
+          "demo_product",
+          "Sample product"
+        ],
+        [
+          "demo_notice",
+          "Preview only"
+        ]
+      ],
+      "id": 82858,
+      "origin": 82855
+    },
+    {
+      "role": "checkout",
+      "locale": "vi",
+      "slug": "thanh-toan",
+      "title": "Thanh toán",
+      "key": "ssr-checkout",
+      "action": "CheckoutPage",
+      "tables": [
+        "checkout_ui_vi"
+      ],
+      "rows": [
+        [
+          "cart",
+          "Giỏ hàng"
+        ],
+        [
+          "checkout",
+          "Thanh toán"
+        ],
+        [
+          "complete",
+          "Hoàn tất"
+        ],
+        [
+          "login_text",
+          "Nếu trước đây bạn đã mua hàng của chúng tôi, vui lòng đăng nhập. Nếu bạn là khách hàng mới, vui lòng tiếp tục nhập phần thông tin thanh toán."
+        ],
+        [
+          "login_username",
+          "Nhập tài khoản hoặc email..."
+        ],
+        [
+          "login_password",
+          "Nhập mật khẩu"
+        ],
+        [
+          "login_button",
+          "Đăng nhập"
+        ],
+        [
+          "login_remember",
+          "Ghi nhớ mật khẩu"
+        ],
+        [
+          "login_lost_password",
+          "Quên mật khẩu?"
+        ],
+        [
+          "billing_title",
+          "Thông tin thanh toán"
+        ],
+        [
+          "billing_personal",
+          "Cá nhân"
+        ],
+        [
+          "billing_organization",
+          "Tổ chức"
+        ],
+        [
+          "billing_name",
+          "Tên chủ thể *"
+        ],
+        [
+          "billing_id_number",
+          "CCCD/MSDN"
+        ],
+        [
+          "billing_phone",
+          "Số điện thoại *"
+        ],
+        [
+          "billing_email",
+          "Email *"
+        ],
+        [
+          "billing_address",
+          "Địa chỉ *"
+        ],
+        [
+          "billing_create_account",
+          "Tạo tài khoản mới?"
+        ],
+        [
+          "billing_account_username",
+          "Tài khoản (Email)"
+        ],
+        [
+          "billing_account_username_placeholder",
+          "Nhập email ở trên..."
+        ],
+        [
+          "billing_account_password",
+          "Mật khẩu mới *"
+        ],
+        [
+          "billing_account_password_placeholder",
+          "Nhập mật khẩu cho tài khoản mới"
+        ],
+        [
+          "billing_note",
+          "Ghi chú đơn hàng"
+        ],
+        [
+          "cart_title",
+          "Giỏ hàng của bạn"
+        ],
+        [
+          "cart_empty",
+          "Giỏ hàng trống."
+        ],
+        [
+          "cart_shop_now",
+          "Mua sắm"
+        ],
+        [
+          "cart_select",
+          "Chọn một dòng"
+        ],
+        [
+          "summary_title",
+          "Tổng cộng"
+        ],
+        [
+          "summary_subtotal",
+          "Tạm tính"
+        ],
+        [
+          "summary_discount",
+          "Giảm giá"
+        ],
+        [
+          "summary_tax",
+          "Thuế"
+        ],
+        [
+          "payment_title",
+          "Phương thức thanh toán"
+        ],
+        [
+          "payment_bacs",
+          "Chuyển khoản ngân hàng"
+        ],
+        [
+          "payment_paypal",
+          "PayPal (Đang bảo trì)"
+        ],
+        [
+          "policy_privacy_text",
+          "Thông tin cá nhân của bạn sẽ được sử dụng để xử lý đơn hàng, tăng trải nghiệm sử dụng website, và cho các mục đích cụ thể khác đã được mô tả trong"
+        ],
+        [
+          "policy_privacy_link",
+          "chính sách bảo mật"
+        ],
+        [
+          "terms_text",
+          "Tôi đồng ý với"
+        ],
+        [
+          "terms_link",
+          "Thỏa thuận sử dụng"
+        ],
+        [
+          "terms_and",
+          "và"
+        ],
+        [
+          "terms_policy_link",
+          "Chính sách bảo vệ dữ liệu cá nhân"
+        ],
+        [
+          "submit_button",
+          "Thanh toán"
+        ],
+        [
+          "more_maintain",
+          "Đang bảo trì"
+        ],
+        [
+          "payment_checking",
+          "Đang kiểm tra phương thức thanh toán…"
+        ],
+        [
+          "payment_unavailable",
+          "Chưa có phương thức thanh toán khả dụng. Vui lòng liên hệ cửa hàng."
+        ],
+        [
+          "account_before_order",
+          "Để lưu lịch sử đơn hàng, vui lòng đăng nhập trước khi đặt hàng."
+        ]
+      ],
+      "id": 82861,
+      "origin": 0
+    },
+    {
+      "role": "checkout",
+      "locale": "en",
+      "slug": "checkout",
+      "title": "Checkout",
+      "key": "ssr-checkout",
+      "action": "CheckoutPage",
+      "tables": [
+        "checkout_ui_en"
+      ],
+      "rows": [
+        [
+          "cart",
+          "Cart"
+        ],
+        [
+          "checkout",
+          "Checkout"
+        ],
+        [
+          "complete",
+          "Complete"
+        ],
+        [
+          "login_text",
+          "If you have purchased from us before, please log in. If you are a new customer, please continue to enter your billing information."
+        ],
+        [
+          "login_username",
+          "Enter username or email..."
+        ],
+        [
+          "login_password",
+          "Enter password"
+        ],
+        [
+          "login_button",
+          "Login"
+        ],
+        [
+          "login_remember",
+          "Remember me"
+        ],
+        [
+          "login_lost_password",
+          "Forgot password?"
+        ],
+        [
+          "billing_title",
+          "Billing information"
+        ],
+        [
+          "billing_personal",
+          "Personal"
+        ],
+        [
+          "billing_organization",
+          "Organization"
+        ],
+        [
+          "billing_name",
+          "Full name *"
+        ],
+        [
+          "billing_id_number",
+          "ID/Tax ID"
+        ],
+        [
+          "billing_phone",
+          "Phone number *"
+        ],
+        [
+          "billing_email",
+          "Email *"
+        ],
+        [
+          "billing_address",
+          "Address *"
+        ],
+        [
+          "billing_create_account",
+          "Create an account?"
+        ],
+        [
+          "billing_account_username",
+          "Account Username (Email)"
+        ],
+        [
+          "billing_account_username_placeholder",
+          "Enter email above..."
+        ],
+        [
+          "billing_account_password",
+          "New Password *"
+        ],
+        [
+          "billing_account_password_placeholder",
+          "Enter a password for your new account"
+        ],
+        [
+          "billing_note",
+          "Order notes"
+        ],
+        [
+          "cart_title",
+          "Your cart"
+        ],
+        [
+          "cart_empty",
+          "Your cart is empty."
+        ],
+        [
+          "cart_shop_now",
+          "Shop now"
+        ],
+        [
+          "cart_select",
+          "Sel"
+        ],
+        [
+          "summary_title",
+          "Total"
+        ],
+        [
+          "summary_subtotal",
+          "Subtotal"
+        ],
+        [
+          "summary_discount",
+          "Discount"
+        ],
+        [
+          "summary_tax",
+          "Tax"
+        ],
+        [
+          "payment_title",
+          "Payment method"
+        ],
+        [
+          "payment_bacs",
+          "Bank transfer"
+        ],
+        [
+          "payment_paypal",
+          "PayPal (Under maintenance)"
+        ],
+        [
+          "policy_privacy_text",
+          "Your personal data will be used to process your order, support your experience throughout this website, and for other purposes described in our"
+        ],
+        [
+          "policy_privacy_link",
+          "privacy policy"
+        ],
+        [
+          "terms_text",
+          "I agree to the"
+        ],
+        [
+          "terms_link",
+          "Terms of use"
+        ],
+        [
+          "terms_and",
+          "and"
+        ],
+        [
+          "terms_policy_link",
+          "Personal data protection policy"
+        ],
+        [
+          "submit_button",
+          "Place order"
+        ],
+        [
+          "more_maintain",
+          "Under maintenance"
+        ],
+        [
+          "payment_checking",
+          "Checking available payment methods…"
+        ],
+        [
+          "payment_unavailable",
+          "No verified payment method available. Please contact the store."
+        ],
+        [
+          "account_before_order",
+          "To keep order history, sign in before placing an order."
+        ]
+      ],
+      "id": 82864,
+      "origin": 82861
+    },
+    {
+      "role": "checkoutdone",
+      "locale": "vi",
+      "slug": "dat-hang-thanh-cong",
+      "title": "Đặt hàng thành công",
+      "key": "ssr-checkoutdone",
+      "action": "CheckoutDonePage",
+      "tables": [
+        "checkoutdone_semantics_vi"
+      ],
+      "rows": [
+        [
+          "order_status_completed",
+          "Hoàn thành"
+        ],
+        [
+          "order_status_processing",
+          "Đang xử lý"
+        ],
+        [
+          "order_status_on_hold",
+          "Tạm giữ"
+        ],
+        [
+          "order_status_pending",
+          "Chờ thanh toán"
+        ],
+        [
+          "order_error_invalid_key",
+          "Khóa đơn hàng không hợp lệ."
+        ],
+        [
+          "order_error_not_found",
+          "Không tìm thấy thông tin đơn hàng."
+        ],
+        [
+          "order_error_server",
+          "Lỗi kết nối máy chủ."
+        ],
+        [
+          "order_error_missing_id",
+          "Thiếu thông tin mã đơn hàng."
+        ],
+        [
+          "order_error_title",
+          "Không thể xem đơn hàng"
+        ],
+        [
+          "order_back_home",
+          "Quay về trang chủ"
+        ],
+        [
+          "order_thank_you_title",
+          "Cảm ơn bạn đã đặt hàng!"
+        ],
+        [
+          "order_thank_you_desc_1",
+          "Mã đơn hàng của bạn là"
+        ],
+        [
+          "order_thank_you_desc_2",
+          "Email liên hệ của đơn hàng:"
+        ],
+        [
+          "order_id_label",
+          "Mã đơn hàng"
+        ],
+        [
+          "order_date_label",
+          "Ngày đặt"
+        ],
+        [
+          "order_status_label",
+          "Trạng thái"
+        ],
+        [
+          "order_total_label",
+          "Tổng cộng"
+        ],
+        [
+          "order_services_detail",
+          "Chi tiết sản phẩm"
+        ],
+        [
+          "order_item_quantity",
+          "Số lượng"
+        ],
+        [
+          "order_subtotal",
+          "Tạm tính"
+        ],
+        [
+          "order_discount",
+          "Giảm giá"
+        ],
+        [
+          "order_grand_total",
+          "Tổng thanh toán"
+        ],
+        [
+          "order_bank_transfer_title",
+          "Chuyển khoản ngân hàng"
+        ],
+        [
+          "order_bank_transfer_desc",
+          "Vui lòng chuyển khoản theo thông tin bên dưới."
+        ],
+        [
+          "order_qr_instruction",
+          "Kiểm tra kỹ thông tin trước khi thanh toán."
+        ],
+        [
+          "order_bank_name",
+          "Ngân hàng"
+        ],
+        [
+          "order_bank_account_no",
+          "Số tài khoản"
+        ],
+        [
+          "order_bank_account_holder",
+          "Chủ tài khoản"
+        ],
+        [
+          "order_bank_amount",
+          "Số tiền"
+        ],
+        [
+          "order_bank_transfer_content",
+          "Nội dung CK"
+        ],
+        [
+          "order_billing_info",
+          "Thông tin thanh toán"
+        ],
+        [
+          "order_shipping_address",
+          "Địa chỉ giao hàng"
+        ]
+      ],
+      "id": 82867,
+      "origin": 0
+    },
+    {
+      "role": "checkoutdone",
+      "locale": "en",
+      "slug": "order-complete",
+      "title": "Order complete",
+      "key": "ssr-checkoutdone",
+      "action": "CheckoutDonePage",
+      "tables": [
+        "checkoutdone_semantics_en"
+      ],
+      "rows": [
+        [
+          "order_status_completed",
+          "Completed"
+        ],
+        [
+          "order_status_processing",
+          "Processing"
+        ],
+        [
+          "order_status_on_hold",
+          "On hold"
+        ],
+        [
+          "order_status_pending",
+          "Pending Payment"
+        ],
+        [
+          "order_error_invalid_key",
+          "Invalid order key."
+        ],
+        [
+          "order_error_not_found",
+          "Order not found."
+        ],
+        [
+          "order_error_server",
+          "Server connection error."
+        ],
+        [
+          "order_error_missing_id",
+          "Missing order ID."
+        ],
+        [
+          "order_error_title",
+          "Cannot view order"
+        ],
+        [
+          "order_back_home",
+          "Back to Home"
+        ],
+        [
+          "order_thank_you_title",
+          "Thank you for your order!"
+        ],
+        [
+          "order_thank_you_desc_1",
+          "Your order number is"
+        ],
+        [
+          "order_thank_you_desc_2",
+          "Order contact email:"
+        ],
+        [
+          "order_id_label",
+          "Order ID"
+        ],
+        [
+          "order_date_label",
+          "Order Date"
+        ],
+        [
+          "order_status_label",
+          "Status"
+        ],
+        [
+          "order_total_label",
+          "Total"
+        ],
+        [
+          "order_services_detail",
+          "Product details"
+        ],
+        [
+          "order_item_quantity",
+          "Quantity"
+        ],
+        [
+          "order_subtotal",
+          "Subtotal"
+        ],
+        [
+          "order_discount",
+          "Discount"
+        ],
+        [
+          "order_grand_total",
+          "Total amount"
+        ],
+        [
+          "order_bank_transfer_title",
+          "Bank transfer"
+        ],
+        [
+          "order_bank_transfer_desc",
+          "Please transfer payment using the details below."
+        ],
+        [
+          "order_qr_instruction",
+          "Check the payment details before proceeding."
+        ],
+        [
+          "order_bank_name",
+          "Bank"
+        ],
+        [
+          "order_bank_account_no",
+          "Account number"
+        ],
+        [
+          "order_bank_account_holder",
+          "Account holder"
+        ],
+        [
+          "order_bank_amount",
+          "Amount"
+        ],
+        [
+          "order_bank_transfer_content",
+          "Transfer memo"
+        ],
+        [
+          "order_billing_info",
+          "Billing information"
+        ],
+        [
+          "order_shipping_address",
+          "Shipping address"
+        ]
+      ],
+      "id": 82870,
+      "origin": 82867
+    },
+    {
+      "role": "account",
+      "locale": "vi",
+      "slug": "tai-khoan",
+      "title": "Tài khoản",
+      "key": "account",
+      "action": "AccountPage",
+      "tables": [
+        "account_semantics_vi"
+      ],
+      "rows": [
+        [
+          "title",
+          "Tài khoản"
+        ],
+        [
+          "checking",
+          "Đang kiểm tra tài khoản…"
+        ],
+        [
+          "guest_description",
+          "Đăng nhập để xem thông tin tài khoản của bạn."
+        ],
+        [
+          "profile_title",
+          "Thông tin tài khoản"
+        ],
+        [
+          "profile_name",
+          "Tên"
+        ],
+        [
+          "profile_email",
+          "Email"
+        ],
+        [
+          "account_unavailable",
+          "Chưa kiểm tra được phiên đăng nhập. Bạn có thể thử lại hoặc đăng nhập bên dưới."
+        ],
+        [
+          "retry",
+          "Thử lại"
+        ],
+        [
+          "logout",
+          "Đăng xuất"
+        ],
+        [
+          "logout_busy",
+          "Đang đăng xuất…"
+        ],
+        [
+          "logout_failed",
+          "Chưa thể đăng xuất. Vui lòng thử lại."
+        ],
+        [
+          "home",
+          "Về trang chủ"
+        ],
+        [
+          "javascript_required",
+          "Vui lòng bật JavaScript để đăng nhập và xem thông tin tài khoản."
+        ],
+        [
+          "login_username",
+          "Tên tài khoản hoặc email"
+        ],
+        [
+          "login_username_placeholder",
+          "Nhập email hoặc tên tài khoản"
+        ],
+        [
+          "login_password",
+          "Mật khẩu"
+        ],
+        [
+          "login_button",
+          "Đăng nhập"
+        ],
+        [
+          "login_busy",
+          "Đang đăng nhập…"
+        ],
+        [
+          "login_remember",
+          "Ghi nhớ đăng nhập"
+        ],
+        [
+          "login_lost_password",
+          "Quên mật khẩu?"
+        ],
+        [
+          "login_show_password",
+          "Hiện mật khẩu"
+        ],
+        [
+          "login_hide_password",
+          "Ẩn mật khẩu"
+        ],
+        [
+          "login_failed",
+          "Chưa thể đăng nhập. Vui lòng kiểm tra tài khoản và mật khẩu rồi thử lại."
+        ],
+        [
+          "login_unavailable",
+          "Chưa kết nối được để đăng nhập. Vui lòng thử lại sau."
+        ],
+        [
+          "cart",
+          "Giỏ hàng"
+        ],
+        [
+          "order_history",
+          "Lịch sử đơn hàng"
+        ],
+        [
+          "login_text",
+          "Đăng nhập để tiếp tục"
+        ]
+      ],
+      "id": 82873,
+      "origin": 0
+    },
+    {
+      "role": "account",
+      "locale": "en",
+      "slug": "account",
+      "title": "Account",
+      "key": "account",
+      "action": "AccountPage",
+      "tables": [
+        "account_semantics_en"
+      ],
+      "rows": [
+        [
+          "title",
+          "Account"
+        ],
+        [
+          "checking",
+          "Checking your account…"
+        ],
+        [
+          "guest_description",
+          "Sign in to view your account details."
+        ],
+        [
+          "profile_title",
+          "Account details"
+        ],
+        [
+          "profile_name",
+          "Name"
+        ],
+        [
+          "profile_email",
+          "Email"
+        ],
+        [
+          "account_unavailable",
+          "Your sign-in session could not be checked. Try again or sign in below."
+        ],
+        [
+          "retry",
+          "Try again"
+        ],
+        [
+          "logout",
+          "Sign out"
+        ],
+        [
+          "logout_busy",
+          "Signing out…"
+        ],
+        [
+          "logout_failed",
+          "You could not be signed out. Please try again."
+        ],
+        [
+          "home",
+          "Back to home"
+        ],
+        [
+          "javascript_required",
+          "Enable JavaScript to sign in and view your account details."
+        ],
+        [
+          "login_username",
+          "Username or email"
+        ],
+        [
+          "login_username_placeholder",
+          "Enter your email or username"
+        ],
+        [
+          "login_password",
+          "Password"
+        ],
+        [
+          "login_button",
+          "Sign in"
+        ],
+        [
+          "login_busy",
+          "Signing in…"
+        ],
+        [
+          "login_remember",
+          "Remember me"
+        ],
+        [
+          "login_lost_password",
+          "Forgot password?"
+        ],
+        [
+          "login_show_password",
+          "Show password"
+        ],
+        [
+          "login_hide_password",
+          "Hide password"
+        ],
+        [
+          "login_failed",
+          "Sign-in failed. Check your username and password, then try again."
+        ],
+        [
+          "login_unavailable",
+          "The sign-in service could not be reached. Please try again later."
+        ],
+        [
+          "cart",
+          "Shopping cart"
+        ],
+        [
+          "order_history",
+          "Order history"
+        ],
+        [
+          "login_text",
+          "Sign in to continue"
+        ]
+      ],
+      "id": 82876,
+      "origin": 82873
+    },
+    {
+      "role": "order_history",
+      "locale": "vi",
+      "slug": "don-hang-cua-toi",
+      "title": "Đơn hàng của tôi",
+      "key": "orderhistory",
+      "action": "OrderHistoryPage",
+      "tables": [
+        "order_history_vi"
+      ],
+      "rows": [
+        [
+          "title",
+          "Lịch sử đơn hàng"
+        ],
+        [
+          "loading",
+          "Đang tải đơn hàng"
+        ],
+        [
+          "search_label",
+          "Tìm đơn hàng"
+        ],
+        [
+          "search_placeholder",
+          "Mã đơn, sản phẩm, trạng thái..."
+        ],
+        [
+          "search_button",
+          "Tìm"
+        ],
+        [
+          "search_clear",
+          "Xóa tìm kiếm"
+        ],
+        [
+          "search_no_result",
+          "Không tìm thấy đơn hàng."
+        ],
+        [
+          "search_loading",
+          "Đang tìm..."
+        ],
+        [
+          "search_more",
+          "Xem thêm"
+        ],
+        [
+          "search_limit",
+          "Kết quả giới hạn. Hãy tìm cụ thể hơn."
+        ],
+        [
+          "empty",
+          "Bạn chưa có đơn hàng nào."
+        ],
+        [
+          "error",
+          "Không thể tải danh sách đơn hàng."
+        ],
+        [
+          "network_error",
+          "Lỗi kết nối"
+        ],
+        [
+          "order_code",
+          "Mã đơn"
+        ],
+        [
+          "quantity",
+          "Số lượng"
+        ],
+        [
+          "coupon",
+          "Mã giảm giá"
+        ],
+        [
+          "discount",
+          "Giảm giá"
+        ],
+        [
+          "tax",
+          "Thuế"
+        ],
+        [
+          "payment",
+          "Thanh toán"
+        ],
+        [
+          "subtotal",
+          "Thành tiền"
+        ],
+        [
+          "total",
+          "Tổng cộng"
+        ],
+        [
+          "status_pending",
+          "Chờ thanh toán"
+        ],
+        [
+          "status_processing",
+          "Đang xử lý"
+        ],
+        [
+          "status_on_hold",
+          "Tạm giữ"
+        ],
+        [
+          "status_completed",
+          "Hoàn thành"
+        ],
+        [
+          "status_cancelled",
+          "Đã hủy"
+        ],
+        [
+          "status_refunded",
+          "Đã hoàn tiền"
+        ],
+        [
+          "status_failed",
+          "Thất bại"
+        ],
+        [
+          "login_username",
+          "Tên tài khoản hoặc email"
+        ],
+        [
+          "login_username_placeholder",
+          "Nhập email hoặc tên tài khoản"
+        ],
+        [
+          "login_password",
+          "Mật khẩu"
+        ],
+        [
+          "login_button",
+          "Đăng nhập"
+        ],
+        [
+          "login_busy",
+          "Đang đăng nhập…"
+        ],
+        [
+          "login_remember",
+          "Ghi nhớ đăng nhập"
+        ],
+        [
+          "login_lost_password",
+          "Quên mật khẩu?"
+        ],
+        [
+          "login_show_password",
+          "Hiện mật khẩu"
+        ],
+        [
+          "login_hide_password",
+          "Ẩn mật khẩu"
+        ],
+        [
+          "login_failed",
+          "Chưa thể đăng nhập. Vui lòng kiểm tra tài khoản và mật khẩu rồi thử lại."
+        ],
+        [
+          "login_unavailable",
+          "Chưa kết nối được để đăng nhập. Vui lòng thử lại sau."
+        ],
+        [
+          "login_text",
+          "Đăng nhập để tiếp tục"
+        ]
+      ],
+      "id": 82879,
+      "origin": 0
+    },
+    {
+      "role": "order_history",
+      "locale": "en",
+      "slug": "my-orders",
+      "title": "My orders",
+      "key": "orderhistory",
+      "action": "OrderHistoryPage",
+      "tables": [
+        "order_history_en"
+      ],
+      "rows": [
+        [
+          "title",
+          "Order history"
+        ],
+        [
+          "loading",
+          "Loading orders"
+        ],
+        [
+          "search_label",
+          "Find orders"
+        ],
+        [
+          "search_placeholder",
+          "Order code, product, status..."
+        ],
+        [
+          "search_button",
+          "Search"
+        ],
+        [
+          "search_clear",
+          "Clear search"
+        ],
+        [
+          "search_no_result",
+          "No matching orders."
+        ],
+        [
+          "search_loading",
+          "Searching..."
+        ],
+        [
+          "search_more",
+          "Load more"
+        ],
+        [
+          "search_limit",
+          "Results are limited. Try a more specific search."
+        ],
+        [
+          "empty",
+          "You have no orders yet."
+        ],
+        [
+          "error",
+          "Could not load orders."
+        ],
+        [
+          "network_error",
+          "Connection failed"
+        ],
+        [
+          "order_code",
+          "Order code"
+        ],
+        [
+          "quantity",
+          "Quantity"
+        ],
+        [
+          "coupon",
+          "Coupon"
+        ],
+        [
+          "discount",
+          "Discount"
+        ],
+        [
+          "tax",
+          "Tax"
+        ],
+        [
+          "payment",
+          "Payment"
+        ],
+        [
+          "subtotal",
+          "Subtotal"
+        ],
+        [
+          "total",
+          "Total"
+        ],
+        [
+          "status_pending",
+          "Pending"
+        ],
+        [
+          "status_processing",
+          "Processing"
+        ],
+        [
+          "status_on_hold",
+          "On hold"
+        ],
+        [
+          "status_completed",
+          "Completed"
+        ],
+        [
+          "status_cancelled",
+          "Cancelled"
+        ],
+        [
+          "status_refunded",
+          "Refunded"
+        ],
+        [
+          "status_failed",
+          "Failed"
+        ],
+        [
+          "login_username",
+          "Username or email"
+        ],
+        [
+          "login_username_placeholder",
+          "Enter your email or username"
+        ],
+        [
+          "login_password",
+          "Password"
+        ],
+        [
+          "login_button",
+          "Sign in"
+        ],
+        [
+          "login_busy",
+          "Signing in…"
+        ],
+        [
+          "login_remember",
+          "Remember me"
+        ],
+        [
+          "login_lost_password",
+          "Forgot password?"
+        ],
+        [
+          "login_show_password",
+          "Show password"
+        ],
+        [
+          "login_hide_password",
+          "Hide password"
+        ],
+        [
+          "login_failed",
+          "Sign-in failed. Check your username and password, then try again."
+        ],
+        [
+          "login_unavailable",
+          "The sign-in service could not be reached. Please try again later."
+        ],
+        [
+          "login_text",
+          "Sign in to continue"
+        ]
+      ],
+      "id": 82882,
+      "origin": 82879
+    },
+    {
+      "role": "lostpass",
+      "locale": "vi",
+      "slug": "quen-mat-khau",
+      "title": "Quên mật khẩu",
+      "key": "lostpass",
+      "action": "LostPassPage",
+      "tables": [
+        "lostpass_semantics_vi"
+      ],
+      "rows": [
+        [
+          "title",
+          "Quên mật khẩu"
+        ],
+        [
+          "description",
+          "Nhập email hoặc tên tài khoản. Nếu tài khoản hợp lệ, hướng dẫn đặt lại mật khẩu sẽ được gửi qua email."
+        ],
+        [
+          "username",
+          "Email hoặc tên tài khoản"
+        ],
+        [
+          "placeholder",
+          "Nhập email hoặc tên tài khoản"
+        ],
+        [
+          "submit",
+          "Gửi yêu cầu"
+        ],
+        [
+          "busy",
+          "Đang xử lý…"
+        ],
+        [
+          "success",
+          "Nếu tài khoản hợp lệ, vui lòng kiểm tra email để đặt lại mật khẩu."
+        ],
+        [
+          "error",
+          "Chưa thể xử lý yêu cầu. Vui lòng thử lại sau."
+        ],
+        [
+          "back",
+          "Quay lại đăng nhập"
+        ]
+      ],
+      "id": 82885,
+      "origin": 0
+    },
+    {
+      "role": "lostpass",
+      "locale": "en",
+      "slug": "forgot-password",
+      "title": "Forgot password",
+      "key": "lostpass",
+      "action": "LostPassPage",
+      "tables": [
+        "lostpass_semantics_en"
+      ],
+      "rows": [
+        [
+          "title",
+          "Forgot password"
+        ],
+        [
+          "description",
+          "Enter your email or username. If your account is eligible, password reset instructions will be sent by email."
+        ],
+        [
+          "username",
+          "Email or username"
+        ],
+        [
+          "placeholder",
+          "Enter your email or username"
+        ],
+        [
+          "submit",
+          "Request password reset"
+        ],
+        [
+          "busy",
+          "Submitting…"
+        ],
+        [
+          "success",
+          "If your account is eligible, please check your email to reset your password."
+        ],
+        [
+          "error",
+          "This request could not be completed. Please try again later."
+        ],
+        [
+          "back",
+          "Back to sign in"
+        ]
+      ],
+      "id": 82888,
+      "origin": 82885
+    },
+    {
+      "role": "resetpass",
+      "locale": "vi",
+      "slug": "dat-lai-mat-khau",
+      "title": "Đặt lại mật khẩu",
+      "key": "resetpass",
+      "action": "ResetPassPage",
+      "tables": [
+        "resetpass_semantics_vi"
+      ],
+      "rows": [
+        [
+          "title",
+          "Đặt lại mật khẩu"
+        ],
+        [
+          "description",
+          "Chọn mật khẩu mới từ ít nhất 12 ký tự."
+        ],
+        [
+          "password",
+          "Mật khẩu mới"
+        ],
+        [
+          "confirm",
+          "Xác nhận mật khẩu"
+        ],
+        [
+          "submit",
+          "Đặt lại mật khẩu"
+        ],
+        [
+          "busy",
+          "Đang xử lý…"
+        ],
+        [
+          "success",
+          "Đổi mật khẩu thành công. Bạn có thể đăng nhập lại."
+        ],
+        [
+          "error",
+          "Chưa thể đặt lại mật khẩu. Liên kết có thể đã hết hạn."
+        ],
+        [
+          "invalid",
+          "Liên kết không hợp lệ hoặc đã hết hạn."
+        ],
+        [
+          "mismatch",
+          "Mật khẩu xác nhận chưa khớp."
+        ],
+        [
+          "back",
+          "Quay lại đăng nhập"
+        ]
+      ],
+      "id": 82891,
+      "origin": 0
+    },
+    {
+      "role": "resetpass",
+      "locale": "en",
+      "slug": "reset-password",
+      "title": "Reset password",
+      "key": "resetpass",
+      "action": "ResetPassPage",
+      "tables": [
+        "resetpass_semantics_en"
+      ],
+      "rows": [
+        [
+          "title",
+          "Reset password"
+        ],
+        [
+          "description",
+          "Choose a new password with at least 12 characters."
+        ],
+        [
+          "password",
+          "New password"
+        ],
+        [
+          "confirm",
+          "Confirm password"
+        ],
+        [
+          "submit",
+          "Reset password"
+        ],
+        [
+          "busy",
+          "Submitting…"
+        ],
+        [
+          "success",
+          "Password changed successfully. You can now sign in again."
+        ],
+        [
+          "error",
+          "Could not reset your password. The link may have expired."
+        ],
+        [
+          "invalid",
+          "This link is invalid or has expired."
+        ],
+        [
+          "mismatch",
+          "The passwords do not match."
+        ],
+        [
+          "back",
+          "Back to sign in"
+        ]
+      ],
+      "id": 82894,
+      "origin": 82891
+    }
+  ],
+  "approvedStageRun": 52553434872,
+  "approvedStageArtifact": 18159790007
+}
