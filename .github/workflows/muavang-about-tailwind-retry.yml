@@ -1,0 +1,24 @@
+name: Mua Vang native build retry after Tailwind contract repair
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-about-tailwind-retry.yml']
+permissions:
+  contents: read
+concurrency:
+  group: muavang-about-tailwind-retry
+  cancel-in-progress: false
+jobs:
+  retry:
+    if: github.repository == 'ngocnhanvo/muavangcom-actions'
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Native WordPress Build Website
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/muavang-subpage-trigger-build.cjs
