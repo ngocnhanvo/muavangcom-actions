@@ -1,0 +1,32 @@
+name: News article editorial baseline
+on:
+  push:
+    branches: [qa/news-farming-20261229]
+    paths: [.github/workflows/qa-news-detail-baseline.yml]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - run: |
+          mkdir -p evidence
+          node <<'NODE'
+          const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();try{
+          const home='https://muavang.ap.vn',vi='/giong-dua-hau-nhat-vang-f1',p=await b.newPage({viewport:{width:1440,height:1000}});
+          const target=await p.request.get('https://admin.muavang.ap.vn/wp-json/custom/v1/related-posts-by-slug?slug='+vi.slice(1));const j=await target.json();
+          const summary=x=>({id:x.id,slug:x.slug,date:x.date,cat:x.categories_detail,lang:x.acf?.product_lang,title:x.title?.rendered,content:x.content?.rendered,media:x.featured_media,og:x.yoast_head_json?.og_image});
+          console.log('TARGET_POST',JSON.stringify({cur:summary(j.cur),langs:(j.langs||[]).map(summary)}));
+          for(const source of ['https://bachthao.com/wp-json/wp/v2/posts?slug=giong-dua-hau-nhat-vang-f1&_fields=id,slug,title,content,featured_media,date','https://bachthao.com/wp-json/wp/v2/posts?search=Nh%E1%BA%ADt%20V%C3%A0ng&_fields=id,slug,title,content,featured_media,date'])try{const r=await p.request.get(source,{timeout:15000});console.log('SOURCE',r.status(),(await r.text()).slice(0,14000))}catch(e){console.log('SOURCE_UNAVAILABLE',e.message)}
+          for(const [label,route] of [['news',vi],['recruit','/chung-toi-luon-trai-tham-va-don-nhan-tai']])for(const width of [1440,390]){
+            await p.setViewportSize({width,height:1000});await p.goto(home+route,{waitUntil:'domcontentloaded'});await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(400);
+            const img=await p.screenshot({type:'jpeg',quality:65,path:'evidence/'+label+'-'+width+'.jpg'});console.log('SHOT_'+label+'_'+width+'='+img.toString('base64'));
+          }
+          }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: news-article-baseline
+          path: evidence
