@@ -22,41 +22,73 @@
   "assets": {
     "hero": {
       "path": "/wp-content/uploads/2026/12/5632images10433853trienkhai-1408.webp",
-      "id": 82520
+      "id": 82520,
+      "sha256": "9c9a6dbbc83de5e6fbbc17a14fdc164580329eaeb4c82c615ededccf7b51855d"
     },
     "rong": {
       "path": "/wp-content/uploads/2026/12/dsc2525-4852.webp",
-      "id": 82529
+      "id": 82529,
+      "sha256": "8a0a00ffd7a6505d6bccaec39c3c8856aa95d0e36ff6412724cf30ba3f8b16ff"
     },
     "khoa": {
-      "url": "https://muavang.com/upload/images/_DSC5140(1).jpg"
+      "url": "https://muavang.com/upload/images/_DSC5140(1).jpg",
+      "id": 82795,
+      "path": "/wp-content/uploads/2026/12/DSC51401.jpg",
+      "sha256": "379ea00b373d389e2b62bc64ca49e37e0ce4935613c3d4895e95ebe9d69d4458"
     },
     "phuong": {
-      "url": "https://muavang.com/upload/images/d6e0c3a66a089056c919.jpg"
+      "url": "https://muavang.com/upload/images/d6e0c3a66a089056c919.jpg",
+      "id": 82796,
+      "path": "/wp-content/uploads/2026/12/d6e0c3a66a089056c919.jpg",
+      "sha256": "bc3dbf2f2ea53fe2607cc4587fa99ad649acbd87a2ed538a11558cec7245def1"
     },
     "hai": {
-      "url": "https://muavang.com/upload/images/DSC_0061.jpg"
+      "url": "https://muavang.com/upload/images/DSC_0061.jpg",
+      "id": 82797,
+      "path": "/wp-content/uploads/2026/12/DSC_0061.jpg",
+      "sha256": "bc7b727c238d837c44c045c67fff3ac5510588bdc9e90c14718d1c78ac4d4ec2"
     },
     "ach0": {
-      "url": "https://bachthao.com/wp-content/uploads/2024/07/JPG2652_295x270.jpeg"
+      "url": "https://bachthao.com/wp-content/uploads/2024/07/JPG2652_295x270.jpeg",
+      "id": 82798,
+      "path": "/wp-content/uploads/2026/12/JPG2652_295x270.jpeg",
+      "sha256": "fbc39497346df79d52fbb455bf6ca8ddc032515dc748e5ce89d59247a20610f9"
     },
     "ach1": {
-      "url": "https://bachthao.com/wp-content/uploads/2024/07/JPG6701_295x270.jpeg"
+      "url": "https://bachthao.com/wp-content/uploads/2024/07/JPG6701_295x270.jpeg",
+      "id": 82799,
+      "path": "/wp-content/uploads/2026/12/JPG6701_295x270.jpeg",
+      "sha256": "d79263ed8907a37375a97a81e3c0799eb45a1a51586552e3af89a0cad8661f6f"
     },
     "ach2": {
-      "url": "https://bachthao.com/wp-content/uploads/2024/07/jpg6684_295x270.jpeg"
+      "url": "https://bachthao.com/wp-content/uploads/2024/07/jpg6684_295x270.jpeg",
+      "id": 82800,
+      "path": "/wp-content/uploads/2026/12/jpg6684_295x270.jpeg",
+      "sha256": "fd5085d8f2db439c599a8bb6f6524d2a769e80a01fed20e80582200077382c84"
     },
     "ach3": {
-      "url": "https://bachthao.com/wp-content/uploads/2024/07/jpg2057_295x270.jpeg"
+      "url": "https://bachthao.com/wp-content/uploads/2024/07/jpg2057_295x270.jpeg",
+      "id": 82801,
+      "path": "/wp-content/uploads/2026/12/jpg2057_295x270.jpeg",
+      "sha256": "b2274ab78882b337334521d2cd39daf88724da5294b24caede92fb800544449f"
     },
     "ach4": {
-      "url": "https://bachthao.com/wp-content/uploads/2024/07/jpg6084_295x270.jpeg"
+      "url": "https://bachthao.com/wp-content/uploads/2024/07/jpg6084_295x270.jpeg",
+      "id": 82802,
+      "path": "/wp-content/uploads/2026/12/jpg6084_295x270.jpeg",
+      "sha256": "563710ed39771741c30bf83553cdadb669c2340c6b2e2c74c308a9389f573f27"
     },
     "ach5": {
-      "url": "https://bachthao.com/wp-content/uploads/2024/07/jpg1881_295x270.jpeg"
+      "url": "https://bachthao.com/wp-content/uploads/2024/07/jpg1881_295x270.jpeg",
+      "id": 82803,
+      "path": "/wp-content/uploads/2026/12/jpg1881_295x270.jpeg",
+      "sha256": "2fd06bcc1e33118f8059e342c3df182ac8b51f13654cc774e2f3543eb5f3f9f2"
     },
     "ach6": {
-      "url": "https://bachthao.com/wp-content/uploads/2024/07/jpg3974_295x270.jpeg"
+      "url": "https://bachthao.com/wp-content/uploads/2024/07/jpg3974_295x270.jpeg",
+      "id": 82804,
+      "path": "/wp-content/uploads/2026/12/jpg3974_295x270.jpeg",
+      "sha256": "2836ff53bdc80aa9db02630a59ad7353712986f8382f0c5095c47b9d0f4c4aa1"
     }
   },
   "exceptions": [
