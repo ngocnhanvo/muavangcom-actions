@@ -26,16 +26,16 @@ jobs:
               if self.a:self.a[1]+=data
               if self.title:self.t+=data
               self.text.append(data)
-          for url in ['https://muavang.com/','https://muavang.com/tuyen-dung/','https://muavang.ap.vn/','https://muavang.ap.vn/home','https://muavang.ap.vn/tuyen-dung','https://muavang.ap.vn/careers','https://muavang.ap.vn/recruitment']:
+          for url in ['https://muavang.com/viec-lam.html','https://muavang.com/','https://muavang.com/tuyen-dung/','https://muavang.ap.vn/','https://muavang.ap.vn/home','https://muavang.ap.vn/tuyen-dung','https://muavang.ap.vn/careers','https://muavang.ap.vn/recruitment']:
             try:
               req=urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0'})
               with urllib.request.urlopen(req,timeout=20) as response:
                 body=response.read().decode('utf-8','replace');p=P();p.feed(body)
-                print('ROUTE',response.status,url,response.geturl(),p.t.strip(),json.dumps([x for x in p.links if re.search('tuyển dụng|tuyen-dung|careers|recruit|jobs|candidate',str(x),re.I)],ensure_ascii=False))
+                print('ROUTE',response.status,url,response.geturl(),p.t.strip(),('BODY='+(' '.join(x.strip() for x in p.text if x.strip())[:4000])) if 'viec-lam.html' in url else '',json.dumps([x for x in p.links if re.search('tuyển dụng|tuyen-dung|careers|recruit|jobs|candidate',str(x),re.I)],ensure_ascii=False))
             except Exception as e:print('ROUTE_ERROR',url,str(e))
           for id in ['mv_ref_header_vi','mv_ref_header_en']:
             try:
               with urllib.request.urlopen('https://admin.muavang.ap.vn/wp-json/tablepress/v1/table/'+id,timeout=20) as response:
-                d=json.load(response);print('HEADER_TABLE',id,json.dumps([{k:v for k,v in x.items() if 'career' in k} for x in d.get('items',[])],ensure_ascii=False))
+                d=json.load(response);print('HEADER_TABLE',id,json.dumps({k:d.get(k) for k in ['title','fields','items']},ensure_ascii=False)[:4000])
             except Exception as e:print('HEADER_TABLE_ERROR',id,str(e))
           PY
