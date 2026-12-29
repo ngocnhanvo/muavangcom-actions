@@ -1,0 +1,50 @@
+name: Product detail design deployment and acceptance
+on:
+  push:
+    branches: [qa/news-farming-20261229]
+    paths: [.github/workflows/qa-product-detail-final.yml]
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Existing native Build Website
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/muavang-subpage-trigger-build.cjs
+      - name: Product detail live design and function verification
+        run: |
+          mkdir -p evidence
+          node <<'NODE'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict');(async()=>{const b=await chromium.launch();try{
+          const p=await b.newPage({viewport:{width:1440,height:1000}}),base='https://muavang.ap.vn',vi='/san-pham/bap-nep-lai-cam-tu-f1';
+          async function go(path){const r=await p.goto(base+path,{waitUntil:'domcontentloaded',timeout:25000});assert.equal(r.status(),200);await p.evaluate(()=>document.fonts.ready);}
+          let ready=false;const until=Date.now()+420000;while(Date.now()<until){try{await go(vi);if(await p.locator('[data-mv-product-detail]').count()&&await p.locator('[data-language="en"][disabled]').count()){ready=true;break}}catch{}await p.waitForTimeout(3000)}assert.ok(ready,'Product detail deployed marker missing');
+          const en=await p.locator('[data-language="en"]').getAttribute('data-language-href');assert.equal(en,null,'Missing English translation must not point to Vietnamese product');
+          const tests=[{path:vi,lang:'vi',root:'/san-pham'},{path:'/products/waxy-corn-hybrid-thanh-bach-f1',lang:'en',root:'/products'},{path:'/products/white-waxy-corn-hybrid-bach-long-f1',lang:'en',root:'/products'}];
+          for(const t of tests){for(const width of [1440,768,390,320]){
+            await p.setViewportSize({width,height:1000});await go(t.path);await p.locator('#product-main-image').waitFor();
+            await p.waitForFunction(()=>{const i=document.querySelector('#product-main-image');return i.complete&&i.naturalWidth>0});
+            const m=await p.evaluate(()=>{const e=s=>document.querySelector(s),rect=s=>{const a=e(s);if(!a)return null;const b=a.getBoundingClientRect(),c=getComputedStyle(a);return{x:b.x,y:b.y,w:b.width,h:b.height,color:c.color,bg:c.backgroundColor,font:c.fontSize,fit:c.objectFit,text:a.textContent.trim().slice(0,200)}};const img=e('#product-main-image'),a=e('#data-content-wrapper a[href*="quote=1"]'),desc=e('.product-description'),related=e('[data-related-products]');return{h1:rect('main h1'),body:rect('#data-content-wrapper'),image:rect('#product-main-image'),source:img.getAttribute('src'),nw:img.naturalWidth,nh:img.naturalHeight,loading:img.loading,priority:img.fetchPriority,desc:desc.innerHTML,quote:a?{href:a.href,color:getComputedStyle(a).color,bg:getComputedStyle(a).backgroundColor,w:a.getBoundingClientRect().width,h:a.getBoundingClientRect().height}:null,active:[...document.querySelectorAll('#nav a.active')].map(x=>new URL(x.href).pathname),rootCrumb:[...document.querySelectorAll('main nav a')].map(x=>new URL(x.href).pathname),lang:document.documentElement.lang,languageLinks:[...document.querySelectorAll('[data-language]')].map(x=>[x.dataset.language,x.dataset.languageHref]),related:related?[...related.querySelectorAll('article')].map(x=>{const img=x.querySelector('img'),button=x.querySelector('[data-product-quote-button]');return{href:x.querySelector('a').getAttribute('href'),fit:getComputedStyle(img).objectFit,lazy:img.loading,color:getComputedStyle(x.querySelector('h3')).color,button:getComputedStyle(button).backgroundColor}}):[],relatedTitle:rect('[data-related-products] h2'),recentTitle:rect('[data-recently-viewed] h2'),overflow:document.documentElement.scrollWidth>innerWidth}});
+            console.log('PRODUCT_DETAIL_PASS',t.lang,width,JSON.stringify(m));
+            assert.equal(m.lang,t.lang);assert.equal(m.h1.color,'rgb(22, 88, 58)');assert.ok(parseFloat(m.h1.font)<=44);assert.equal(m.image.fit,'contain');assert.equal(m.loading,'eager');assert.equal(m.priority,'high');assert.ok(m.active.includes(t.root));assert.ok(m.rootCrumb.includes(t.root));assert.ok(!m.overflow);assert.ok(m.quote&&m.quote.bg==='rgb(22, 88, 58)'&&m.quote.h>=44);assert.equal(new URL(m.quote.href).searchParams.get('productPath'),t.path);
+            if(t.lang==='en'){assert.ok(m.languageLinks.find(x=>x[0]==='vi')?.[1]?.startsWith('/san-pham/'));}if(t.lang==='vi'){assert.equal(m.desc.trim(),'<p>Giống bắp nếp lai đơn. Liên hệ để được tư vấn thời vụ và điều kiện canh tác.</p>');assert.match(m.source,/BAP-NEP-CAM-TU-F1/);}
+            assert.ok(m.related.length>0);assert.equal(m.relatedTitle.color,'rgb(22, 88, 58)');assert.ok(m.related.every(x=>x.href!==t.path&&x.fit==='contain'&&x.lazy==='lazy'&&x.color==='rgb(22, 88, 58)'&&x.button==='rgb(22, 88, 58)'));
+            if(width===1440||width===390){const s=await p.screenshot({type:'jpeg',quality:70,path:'evidence/'+t.path.split('/').pop()+'-'+width+'-detail.jpg'});console.log('SHOT_DETAIL_'+t.path.split('/').pop()+'_'+width+'='+s.toString('base64'));await p.locator('[data-related-products]').scrollIntoViewIfNeeded();await p.waitForTimeout(300);const r=await p.screenshot({type:'jpeg',quality:70,path:'evidence/'+t.path.split('/').pop()+'-'+width+'-related.jpg'});console.log('SHOT_RELATED_'+t.path.split('/').pop()+'_'+width+'='+r.toString('base64'));}
+          }}
+          // Verify existing CTA by navigating only, not sending any request to merchant.
+          await p.setViewportSize({width:1440,height:1000});
+          for(const t of tests){await go(t.path);const q=p.locator('#data-content-wrapper a[href*="quote=1"]');const href=await q.getAttribute('href');await q.click();await p.waitForURL(u=>u.pathname===new URL(href,base).pathname);assert.equal(new URL(p.url()).searchParams.get('productPath'),t.path);console.log('QUOTE_NAVIGATION_PASS',t.lang);
+          await go(t.path);const related=p.locator('[data-related-products] article a').first();const link=await related.getAttribute('href');await related.click();await p.waitForURL(base+link);assert.equal(await p.locator('[data-mv-product-detail]').count(),1);await go(t.path);await p.locator('[data-recently-viewed]').waitFor({state:'visible'});assert.ok(await p.locator('[data-recent-list] a').count()>0);assert.equal(await p.locator('[data-recent-list] a[href="'+t.path+'"]').count(),0);console.log('RELATED_RECENT_PASS',t.lang);}
+          await go('/giong-dua-hau-thai-tu-f1');assert.equal(await p.locator('[data-mv-editorial-detail="news"]').count(),1);assert.equal(await p.locator('#nav a[href="/tin-tuc"].active').count(),1);assert.ok(await p.locator('[data-related-post]').count()>0);console.log('ARTICLE_REGRESSION_PASS');
+          }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: product-detail-design-evidence
+          path: evidence
