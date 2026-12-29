@@ -1,0 +1,43 @@
+name: Commerce migration read-only source and route inventory
+on:
+  push:
+    branches: [qa/news-farming-20261229]
+    paths: [.github/workflows/qa-commerce-inventory.yml]
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: d1a9972e232188bd52b64900ca6fe89626202e30
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: target
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/marineaqua-astro
+          ref: 3bade037fe76710a4c27a3e5ebbf8ac0a9db60bb
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: source
+      - name: Inventory source and target file paths only
+        run: |
+          for repo in target source; do
+            echo "=== $repo $(git -C $repo rev-parse HEAD) ==="
+            git -C "$repo" ls-files | grep -Ei '(^|/)(cart|checkout|account|order|orders|user|login|register|payment|shipping|coupon|session|auth|forgot|password)[^/]*([/.]|$)' | grep -vE '(^|/)\.env|lock|secret' | head -250
+          done
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Read public CMS route definitions and anonymous storefront pages
+        run: |
+          node <<'NODE'
+          const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();try{
+          const p=await b.newPage({viewport:{width:1440,height:900}});
+          for(const [site,wp] of [['https://muavang.ap.vn','https://admin.muavang.ap.vn'],['https://marine-aqua.vn','https://admin.marine-aqua.vn']]){
+            const response=await p.request.get(wp+'/wp-json/wp/v2/pages?status=publish&per_page=100&_fields=id,slug,title,acf',{timeout:20000});let records=[];if(response.ok()){let total=Math.min(4,Number(response.headers()['x-wp-totalpages']||1));records=await response.json();for(let n=2;n<=total;n++){const r=await p.request.get(wp+'/wp-json/wp/v2/pages?status=publish&per_page=100&page='+n+'&_fields=id,slug,title,acf');if(r.ok())records.push(...await r.json())}}
+            const filtered=records.map(q=>({id:q.id,slug:q.slug,title:q.title?.rendered,key:q.acf?.key,action:q.acf?.action,lang:q.acf?.product_lang?.value||q.acf?.product_lang})).filter(q=>/cart|checkout|account|order|login|register|payment|password|gio-hang|thanh-toan|tai-khoan|don-hang|dang-nhap|dang-ky|mat-khau/i.test([q.slug,q.key,q.action].join(' ')));
+            console.log('CMS_COMMERCE_ROUTES',site,response.status(),JSON.stringify(filtered));
+            for(const q of filtered){try{let r=await p.goto(site+'/'+q.slug,{waitUntil:'domcontentloaded',timeout:15000});const m=await p.evaluate(()=>({title:document.querySelector('main h1')?.innerText||document.title,lang:document.documentElement.lang,forms:[...document.querySelectorAll('main form')].map(f=>({action:f.getAttribute('action'),method:f.getAttribute('method'),fields:[...f.querySelectorAll('input[name],select[name]')].map(i=>i.name)})),commerceLinks:[...document.querySelectorAll('header a[href],main a[href]')].map(a=>a.getAttribute('href')).filter(h=>/cart|checkout|account|order|login|register|payment|gio-hang|thanh-toan|tai-khoan|don-hang|dang-nhap|dang-ky/i.test(h)).slice(0,20)}));console.log('ROUTE_PROBE',site,q.slug,r?.status(),JSON.stringify(m));}catch(e){console.log('ROUTE_PROBE_ERROR',q.slug,String(e.message).slice(0,160))}}
+            const r=await p.goto(site,{waitUntil:'domcontentloaded'});const h=await p.evaluate(()=>({commerceLinks:[...document.querySelectorAll('header a[href],.top a[href],header button')].map(a=>({href:a.getAttribute('href'),text:a.innerText||a.getAttribute('aria-label')})).filter(a=>/cart|checkout|account|order|login|register|gio-hang|thanh-toan|tai-khoan|don-hang|dang-nhap|dang-ky|giỏ hàng|đăng nhập/i.test(JSON.stringify(a))).slice(0,30)}));console.log('HOME_COMMERCE',site,r?.status(),JSON.stringify(h));
+          }
+          }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
