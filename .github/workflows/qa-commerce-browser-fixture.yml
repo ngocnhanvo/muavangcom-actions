@@ -1,0 +1,96 @@
+name: Commerce final isolated native page browser fixture
+on:
+  push:
+    branches: ['qa/news-farming-20261229']
+    paths: ['.github/workflows/qa-commerce-browser-fixture.yml']
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 7fb7a113dba0691f0fbab455577df7bf7cde2250
+          path: actions-hub
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: 506f488764f2ff5ee16d23146ea013e519a93edb
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: source
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Restore exact established main image/data cache read-only
+        uses: actions/cache/restore@v4
+        with:
+          path: source/.cache
+          key: muavang-prod-dot-cache-v3-${{ runner.os }}-commerce-fixture-${{ github.run_id }}
+          restore-keys: |
+            muavang-prod-dot-cache-v3-${{ runner.os }}-
+            muavang-prod-dot-cache-v2-${{ runner.os }}-
+      - name: Prepare isolated 14 draft page fixtures, never save cache
+        working-directory: source
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        run: |
+          set -eu
+          test -s .cache/data.json
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const f='.cache/data.json', c=JSON.parse(fs.readFileSync(f,'utf8'));
+          const fixture=JSON.parse(fs.readFileSync('../actions-hub/tests/muavang-commerce-pages-fixture.json','utf8'));
+          if(!Array.isArray(c.pages)||c.pages.length<10||fixture.pages.length!==14)throw Error('Expected established cache and exact fixture');
+          const existing=new Set(c.pages.map(p=>p.slug));
+          if(fixture.pages.some(p=>existing.has(p.slug)))throw Error('Expected no public commerce pages in baseline');
+          c.pages.push(...fixture.pages);fs.writeFileSync(f,JSON.stringify(c));
+          console.log('LOCAL_ONLY_FIXTURE',fixture.pages.length,'NO CMS WRITES');
+          JS
+          python3 - <<'PY'
+          import os,re
+          from pathlib import Path
+          data=os.environ['ENV_FILE']
+          assert re.search(r'(?m)^WC_URL\s*=\s*["\']?https://admin\.muavang\.ap\.vn/?["\']?\s*$',data)
+          assert re.search(r'(?m)^WC_URL_CLIENT\s*=\s*["\']?https://muavang\.ap\.vn/?["\']?\s*$',data)
+          data=re.sub(r'(?m)^(cacheAll|MUAVANG_FRESH_LIVE_SOURCES)\s*=.*$', '', data)+'\ncacheAll=true\nMUAVANG_FRESH_LIVE_SOURCES=false\n'
+          assert 'ESC_SESSION_SECRET=' not in data
+          Path('.env').write_text(data,encoding='utf-8')
+          PY
+      - name: Build isolated source, no deploy
+        working-directory: source
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build-git
+          node --check dist/server/entry.mjs
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          pages=json.loads(Path('dist/client/data/cms-common.json').read_text())['pages']
+          expected=json.loads(Path('../actions-hub/tests/muavang-commerce-pages-fixture.json').read_text())['pages']
+          for p in expected:
+              assert any(x['id']==p['id'] and x['slug']==p['slug'] and x['key']==p['key'] for x in pages), p['slug']
+          print('LOCAL_FIXTURE_ROUTES_IN_GENERATED_DATA=14')
+          PY
+      - name: Install isolated Chromium
+        working-directory: actions-hub
+        run: npm install --no-save --no-package-lock playwright@1.56.1 && npx playwright install --with-deps chromium
+      - name: Run browser fixtures, no real transaction or email
+        working-directory: source
+        run: |
+          set -e
+          HOST=127.0.0.1 PORT=4321 rootDir=dist/ node --env-file=.env dist/server/entry.mjs >"$RUNNER_TEMP/mv-qa-ssr.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; rm -f .env' EXIT
+          for i in $(seq 1 40); do curl -fSs 'http://127.0.0.1:4321/' >/dev/null && break; sleep 1; done
+          node ../actions-hub/scripts/qa-commerce-browser-fixture.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: commerce-local-only-browser-evidence
+          path: actions-hub/commerce-browser-evidence/
+          if-no-files-found: ignore
