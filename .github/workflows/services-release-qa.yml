@@ -1,0 +1,87 @@
+name: Release and verify services layouts
+on:
+  push:
+    branches: [qa/services-layout-20261229]
+    paths: ['.github/workflows/services-release-qa.yml']
+permissions:
+  contents: read
+concurrency:
+  group: muavang-services-release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0 lighthouse@13.9.1
+      - name: Existing native production trigger
+        if: github.run_attempt == 1
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/muavang-subpage-trigger-build.cjs
+      - name: Wait for new layout and 4 images on both locales
+        run: |
+          node <<'JS'
+          (async()=>{for(let i=0;i<60;i++){let a=[];for(const route of ['/dich-vu','/services']){try{const r=await fetch('https://muavang.ap.vn'+route+'?services='+Date.now(),{signal:AbortSignal.timeout(15000)});const s=await r.text();a.push(r.ok&&s.includes('data-mv-services-layout')&&s.includes('data-mv-service-item')&&s.includes('bonsai-6748'))}catch{a.push(false)}}if(a.every(Boolean)){console.log('SERVICES_LAYOUT_LIVE');return}await new Promise(r=>setTimeout(r,10000))}throw Error('New layout not public after timeout')})().catch(e=>{console.error(e.message);process.exitCode=1})
+          JS
+      - name: Browser desktop and mobile QA
+        run: |
+          node <<'JS'
+          const assert=require('node:assert/strict'),fs=require('node:fs'),{chromium}=require('playwright');const expected={
+          'dich-vu':['Tư vấn khoa học nông nghiệp','Sách khoa học kỹ thuật nông nghiệp','Khuyến nông – Truyền thông kỹ thuật nông nghiệp','Dịch vụ chăm sóc cây cảnh'],
+          'services':['Agricultural science consulting','Agricultural science and technical books','Agricultural extension and technical outreach','Garden and ornamental plant care']};
+          (async()=>{const browser=await chromium.launch({args:['--no-sandbox']});let errors=[];fs.mkdirSync('evidence',{recursive:true});try{
+          for(const route of Object.keys(expected))for(const width of [1440,768,390,320]){const p=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});try{
+          let response;for(let a=0;a<3;a++){try{response=await p.goto('https://muavang.ap.vn/'+route+'?qa='+Date.now(),{waitUntil:'domcontentloaded',timeout:25000});break;}catch(e){if(a===2)throw e;}}
+          assert.equal(response.status(),200);const items=p.locator('[data-mv-service-item]');await items.first().waitFor();assert.equal(await items.count(),4);assert.deepEqual(await items.locator('h2').allTextContents(),expected[route]);assert.equal(await p.locator('main h1').count(),1);
+          const imgs=items.locator('img');assert.equal(await imgs.count(),4);for(let i=0;i<4;i++){const img=imgs.nth(i);assert.equal(await img.getAttribute('loading'),i===0?'eager':'lazy');assert.match(await img.getAttribute('src'),/^\/images\//);await img.scrollIntoViewIfNeeded();await img.evaluate(x=>x.decode());assert.ok(await img.evaluate(x=>x.naturalWidth>0));}
+          const links=await items.locator('a').evaluateAll(xs=>xs.map(a=>new URL(a.href).pathname));assert.deepEqual(links,Array(4).fill(route==='dich-vu'?'/lien-he':'/contact'));
+          assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await p.evaluate(()=>window.scrollTo(0,0));await p.waitForTimeout(300);await p.screenshot({path:'evidence/'+route+'-'+width+'.png',fullPage:true});console.log('SERVICES_PUBLIC_PASS',route,width);
+          }catch(e){errors.push({route,width,error:String(e.message).split('\n')[0]});}finally{await p.close();}}
+          for(const [route,contact] of [['dich-vu','lien-he'],['services','contact']]){const p=await browser.newPage();try{await p.goto('https://muavang.ap.vn/'+route,{waitUntil:'domcontentloaded'});await p.locator('[data-mv-service-item] a').first().click();await p.waitForURL(u=>u.pathname.replace(/\/$/,'')==='/'+contact);console.log('CTA_PASS',route,contact);}catch(e){errors.push({route,error:String(e.message).split('\n')[0]})}finally{await p.close()}}
+          }finally{await browser.close()}assert.equal(errors.length,0,JSON.stringify(errors));})().catch(e=>{console.error(String(e.message));process.exitCode=1});
+          
+          JS
+      - name: Native Page and Visual Builder acceptance
+        if: always()
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');const {observe,verifyEditor}=require('./scripts/muavang-subpages-editor.cjs');const origin='https://admin.muavang.ap.vn';fs.mkdirSync('evidence/builder',{recursive:true});
+          (async()=>{const browser=await chromium.launch({args:['--no-sandbox']}),ctx=await browser.newContext({viewport:{width:1440,height:950}});try{
+          const login=await ctx.newPage();await login.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded',timeout:45000});await login.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);await login.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);await login.locator('#wp-submit').click();await login.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:45000});
+          for(const [id,locale,table] of [[82688,'vi','mv_sub_services_vi'],[82691,'en','mv_sub_services_en']]){const edit=await ctx.newPage();await edit.goto(origin+'/wp-admin/post.php?post='+id+'&action=edit',{waitUntil:'domcontentloaded',timeout:45000});await edit.locator('#content-tmce').click();verifyEditor([table],await observe(edit));console.log('NATIVE_EDITOR_PASS',id,locale,table);
+          const link=edit.getByRole('link',{name:'ESC Visual Builder',exact:true});await link.waitFor({state:'visible',timeout:45000});const target=await link.getAttribute('href');assert.ok(target);const b=await ctx.newPage();await b.goto(new URL(target,origin).href,{waitUntil:'domcontentloaded',timeout:45000});
+          let frame;for(let i=0;i<120&&!frame;i++){for(const f of b.frames())if(await f.locator('[data-mv-services-layout]').count().catch(()=>0)){frame=f;break}if(!frame)await b.waitForTimeout(500)}
+          assert.ok(frame,'Service preview not loaded');const rows=frame.locator('[data-mv-service-item]');assert.equal(await rows.count(),4);
+          for(let i=0;i<4;i++){const row=rows.nth(i);for(const field of ['eyebrow','title','description','button_text'])assert.equal(await row.locator('[data-esc-builder-cell-field="'+field+'"]').count(),1);const img=row.locator('[data-esc-builder-image-field="image"]');assert.equal(await img.count(),1);await row.scrollIntoViewIfNeeded();await row.locator('[data-esc-builder-cell-field="title"]').click();await b.waitForTimeout(250);const state=await row.evaluate(e=>{let els=[e,...e.querySelectorAll('*')];for(let p=e.parentElement;p&&p!==document.body;p=p.parentElement)els.push(p);return els.some(x=>{const s=getComputedStyle(x);return /selected|highlight|marked/i.test(typeof x.className==='string'?x.className:'')||x.getAttribute('aria-selected')==='true'||parseFloat(s.outlineWidth)>0})});assert.ok(state,'No selection highlight');const body=await b.locator('body').innerText();assert.ok(body.includes(table)&&/Sửa|Edit/.test(body));await b.screenshot({path:'evidence/builder/'+locale+'-'+i+'.png'});console.log('BUILDER_ROW_PASS',locale,i+1);}
+          await b.close();await edit.close();}
+          }finally{await browser.close()}})().catch(e=>{console.error(String(e.message).split('\n')[0]);process.exitCode=1});
+          
+          JS
+      - name: Lighthouse accessibility and performance
+        if: always()
+        run: |
+          mkdir -p evidence
+          export CHROME_PATH=$(node -e "console.log(require('playwright').chromium.executablePath())")
+          for route in dich-vu services; do
+            for mode in mobile desktop; do
+              preset=""
+              [ "$mode" = desktop ] && preset="--preset=desktop"
+              npx --no-install lighthouse "https://muavang.ap.vn/$route" --only-categories=accessibility,performance $preset --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" --output=json --output-path="evidence/$route-$mode.json" --quiet
+            done
+          done
+          node <<'JS'
+          const fs=require('fs'),assert=require('node:assert/strict');
+          for(const route of ['dich-vu','services'])for(const mode of ['mobile','desktop']){const a=JSON.parse(fs.readFileSync('evidence/'+route+'-'+mode+'.json'));const c=a.audits['color-contrast'];console.log('LIGHTHOUSE',route,mode,JSON.stringify({a11y:a.categories.accessibility.score,performance:a.categories.performance.score,LCP:a.audits['largest-contentful-paint'].numericValue,SI:a.audits['speed-index'].numericValue,CLS:a.audits['cumulative-layout-shift'].numericValue,contrast:c.score}));assert.equal(c.score,1);assert.equal(c.details.items.length,0);assert.equal(a.categories.accessibility.score,1);}
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: services-production-evidence
+          path: evidence/
