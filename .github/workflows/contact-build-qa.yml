@@ -1,0 +1,88 @@
+name: Contact candidate visual QA
+on:
+  push:
+    branches: [qa/contact-layout-20261229]
+    paths: ['.github/workflows/contact-build-qa.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 25
+    if: github.repository == 'ngocnhanvo/muavangcom-actions'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: 5e1671cb7ef9a06603324f60b0b6cfe4f1a2c808
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: pnpm install --frozen-lockfile
+      - run: npm install --prefix /tmp/contact-browser --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+
+      - name: Wait for native table readback
+        run: |
+          node --input-type=commonjs <<'JS'
+          const assert=require('node:assert/strict');(async()=>{for(let i=0;i<60;i++){try{let all=true;for(const lang of ['vi','en']){const r=await fetch('https://admin.muavang.ap.vn/wp-json/tablepress/v1/table/mv_sub_contact_'+lang+'?qa='+Date.now(),{signal:AbortSignal.timeout(10000)});const d=await r.json();all&&=d.items?.length===15&&d.items?.some(x=>x.kind==='form'&&Number(x.form_id)>0);}if(all){console.log('CONTACT_DATA_READY');return;}}catch{}await new Promise(r=>setTimeout(r,5000))}throw Error('Contact CMS contract not ready');})().catch(e=>{console.error(e.message);process.exitCode=1});
+          JS
+      - name: Local build with published child CMS data (no deploy)
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os,re
+          from pathlib import Path
+          data=os.environ['ENV_FILE']
+          assert re.search(r'(?m)^WC_URL\s*=\s*["\']?https://admin\.muavang\.ap\.vn/?["\']?\s*$',data)
+          assert re.search(r'(?m)^WC_URL_CLIENT\s*=\s*["\']?https://muavang\.ap\.vn/?["\']?\s*$',data)
+          data=re.sub(r'(?m)^cacheAll\s*=.*$', '', data)+'\ncacheAll=false\n'
+          Path('.env').write_text(data,encoding='utf-8')
+          PY
+          pnpm run build-git
+          HOST=127.0.0.1 PORT=4321 rootDir=dist/ node --env-file=.env dist/server/entry.mjs > /tmp/contact-local-node.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; rm -f .env' EXIT
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:4321/lien-he >/dev/null && break; sleep 1; done
+          node --input-type=commonjs <<'JS'
+          const {chromium}=require('/tmp/contact-browser/node_modules/playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
+          (async()=>{fs.mkdirSync('evidence',{recursive:true});const b=await chromium.launch({args:['--no-sandbox']});try{
+            for(const path of ['/lien-he','/contact'])for(const w of [1440,768,390,320]){
+              const p=await b.newPage({viewport:{width:w,height:900}}),errors=[];
+              p.on('pageerror',e=>errors.push(e.message));
+              const response=await p.goto('http://127.0.0.1:4321'+path,{waitUntil:'domcontentloaded',timeout:60000});assert.equal(response.status(),200);
+              await p.locator('[data-mv-contact-layout]').waitFor({timeout:10000});
+              assert.equal(await p.locator('main h1').count(),1);assert.equal(await p.locator('main').innerText().then(t=>/\$info\.|@\[/.test(t)),false);
+              const form=p.locator('form[data-mv-contact-form]');await form.waitFor({timeout:15000});
+              assert.equal(await form.locator('[required]').count(),5);assert.match(await form.getAttribute('action'),/^https:\/\/admin\.muavang\.ap\.vn\/wp-json\/contact-form-7\/v1\/contact-forms\/\d+\/feedback$/);
+              assert.equal(await p.locator('main a[href="tel:02866587941"]').count(),1);assert.equal(await p.locator('main a[href="mailto:info@muavang.com"]').count(),1);
+              const overflow=await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);assert.equal(overflow,false,'horizontal overflow '+w);
+              await p.screenshot({path:'evidence/'+path.slice(1)+'-'+w+'.png',fullPage:true,animations:'disabled'});
+              if(w===1440){
+                let calls=0,mode='mail_failed';
+                await p.route('https://admin.muavang.ap.vn/wp-json/contact-form-7/v1/contact-forms/*/feedback',async route=>{calls++;assert.equal(route.request().method(),'POST');assert.match(route.request().postData()||'',/name="your-name"/);await route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({status:mode})});});
+                const button=form.locator('button[type=submit]');await button.click();assert.equal(calls,0);
+                for(const [n,v] of [['your-name','Synthetic QA'],['tel-598','0000000000'],['text-285','Synthetic QA'],['your-email','qa@example.invalid'],['your-message','Synthetic intercepted request only']])await form.locator('[name="'+n+'"]').fill(v);
+                await button.click();await form.locator('[data-mv-contact-status]').filter({hasText:path==='/contact'?'could not be sent':'Chưa gửi được'}).waitFor();
+                assert.equal(calls,1);assert.equal(await form.locator('[name="your-name"]').inputValue(),'Synthetic QA');
+                mode='mail_sent';await button.click();await form.locator('[data-mv-contact-status]').filter({hasText:path==='/contact'?'was sent':'Đã gửi liên hệ'}).waitFor();assert.equal(calls,2);assert.equal(await form.locator('[name="your-name"]').inputValue(),'');
+                console.log('INTERCEPTED_SEND_ERROR_RESET_PASS',path);
+              }
+              console.log('CONTACT_BROWSER_PASS',path,w,'pageErrors',errors.length);assert.equal(errors.length,0,errors.join('; '));await p.close();
+            }
+          }finally{await b.close()}})().catch(e=>{console.error(e.message);process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: contact-candidate-screenshots
+          path: evidence/
