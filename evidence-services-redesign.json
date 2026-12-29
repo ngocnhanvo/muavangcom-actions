@@ -1,0 +1,105 @@
+{
+  "design_mode": "subpage-dual-baseline",
+  "knowledge_revision": "b47b4d44ff2cf6229dfce4548f42d5d03d2255f5",
+  "source_sha": "007710b13a854c263a830de7e845fec2dd3582da",
+  "design_reference": "https://muavang.ap.vn/ (approved home; green cream, yellow accent, alternating asymmetric imagery, full-width wrap, line dividers and restrained CTA)",
+  "content_source": "https://bachthao.com/dich-vu/",
+  "pages": [
+    {
+      "id": 82688,
+      "locale": "vi",
+      "key": "mv-services",
+      "route": "/dich-vu",
+      "table": "mv_sub_services_vi"
+    },
+    {
+      "id": 82691,
+      "locale": "en",
+      "key": "mv-services",
+      "route": "/services",
+      "table": "mv_sub_services_en"
+    }
+  ],
+  "content_mapping": [
+    {
+      "source": "https://bachthao.com/tu-van-khoa-hoc-nong-nghiep/",
+      "vi": "Tư vấn khoa học nông nghiệp",
+      "en": "Agricultural science consulting",
+      "image": "944283992294376250013768001243301845925888n-9118.webp",
+      "image_source": "Existing Mua Vang homepage ESC Table",
+      "physical_row": 3,
+      "fields": [
+        "eyebrow",
+        "title",
+        "description",
+        "button_text",
+        "link",
+        "image"
+      ]
+    },
+    {
+      "source": "https://bachthao.com/sach-khoa-hoc-ky-thuat-nong-nghiep/",
+      "vi": "Sách khoa học kỹ thuật nông nghiệp",
+      "en": "Agricultural science and technical books",
+      "image": "bo-tieu-chi-xay-dung-nong-thon-moi-8076.webp",
+      "image_source": "Existing Mua Vang homepage ESC Table",
+      "physical_row": 4,
+      "fields": [
+        "eyebrow",
+        "title",
+        "description",
+        "button_text",
+        "link",
+        "image"
+      ]
+    },
+    {
+      "source": "https://bachthao.com/khuyen-nong-truyen-thong-ky-thuat-nong-nghiep/",
+      "vi": "Khuyến nông – Truyền thông kỹ thuật nông nghiệp",
+      "en": "Agricultural extension and technical outreach",
+      "image": "5632images10433853trienkhai-1408.webp",
+      "image_source": "Existing Mua Vang homepage ESC Table",
+      "physical_row": 5,
+      "fields": [
+        "eyebrow",
+        "title",
+        "description",
+        "button_text",
+        "link",
+        "image"
+      ]
+    },
+    {
+      "source": "https://bachthao.com/dich-vu-cham-soc-cay-canh/",
+      "vi": "Dịch vụ chăm sóc cây cảnh",
+      "en": "Garden and ornamental plant care",
+      "image": "bonsai-6748.webp",
+      "image_source": "Existing Mua Vang homepage ESC Table",
+      "physical_row": 6,
+      "fields": [
+        "eyebrow",
+        "title",
+        "description",
+        "button_text",
+        "link",
+        "image"
+      ]
+    }
+  ],
+  "scope_notes": [
+    "Redesign existing service overview only. First two external detail pages contained placeholder body text; do not reproduce filler or invent claims. Third page historical example not presented as current service guarantee.",
+    "Existing target has no service-detail pages; retain localized contact CTA, do not link to unavailable legacy URL. Individual detail-page migration is outside this release."
+  ],
+  "browser_evidence": {
+    "baseline": "https://github.com/ngocnhanvo/muavangcom-actions/actions/runs/52474514595",
+    "cms_audit": "https://github.com/ngocnhanvo/muavangcom-actions/actions/runs/52474898873",
+    "source_qa": "https://github.com/ngocnhanvo/muavangcom-actions/actions/runs/52475206926"
+  },
+  "gates": {
+    "source_compile": "PASS 34 routes, 73 Vitest files, Tailwind",
+    "native_cms": "pending",
+    "public_browser": "pending",
+    "design_family": "pending",
+    "accessibility": "pending"
+  }
+}
