@@ -1,0 +1,27 @@
+name: Locate existing PHP release mechanism
+on:
+  push:
+    branches: ['qa/news-farming-20261229']
+    paths: ['.github/workflows/qa-commerce-release-inventory.yml']
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Existing action paths and deploy contracts
+        shell: bash
+        run: |
+          git ls-files | grep -Ei '(workflow|deploy|release|ftps|build)' | head -200
+          git grep -n -l -Ei 'deploy.*php|php.*deploy|php_source|php_repo' | head -100 || true
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-php
+          ref: f17bb4568ec517e2806037940af60296a1c6536d
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+          path: php-source
+      - name: PHP release source paths
+        run: git -C php-source ls-files | grep -Ei '(workflow|deploy|release|ftps)' | head -100 || true
