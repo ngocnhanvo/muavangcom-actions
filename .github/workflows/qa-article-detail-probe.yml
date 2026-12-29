@@ -1,0 +1,49 @@
+name: Article detail visual probe
+on:
+  push:
+    branches: [qa/news-farming-20261229]
+    paths: [.github/workflows/qa-article-detail-probe.yml]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: main
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: astro
+      - run: |
+          git -C astro rev-parse HEAD
+          find astro/src -iname '*postdetail*' -o -iname '*postspage*'
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - run: |
+          mkdir -p evidence
+          node <<'NODE'
+          const {chromium}=require('playwright'),fs=require('fs');
+          (async()=>{const b=await chromium.launch({headless:true});try{
+            const home='https://muavang.ap.vn';
+            const p=await b.newPage({viewport:{width:1440,height:1100}});
+            await p.goto(home+'/tin-tuc',{waitUntil:'domcontentloaded'});await p.locator('[data-mv-post-card]').first().waitFor();
+            const news=await p.locator('[data-mv-post-card] a[href]').first().getAttribute('href');
+            for (const [label,path] of [['home','/'],['news',news],['recruit','/chung-toi-luon-trai-tham-va-don-nhan-tai'],['recruit-en','/always-welcome-all-of-excellent-candidates-to-our-company']]) {
+              for (const width of (label==='recruit'?[1440,390]:[1440])) {
+                await p.setViewportSize({width,height:1100});
+                const r=await p.goto(new URL(path,home).href,{waitUntil:'domcontentloaded'});
+                await p.waitForTimeout(1500);
+                await p.evaluate(()=>document.fonts.ready);
+                console.log('ROUTE',label,width,r.status(),p.url(),await p.locator('main').innerText().then(x=>x.slice(0,1300)));
+                console.log('GEOMETRY',JSON.stringify(await p.evaluate(()=>[...document.querySelectorAll('main h1,main article,main img,main .prose')].slice(0,12).map(e=>({tag:e.tagName,classes:e.className,w:e.getBoundingClientRect().width,h:e.getBoundingClientRect().height,fs:getComputedStyle(e).fontSize,src:e.currentSrc})))));
+                const img=await p.screenshot({path:'evidence/'+label+'-'+width+'.jpg',type:'jpeg',quality:65});
+                console.log('SHOT_'+label+'_'+width+'='+img.toString('base64'));
+                await p.screenshot({path:'evidence/'+label+'-'+width+'-full.png',fullPage:true});
+              }
+            }
+          }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: article-detail-before
+          path: evidence
