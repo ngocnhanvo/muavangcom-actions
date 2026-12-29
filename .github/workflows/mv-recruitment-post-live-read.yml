@@ -12,12 +12,17 @@ jobs:
     steps:
       - run: |
           python3 - <<'PY'
-          import urllib.request,re,html,time
-          for s in ['tuyen-dung','careers','chung-toi-luon-trai-tham-va-don-nhan-tai','always-welcome-all-of-excellent-candidates-to-our-company']:
+          import urllib.request,re,html,time,json
+          for id in [82725,82734,82846,82847]:
+            try:
+              with urllib.request.urlopen('https://admin.muavang.ap.vn/wp-json/wp/v2/posts/'+str(id)+'?_fields=id,slug,status,acf,date,content',timeout=20) as r:
+                d=json.load(r);print('NATIVE_POST',id,json.dumps({k:v for k,v in d.get('acf',{}).items() if k in ['action','key','product_lang','origin_page_id']},ensure_ascii=False),len(d.get('content',{}).get('rendered','')))
+            except Exception as e:print('NATIVE_ERROR',id,str(e))
+          for s in ['giong-dua-hau-nhat-vang-f1','watermelon-hybrid-nhat-vang-f1','tuyen-dung','careers','chung-toi-luon-trai-tham-va-don-nhan-tai','always-welcome-all-of-excellent-candidates-to-our-company']:
             u='https://muavang.ap.vn/'+s+'?qa='+str(time.time())
             try:
               with urllib.request.urlopen(u,timeout=20) as r:
                 t=r.read().decode('utf8','replace')
-                print('PUBLIC_ROUTE',s,r.status,r.geturl(),'h1=',re.findall(r'<h1[^>]*>(.*?)</h1>',t,re.S)[:2],'cards=',re.findall(r'data-mv-post-card="([^"]*)"',t),'total=',re.findall(r'data-mv-post-total="([^"]*)"',t),'intro=',t.count('data-mv-editorial-intro'),'title=',re.findall(r'<title>(.*?)</title>',t,re.S)[:1])
+                print('PUBLIC_ROUTE',s,r.status,r.geturl(),'h1=',re.findall(r'<h1[^>]*>(.*?)</h1>',t,re.S)[:2],'cards=',re.findall(r'data-mv-post-card="([^"]*)"',t),'total=',re.findall(r'data-mv-post-total="([^"]*)"',t),'intro=',t.count('data-mv-editorial-intro'),'title=',re.findall(r'<title>(.*?)</title>',t,re.S)[:1],'bodyMarkers=',('977 Kha' in t),'main=',re.findall(r'<main[^>]*>(.*?)</main>',t,re.S)[:1] and re.sub('<[^>]+>',' ',re.findall(r'<main[^>]*>(.*?)</main>',t,re.S)[0])[:400])
             except Exception as e:print('PUBLIC_ERROR',s,str(e))
           PY
