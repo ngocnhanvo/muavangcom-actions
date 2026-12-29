@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "id": "recruitment-post-20261229",
+  "status": "done",
+  "goal": "Make recruitment list identical to News layout, add one real source recruitment article with localized variants.",
+  "scope": "Native posts 82846 VI/82847 EN, media attachment 82845; detach only intro native mounts from pages 82836/82839 preserving both tables. Existing News posts retained. Native standard PostDetails action only on the two posts.",
+  "repositories": {
+    "ngocnhanvo/muavangcom-astro": {
+      "branch": "main",
+      "sha": "fc15e340dbcf17956130960a1ea34bdb20e7d497"
+    }
+  },
+  "decisions": [
+    {
+      "decision": "Reuse existing PostsPage and shared DateHelper/card/grid; native role detection extended by canonical localized slugs after intro detach. Existing PostDetails renderer/action copied from working native News posts, no new renderer.",
+      "reason": "Native per-page visibility API fail-closed HTTP503 baseline (Live Build setting unavailable); do not toggle settings. Native exact detach same verified News mechanism, preserve native tables and Page metadata. Focused source/production style scanner PASS."
+    },
+    {
+      "decision": "Source Bách Thảo exact real articles IDs299/793, dated 2024-07-09 and 2024-12-12, both original source body Vietnamese; VI verbatim body and EN faithful translation, date and factual content preserved; explicit historical contact note with current localized contact link.",
+      "reason": "Historical contact differs from current target site; avoid misleading user. Exact source original media jpg3501_445x365.jpeg 445×365 shared native WP attachment 82845, 31529 bytes SHA256 9d30cd3a91bbeeea660de38686be5d65a2737a220a7ed9af300617f8d0bed1dc. Original visible WP date kept, target GMT properly converted UTC+7."
+    },
+    {
+      "decision": "Native PostDetails action correction only after detail 200 lacked body; source REST confirmed existing News Post action PostDetails/key empty while recruitment action empty.",
+      "reason": "Both posts updated via native ACF action; preserved content, date, media, category, locale/relation. Actual detail ready in 2806ms without additional Full Build. Whole publish-to-ready 433442ms includes repair and checks, not normal live latency."
+    }
+  ],
+  "checks": {
+    "source": {
+      "status": "pass",
+      "url": "https://github.com/ngocnhanvo/muavangcom-actions/actions/runs/52511756585",
+      "summary": "Focused shared listing and exact existing production Tailwind scanner PASS.",
+      "shas": {
+        "ngocnhanvo/muavangcom-astro": "fc15e340dbcf17956130960a1ea34bdb20e7d497"
+      }
+    },
+    "staging": {
+      "status": "not_applicable"
+    },
+    "deployment": {
+      "status": "pass",
+      "url": "https://github.com/ngocnhanvo/muavangcom-actions/actions/runs/52512326013",
+      "summary": "One native Full Build exact source SHA success; later native action-only repair #52513304698 refreshed without rebuild.",
+      "shas": {
+        "ngocnhanvo/muavangcom-astro": "fc15e340dbcf17956130960a1ea34bdb20e7d497"
+      }
+    },
+    "live": {
+      "status": "pass",
+      "url": "https://github.com/ngocnhanvo/muavangcom-actions/actions/runs/52511978365",
+      "summary": "4 localized public desktop/mobile menu/list/card/detail checks, exact media/date and historical source text, no intro, one card, both native Builder preview PASS, 10 News posts unchanged. Artifact 18139809114.",
+      "shas": {
+        "ngocnhanvo/muavangcom-astro": "fc15e340dbcf17956130960a1ea34bdb20e7d497"
+      }
+    }
+  },
+  "blockers": [],
+  "next_step": null
+}
