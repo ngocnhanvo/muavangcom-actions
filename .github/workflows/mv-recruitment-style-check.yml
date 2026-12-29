@@ -1,0 +1,27 @@
+name: Run exact recruitment production style contract
+on:
+  push:
+    branches: [qa/news-farming-20261229]
+    paths: ['.github/workflows/mv-recruitment-style-check.yml']
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: d5e5114bb107dfac29477fa8842b82d2f001529b
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = d5e5114bb107dfac29477fa8842b82d2f001529b
+          echo '0655734c7802872cc136ac56172524a33894dbc00c2be75a8102f1d9f568eea8  config/esc-table-style-baseline.json' | sha256sum -c -
+          echo '52ae8ab2556481b106cae411ab98b698f10bf14b14574639af74644c912bf93c  scripts/esc-table-style-contract.mjs' | sha256sum -c -
+          node --test tests/style-contract.node.mjs tests/muavang-editorial-listing.node.test.mjs
+          node scripts/esc-table-style-contract.mjs
