@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "id": "cms-native-article-body-nav-20261229",
+  "status": "done",
+  "goal": "Remove automatic featured image injection from article detail and restore original native previous/next/related posts; retain CMS image ordering and formatting.",
+  "scope": "Astro shared PostDetails, existing RelatedPosts, existing getPost SSR query and nav fallback, existing article image tests. No WordPress writes, no ProductDetails changes.",
+  "repositories": {
+    "ngocnhanvo/muavangcom-astro": {
+      "branch": "main",
+      "sha": "373094d33383a1b1a4fc4a43584333ddf0dbb533"
+    }
+  },
+  "decisions": [
+    {
+      "decision": "CMS is authoritative for article body. Remove automatic feature image and two-column side slot; single readable column wraps existing ExtractHTML. Keep featured image on cards/metadata; inline images processed by existing articleImages (structure/order/dimensions/inline attrs preserved) and explicit CMS heading style not overwritten by default heading rules.",
+      "reason": "User correction; actual live screenshots and native inventory showed article CMS has 0 inline images but feature side image was injected. Unit fixture verifies two inline images, caption, alignment, style, dimensions in exact source order without creating native test data."
+    },
+    {
+      "decision": "REUSE existing getPost(...relate=true) and backend same-category/locale query; SSR renders native prev/next and RelatedPosts, existing AJAX fallback fixed to deployed relate=true&limit=1 only for unresolved legacy caller. Related cards remain outside article body.",
+      "reason": "Probe #52528252296 demonstrated pre-editorial SSR false flag and navigation=true returned null; relate=true returns native adjacent/related. Current native data used once, no redundant browser AJAX. One-post recruitment correctly lacks siblings."
+    }
+  ],
+  "checks": {
+    "source": {
+      "status": "pass",
+      "url": "https://github.com/ngocnhanvo/muavangcom-actions/actions/runs/52529160957",
+      "summary": "Astro compile/source contracts, inline image fixture, full Vitest and Node and style scanner PASS.",
+      "shas": {
+        "ngocnhanvo/muavangcom-astro": "373094d33383a1b1a4fc4a43584333ddf0dbb533"
+      }
+    },
+    "staging": {
+      "status": "not_applicable"
+    },
+    "deployment": {
+      "status": "pass",
+      "url": "https://github.com/ngocnhanvo/muavangcom-actions/actions/runs/52529624510",
+      "summary": "One native production Full Build success.",
+      "shas": {
+        "ngocnhanvo/muavangcom-astro": "373094d33383a1b1a4fc4a43584333ddf0dbb533"
+      }
+    },
+    "live": {
+      "status": "pass",
+      "url": "https://github.com/ngocnhanvo/muavangcom-actions/actions/runs/52530018865",
+      "summary": "16 real VI/EN widths for Nhật Vàng/Thái Tử/Careers; body matches independent native ordered tag/text/style/align/width/height/alt; no unsolicited image; title and breadcrumb/back correct; click prev/next/related real routes both locales; Japan article 4 related next only, middle Thái Tử both prev/next + 3 related; recruitment none genuine; no AJAX duplicate; product unaffected. Actual screenshots reviewed. Artifact 18147343477. TTFB measured 387-1241ms, not controlled before/after comparison. No CMS writes.",
+      "shas": {
+        "ngocnhanvo/muavangcom-astro": "373094d33383a1b1a4fc4a43584333ddf0dbb533"
+      }
+    }
+  },
+  "blockers": [],
+  "next_step": null
+}
