@@ -1,0 +1,52 @@
+name: Mua Vang baseline image and LCP audit
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-lcp-baseline.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: muavang-lcp-audit
+  cancel-in-progress: false
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0 lighthouse@13.9.1
+      - name: Baseline production DOM and network
+        run: |
+          mkdir -p evidence
+          cat > /tmp/lcp.cjs <<'JS'
+          const {chromium}=require(process.cwd()+'/node_modules/playwright');const fs=require('node:fs');
+          (async()=>{const b=await chromium.launch({headless:true,args:['--no-sandbox']});
+          for(const lang of ['vi','en'])for(const width of [390,1440]){const p=await b.newPage({viewport:{width,height:width===390?844:900},deviceScaleFactor:width===390?2:1});let req=[];p.on('response',async r=>{if(r.request().resourceType()==='image')req.push({url:r.url(),status:r.status()})});
+          await p.goto('https://muavang.ap.vn'+(lang==='vi'?'/':'/home'),{waitUntil:'load',timeout:45000});
+          await p.waitForTimeout(500);const data=await p.evaluate(()=>({imgs:[...document.images].map(e=>({class:e.className,region:e.closest('section,header,footer')?.id||e.closest('section,header,footer')?.className,src:e.getAttribute('src'),srcset:e.srcset,sizes:e.sizes,current:e.currentSrc,loading:e.loading,priority:e.fetchPriority,w:Math.round(e.getBoundingClientRect().width),top:Math.round(e.getBoundingClientRect().top),loaded:e.complete&&e.naturalWidth>0})),preloads:[...document.querySelectorAll('link[rel=preload][as=image]')].map(e=>e.outerHTML),resources:performance.getEntriesByType('resource').filter(r=>/\.(webp|jpg|png)(\?|$)/.test(r.name)).map(r=>({url:r.name,bytes:r.transferSize,start:r.startTime,end:r.responseEnd}))}));data.req=req;const filename='evidence/'+lang+'-'+width;fs.writeFileSync(filename+'.json',JSON.stringify(data,null,2));console.log(JSON.stringify({lang,width,imgs:data.imgs,preloads:data.preloads,requests:req.length,bytes:data.resources.reduce((a,r)=>a+r.bytes,0)}));await p.screenshot({path:filename+'.png'});await p.close()}await b.close()})().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+          node /tmp/lcp.cjs
+      - name: Lighthouse performance baseline
+        run: |
+          export CHROME_PATH=$(node -e "console.log(require('playwright').chromium.executablePath())")
+          for lang in vi en; do
+            route=/
+            [ "$lang" = en ] && route=/home
+            for mode in mobile desktop; do
+              preset=""
+              [ "$mode" = desktop ] && preset="--preset=desktop"
+              for i in 1 2 3; do
+                npx --no-install lighthouse "https://muavang.ap.vn$route" --only-categories=performance $preset --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" --output=json --output-path="evidence/$lang-$mode-$i-lh.json" --quiet
+              done
+            done
+          done
+          node - <<'JS'
+          const fs=require('fs');for(const f of fs.readdirSync('evidence').filter(x=>x.endsWith('-lh.json'))){const r=JSON.parse(fs.readFileSync('evidence/'+f));console.log('LH',f,JSON.stringify({lcp:r.audits['largest-contentful-paint'].numericValue,fcp:r.audits['first-contentful-paint'].numericValue,cls:r.audits['cumulative-layout-shift'].numericValue,score:r.categories.performance.score,lcpElement:r.audits['largest-contentful-paint-element']?.details,breakdown:r.audits['lcp-breakdown-insight']?.details,discovery:r.audits['lcp-discovery-insight']?.details,total:r.audits['total-byte-weight']?.numericValue}))}
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: muavang-lcp-baseline
+          path: evidence/
