@@ -1,8 +1,5 @@
 name: Mua Vang empty image slot regression and release
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/muavang-about-empty-photo.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -65,7 +62,7 @@ jobs:
           php -l source-php/wp-content/plugins/esc-visual-builder/includes/image-editor-ui.php
           php source-php/tests/muavang-empty-photo.test.php
       - name: Deploy the two image adapter files using existing protected FTPS transport
-        if: github.run_attempt == 1
+        if: false # completed one-time deployment; keep regression runnable
         env:
           ENV_FILE: ${{ secrets.ENV_FILE }}
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
@@ -84,6 +81,7 @@ jobs:
           PY
           python3 scripts/muavang-php-live-release.py
   browser:
+    if: false # completed one-time build; use muavang-about-photo-qa.yml for read-only QA
     needs: php
     runs-on: ubuntu-latest
     container: mcr.microsoft.com/playwright:v1.64.0-noble
