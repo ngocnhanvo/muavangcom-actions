@@ -1,0 +1,30 @@
+name: Inspect actual existing Builder version provenance contract
+on:
+  push:
+    branches: ['qa/news-farming-20261229']
+    paths: ['.github/workflows/qa-commerce-builder-version-contract.yml']
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: 767940f88f30676d8c1cfd042201107590b523be
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+          path: astro
+      - name: Existing version and preview usage
+        working-directory: astro
+        run: |
+          git grep -n -E 'rendered_version|escBuilderPreview|data-esc-rendered-version' -- src | cut -c1-280 | head -130
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-php
+          ref: 80a4cc3e58a6773ab6687e33810d207b8c577c1c
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+          path: php
+      - name: Existing table version rules
+        working-directory: php
+        run: git grep -n -E 'rendered_version|data-esc-rendered-version' -- wp-content/plugins/esc-visual-builder wp-content/plugins/esc-table wp-content/themes/vibe-code-theme/inc/tablepress | cut -c1-280 | head -100
