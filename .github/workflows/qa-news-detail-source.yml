@@ -1,0 +1,39 @@
+name: Shared editorial article source regression
+on:
+  push:
+    branches: [qa/news-farming-20261229]
+    paths: [.github/workflows/qa-news-detail-source.yml]
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: 2e6b370a53f3d0ebdbd0099dbbbffded6e53d0be
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: |
+          test "$(git rev-parse HEAD)" = 2e6b370a53f3d0ebdbd0099dbbbffded6e53d0be
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';import assert from 'node:assert/strict';import {createRequire} from 'node:module';
+          const {transform}=await import(createRequire(import.meta.resolve('astro/package.json')).resolve('@astrojs/compiler'));
+          const detail=readFileSync('src/astro/pages/PostDetails.astro','utf8');const result=await transform(detail,{filename:'PostDetails.astro'});assert.equal(result.diagnostics.filter(x=>x.severity===1).length,0);
+          for(const slug of ['careers','tuyen-dung','news','tin-tuc','farming-knowledge','kien-thuc-nha-nong'])assert.ok(detail.includes('"'+slug+'"'));
+          assert.match(detail,/categories_detail\?\.some\(category => category.slug === c.slug\)/);
+          assert.match(detail,/data-mv-editorial-detail=\{editorialCategory\?\.role\}/);
+          assert.match(detail,/\<ExtractHTML page=\{currentPage\}/);assert.match(detail,/DateHelper\.format/);
+          assert.match(detail,/data-mv-recruitment-image=\{editorialCategory\?\.role === "recruitment"/);
+          assert.doesNotMatch(detail,/giong-dua-hau-nhat-vang-f1/);
+          console.log('SHARED_EDITORIAL_ARTICLE_CONTRACT_PASS');
+          NODE
+          pnpm exec vitest run --exclude src/lib/wordpress/builderInfoBindings.test.mjs --exclude 'tests/*.node.test.mjs'
+          node --test src/lib/wordpress/builderInfoBindings.test.mjs tests/*.node.test.mjs
+          node scripts/esc-table-style-contract.mjs
