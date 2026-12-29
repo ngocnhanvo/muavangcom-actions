@@ -1,0 +1,52 @@
+name: Recently viewed product alignment probe
+on:
+  push:
+    branches: [qa/news-farming-20261229]
+    paths: [.github/workflows/qa-recent-products-probe.yml]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: main
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: astro
+      - run: |
+          git -C astro rev-parse HEAD
+          grep -Rnl 'RecentlyViewedProducts' astro/src | head -40
+          grep -Rnl 'product-grid\|data-product-card\|product-card' astro/src/astro/pages astro/src/astro/components/Product | head -30
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - run: |
+          mkdir -p evidence
+          node <<'NODE'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict');(async()=>{const b=await chromium.launch();try{
+            const p=await b.newPage({viewport:{width:1440,height:1000}});const home='https://muavang.ap.vn',url=home+'/san-pham/danh-muc-hat-giong';
+            await p.goto(url,{waitUntil:'domcontentloaded'});
+            const links=await p.locator('main a[href]').evaluateAll(as=>as.map(a=>({href:a.getAttribute('href'),text:a.innerText.trim().slice(0,60),c:a.className})).filter(a=>a.href&&!a.href.startsWith('#')).slice(0,80));console.log('CATEGORY_LINKS',JSON.stringify(links));
+            const clean=await p.locator('[data-recently-viewed]').count();console.log('INITIAL_RECENT',clean,clean?await p.locator('[data-recently-viewed]').isVisible():null);
+            // Identify actual product links from rendered cards, not fixture or localStorage injection.
+            const candidate=await p.locator('main a[href]').evaluateAll(as=>as.map(a=>({href:a.getAttribute('href'),text:a.innerText.trim(),img:a.querySelector('img')?.alt||''})).filter(a=>a.href&&a.href.includes('/san-pham/')&&a.href.split('/').filter(Boolean).length>=3&&a.img).map(a=>a.href));
+            console.log('CANDIDATES',JSON.stringify(candidate.slice(0,12)));
+            let recorded=[];
+            for(const href of [...new Set(candidate)].slice(0,15)){await p.goto(new URL(href,home).href,{waitUntil:'domcontentloaded'});if(await p.locator('[data-recent-product]').count()){await p.waitForTimeout(300);recorded.push(p.url());if(recorded.length>=2)break}}
+            if(!recorded.length){
+              // Fall back to the actual category child listing if direct page links only taxonomy.
+              await p.goto(url,{waitUntil:'domcontentloaded'});
+              for(const href of [...new Set(links.map(a=>a.href).filter(u=>u?.includes('/san-pham/')&&u!==url))].slice(0,12)){await p.goto(new URL(href,home).href,{waitUntil:'domcontentloaded'});if(await p.locator('[data-recent-product]').count()){await p.waitForTimeout(300);recorded.push(p.url());if(recorded.length>=2)break}}
+            }
+            console.log('VISITED',JSON.stringify(recorded));assert.ok(recorded.length,'No real product detail visited');
+            for(const [name,route] of [['category',url],['detail',recorded[0]]]) for(const width of [1440,390]){
+              await p.setViewportSize({width,height:1000});await p.goto(route,{waitUntil:'domcontentloaded'});const s=p.locator('[data-recently-viewed]');await s.waitFor({state:'visible',timeout:15000});await s.scrollIntoViewIfNeeded();await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(350);
+              const metrics=await p.evaluate(()=>{let s=document.querySelector('[data-recently-viewed]'),p=s.previousElementSibling;function rect(e){let r=e.getBoundingClientRect(),c=getComputedStyle(e);return {tag:e.tagName,cl:String(e.className),x:r.x,w:r.width,h:r.height,color:c.color,font:c.fontSize,text:(e.innerText||'').slice(0,100)}}return {recent:rect(s),title:rect(s.querySelector('h2')),list:rect(s.querySelector('[data-recent-list]')),card:rect(s.querySelector('[data-recent-list] a')),previous:p?rect(p):null,headings:[...document.querySelectorAll('main h1,main h2,main h3')].slice(0,25).map(rect),grids:[...document.querySelectorAll('main [class*="grid"]')].slice(0,14).map(rect)}});
+              console.log('METRICS',name,width,JSON.stringify(metrics));let img=await p.screenshot({path:'evidence/'+name+'-'+width+'.jpg',type:'jpeg',quality:70});console.log('SHOT_'+name+'_'+width+'='+img.toString('base64'));
+            }
+          }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recently-viewed-baseline
+          path: evidence
