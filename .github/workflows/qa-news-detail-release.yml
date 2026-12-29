@@ -1,0 +1,70 @@
+name: Restore target article native content and release shared editorial detail
+on:
+  push:
+    branches: [qa/news-farming-20261229]
+    paths: [.github/workflows/qa-news-detail-release.yml]
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Native WordPress content-only restoration of two authorized localized posts
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          mkdir -p evidence
+          node <<'NODE'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('fs'),crypto=require('crypto');(async()=>{const b=await chromium.launch();try{
+          const wp='https://admin.muavang.ap.vn',p=await b.newPage(),req=p.request;
+          const src=await req.get('https://bachthao.com/wp-json/wp/v2/posts/200?_fields=id,slug,title,content,featured_media,date');const source=await src.json();assert.equal(src.status(),200);assert.equal(source.id,200);assert.equal(source.featured_media,201);assert.equal(source.slug,'giong-dua-hau-nhat-vang-f1');
+          for(const fact of ['Nhật Bản','quanh năm','kháng bệnh cao','2 trái/cây','2,5- 3,0','12-13% brix','58 -65','2,3-2,5 m','0,4 m','1000 -1100','2,5 gói'])assert.ok(source.content.rendered.includes(fact),'Missing exact source fact '+fact);
+          const srcEn=await req.get('https://bachthao.com/wp-json/wp/v2/posts/779?_fields=id,slug,content,featured_media,date');const enSource=await srcEn.json();assert.equal(srcEn.status(),200);assert.equal(enSource.id,779);assert.equal(enSource.slug,'watermelon-hybrid-nhat-vang-f1');assert.equal(enSource.featured_media,201);assert.equal(enSource.content.rendered,'');
+          await p.goto(wp+'/wp-login.php',{waitUntil:'domcontentloaded'});await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);await p.locator('#wp-submit').click();await p.waitForURL(u=>u.origin===wp&&u.pathname.includes('/wp-admin/'),{timeout:45000});
+          const n=await req.get(wp+'/wp-admin/admin-ajax.php?action=rest-nonce');const nonce=(await n.text()).trim();assert.ok(nonce&&nonce!=='0'&&nonce!=='-1');const headers={'X-WP-Nonce':nonce,Accept:'application/json'};
+          const specs=[
+          {id:82725,slug:'giong-dua-hau-nhat-vang-f1',lang:'vi',category:1771,date:'2024-07-05T04:16:14',old:'Nhật Vàng F1 có ruột vàng cam',content:'<p>Giống dưa hấu lai Nhật Vàng F1 được nhập khẩu từ Nhật Bản. Giống có thể trồng quanh năm, cây khỏe, khả năng kháng bệnh cao và thích nghi rộng. Trong điều kiện đất tốt, có thể duy trì 2 trái/cây.</p><h2>Đặc điểm giống</h2><ul><li>Trọng lượng trái: 2,5–3,0 kg/trái.</li><li>Ruột vàng cam nhạt; độ ngọt 12–13 Brix.</li><li>Thu hoạch sau 58–65 ngày kể từ khi gieo.</li></ul><h2>Thông số gieo trồng</h2><ul><li>Khoảng cách hàng: 2,3–2,5 m.</li><li>Khoảng cách cây: 0,4 m.</li><li>Mật độ: 1.000–1.100 cây/1.000 m².</li><li>Lượng giống: 2,5 gói/1.000 m².</li></ul>'},
+          {id:82734,slug:'watermelon-hybrid-nhat-vang-f1',lang:'en',category:1772,date:'2024-12-12T01:37:56',old:'Nhật Vàng F1 has yellow-orange flesh',content:'<p>Nhật Vàng F1 is a hybrid watermelon variety imported from Japan. It can be grown year-round, with vigorous plants, high disease resistance and broad adaptability. Under good soil conditions, two fruits per plant can be maintained.</p><h2>Variety characteristics</h2><ul><li>Fruit weight: 2.5–3.0 kg per fruit.</li><li>Light yellow-orange flesh; sweetness of 12–13 Brix.</li><li>Harvest 58–65 days after sowing.</li></ul><h2>Planting specifications</h2><ul><li>Row spacing: 2.3–2.5 m.</li><li>Plant spacing: 0.4 m.</li><li>Density: 1,000–1,100 plants per 1,000 m².</li><li>Seed quantity: 2.5 packets per 1,000 m².</li></ul>'}];
+          const records=[];const invariant=x=>({id:x.id,slug:x.slug,date:x.date,date_gmt:x.date_gmt,status:x.status,title:x.title.raw,media:x.featured_media,categories:x.categories,acf:x.acf});
+          for(const spec of specs){const url=wp+'/wp-json/wp/v2/posts/'+spec.id;const r=await req.get(url+'?context=edit',{headers});assert.equal(r.status(),200);const before=await r.json();assert.equal(before.slug,spec.slug);assert.equal(before.date,spec.date);assert.equal(before.status,'publish');assert.equal(before.featured_media,82724);assert.ok(before.categories.includes(spec.category));assert.ok(before.content.raw.includes(spec.old),'Native article no longer matches authorized baseline');records.push({spec,url,before,snapshot:invariant(before)});}
+          fs.writeFileSync('evidence/native-article-before.json',JSON.stringify(records.map(r=>({id:r.spec.id,content:r.before.content.raw,identity:r.snapshot})),null,2));
+          const applied=[];
+          try{for(const r of records){const w=await req.post(r.url,{headers:{...headers,'Content-Type':'application/json'},data:{content:r.spec.content}});assert.equal(w.status(),200,'Native update failed '+r.spec.id);applied.push(r);
+          const read=await req.get(r.url+'?context=edit',{headers});assert.equal(read.status(),200);const after=await read.json();assert.deepEqual(invariant(after),r.snapshot,'Unexpected native identity/taxonomy/media/ACF change');assert.equal(after.content.raw,r.spec.content);console.log('POST_CONTENT_ONLY_PASS',r.spec.id,crypto.createHash('sha256').update(after.content.raw).digest('hex'));}}
+          catch(e){for(const r of applied.reverse()){const back=await req.post(r.url,{headers:{...headers,'Content-Type':'application/json'},data:{content:r.before.content.raw}});if(!back.ok())console.error('Rollback verification required',r.spec.id)}throw e}
+          console.log('SOURCE_ORACLE_PASS 200/779, same media201, full verified VI facts translated to EN; no other record writes');
+          }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
+      - name: Existing native Build Website
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/muavang-subpage-trigger-build.cjs
+      - name: Verify actual localized article through News listing and responsive screenshots
+        run: |
+          node <<'NODE'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict');(async()=>{const b=await chromium.launch();try{
+          const base='https://muavang.ap.vn',p=await b.newPage({viewport:{width:1440,height:1000}}),specs=[['vi','/tin-tuc','/giong-dua-hau-nhat-vang-f1','05/07/2024',['Nhật Bản','2 trái/cây','2,3–2,5 m','0,4 m','1.000–1.100','2,5 gói']],['en','/news','/watermelon-hybrid-nhat-vang-f1','12/12/2024',['Japan','two fruits per plant','2.3–2.5 m','0.4 m','1,000–1,100','2.5 packets']]];
+          const until=Date.now()+420000;let ready=false;while(Date.now()<until){try{const r=await p.goto(base+specs[0][2],{waitUntil:'domcontentloaded',timeout:15000});if(r?.ok()&&await p.locator('[data-mv-editorial-detail="news"]').count()&&await p.locator('#article-content h2').count()===2){ready=true;break}}catch{}await p.waitForTimeout(3000)}assert.ok(ready,'Exact shared News detail and restored native content not ready after build deadline');
+          for(const [lang,list,detail,date,facts] of specs){
+            await p.goto(base+list,{waitUntil:'domcontentloaded',timeout:30000});const card=p.locator('[data-mv-post-card="'+detail.slice(1)+'"]');await card.waitFor();await card.locator('a[href]').first().click();await p.waitForURL(base+detail,{timeout:30000});
+            for(const width of [1440,768,390,320]){
+              await p.setViewportSize({width,height:1000});const r=await p.goto(base+detail,{waitUntil:'domcontentloaded',timeout:30000});assert.equal(r.status(),200);await p.locator('[data-mv-editorial-detail="news"]').waitFor();await p.evaluate(()=>document.fonts.ready);await p.waitForFunction(()=>{const i=document.querySelector('[data-mv-editorial-image]');return i?.complete&&i.naturalWidth>0&&[...document.querySelectorAll('.share-btn')].every(a=>a.getAttribute('href')!=='#')});
+              const m=await p.evaluate(()=>{const h=document.querySelector('main h1'),body=document.querySelector('#article-content'),img=document.querySelector('[data-mv-editorial-image]');return{heading:h.innerText,color:getComputedStyle(h).color,font:parseFloat(getComputedStyle(h).fontSize),copyWidth:body.getBoundingClientRect().width,body:body.innerText,heads:[...body.querySelectorAll('h2')].map(h=>({label:h.innerText,color:getComputedStyle(h).color,font:getComputedStyle(h).fontSize})),list:body.querySelectorAll('li').length,img:[img.naturalWidth,img.naturalHeight,img.getBoundingClientRect().width,img.currentSrc],overflow:document.documentElement.scrollWidth>innerWidth,share:[...document.querySelectorAll('.share-btn')].map(a=>a.getAttribute('aria-label')),navigation:[...document.querySelectorAll('#post-navigation a')].filter(a=>!a.hidden).map(a=>a.getAttribute('href'))}});
+              assert.equal(m.color,'rgb(22, 88, 58)');assert.ok(m.font>=30&&m.font<=48);assert.ok(m.copyWidth<=850);assert.ok(!m.overflow);assert.equal(m.heads.length,2);assert.equal(m.list,7);assert.ok(m.heads.every(h=>h.color==='rgb(22, 88, 58)'));for(const fact of facts)assert.ok(m.body.includes(fact),'Missing source fact '+fact);assert.ok(m.img[2]<=m.img[0]+1);assert.ok(m.img[3].includes('jpg8328'));assert.ok(m.share.every(x=>x.startsWith(lang==='vi'?'Chia sẻ qua':'Share via')));assert.ok(!m.navigation.some(x=>x===detail));assert.equal(await p.locator('main h1').count(),1);assert.ok((await p.locator('main time').first().innerText()).includes(date));
+              const back=p.getByRole('link',{name:lang==='vi'?'Quay lại tin tức':'Back to news'});assert.equal(new URL(await back.getAttribute('href'),base).pathname,list);
+              console.log('NEWS_DETAIL_PASS',lang,width,JSON.stringify({...m,body:m.body.slice(0,80)}));const img=await p.screenshot({type:'jpeg',quality:70,path:'evidence/news-'+lang+'-'+width+'.jpg'});if(width===1440||width===390)console.log('SHOT_news_'+lang+'_'+width+'='+img.toString('base64'));await p.screenshot({path:'evidence/news-'+lang+'-'+width+'-full.png',fullPage:true});
+            }
+          }
+          for(const [lang,detail] of [['vi','/chung-toi-luon-trai-tham-va-don-nhan-tai'],['en','/always-welcome-all-of-excellent-candidates-to-our-company']]){await p.setViewportSize({width:1440,height:1000});await p.goto(base+detail,{waitUntil:'domcontentloaded'});assert.equal(await p.locator('[data-mv-editorial-detail="recruitment"]').count(),1);assert.equal(await p.locator('[data-mv-recruitment-image]').count(),1);assert.ok((await p.locator('#article-content').innerText()).includes('muavangseed@gmail.com'));console.log('RECRUITMENT_REGRESSION_PASS',lang)}
+          await p.goto(base+'/san-pham/bap-nep-lai-cam-tu-f1',{waitUntil:'domcontentloaded'});assert.equal(await p.locator('[data-mv-editorial-detail]').count(),0);assert.equal(await p.locator('[data-recent-product]').count(),1);console.log('PRODUCT_DETAIL_UNCHANGED_PASS');
+          }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: news-editorial-production
+          path: evidence
