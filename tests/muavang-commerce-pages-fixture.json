@@ -1,0 +1,2177 @@
+{
+  "purpose": "LOCAL QA ONLY: normalized Pages records for cachedData.pages, not native WordPress readback. rendered_version is a synthetic fixture, never deploy or use for a real Builder Save.",
+  "pages": [
+    {
+      "id": 82855,
+      "idP": "",
+      "slugP": "",
+      "key": "ssr-cart",
+      "action": "CartPage",
+      "lang": "vi",
+      "ssr": true,
+      "slug": "gio-hang",
+      "label": "Giỏ hàng",
+      "title": "Giỏ hàng",
+      "description": "",
+      "content": "",
+      "cssmore": "",
+      "image": {
+        "vi": {
+          "src": "",
+          "alt": "Giỏ hàng"
+        }
+      },
+      "ogImage": "",
+      "robot": {
+        "index": "noindex",
+        "follow": "nofollow"
+      },
+      "tablePress": [],
+      "categories_detail": [],
+      "contents": [
+        {
+          "type": "shortcode",
+          "shortcode": "cart_ui_vi",
+          "data": {
+            "id": "cart_ui_vi",
+            "fields": [
+              {
+                "key": "key",
+                "label": "Khóa"
+              },
+              {
+                "key": "label",
+                "label": "Nhãn"
+              }
+            ],
+            "items": [
+              {
+                "key": "cart",
+                "label": "Giỏ hàng"
+              },
+              {
+                "key": "checkout",
+                "label": "Thanh toán"
+              },
+              {
+                "key": "complete",
+                "label": "Hoàn tất"
+              },
+              {
+                "key": "cart_title",
+                "label": "Giỏ hàng của bạn"
+              },
+              {
+                "key": "cart_empty",
+                "label": "Giỏ hàng trống."
+              },
+              {
+                "key": "cart_shop_now",
+                "label": "Tiếp tục mua sắm"
+              },
+              {
+                "key": "cart_select",
+                "label": "Chọn một dòng"
+              },
+              {
+                "key": "product",
+                "label": "Sản phẩm"
+              },
+              {
+                "key": "quantity",
+                "label": "Số lượng"
+              },
+              {
+                "key": "price",
+                "label": "Đơn giá"
+              },
+              {
+                "key": "summary_title",
+                "label": "Tổng cộng"
+              },
+              {
+                "key": "summary_total",
+                "label": "Tổng tiền"
+              },
+              {
+                "key": "summary_subtotal",
+                "label": "Tạm tính"
+              },
+              {
+                "key": "summary_discount",
+                "label": "Giảm giá"
+              },
+              {
+                "key": "summary_tax",
+                "label": "Thuế"
+              },
+              {
+                "key": "submit_button",
+                "label": "Tiến hành thanh toán"
+              },
+              {
+                "key": "coupon_none",
+                "label": "Không có mã giảm giá"
+              },
+              {
+                "key": "coupon_code",
+                "label": "Mã giảm giá"
+              },
+              {
+                "key": "demo_product",
+                "label": "Sản phẩm minh họa"
+              },
+              {
+                "key": "demo_notice",
+                "label": "Dữ liệu minh họa"
+              }
+            ],
+            "rendered_version": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        }
+      ]
+    },
+    {
+      "id": 82858,
+      "idP": 82855,
+      "slugP": "gio-hang",
+      "key": "ssr-cart",
+      "action": "CartPage",
+      "lang": "en",
+      "ssr": true,
+      "slug": "cart",
+      "label": "Cart",
+      "title": "Cart",
+      "description": "",
+      "content": "",
+      "cssmore": "",
+      "image": {
+        "en": {
+          "src": "",
+          "alt": "Cart"
+        }
+      },
+      "ogImage": "",
+      "robot": {
+        "index": "noindex",
+        "follow": "nofollow"
+      },
+      "tablePress": [],
+      "categories_detail": [],
+      "contents": [
+        {
+          "type": "shortcode",
+          "shortcode": "cart_ui_en",
+          "data": {
+            "id": "cart_ui_en",
+            "fields": [
+              {
+                "key": "key",
+                "label": "Key"
+              },
+              {
+                "key": "label",
+                "label": "Label"
+              }
+            ],
+            "items": [
+              {
+                "key": "cart",
+                "label": "Cart"
+              },
+              {
+                "key": "checkout",
+                "label": "Checkout"
+              },
+              {
+                "key": "complete",
+                "label": "Complete"
+              },
+              {
+                "key": "cart_title",
+                "label": "Your cart"
+              },
+              {
+                "key": "cart_empty",
+                "label": "Your cart is empty."
+              },
+              {
+                "key": "cart_shop_now",
+                "label": "Shop now"
+              },
+              {
+                "key": "cart_select",
+                "label": "Sel"
+              },
+              {
+                "key": "product",
+                "label": "Product"
+              },
+              {
+                "key": "quantity",
+                "label": "Quantity"
+              },
+              {
+                "key": "price",
+                "label": "Price"
+              },
+              {
+                "key": "summary_title",
+                "label": "Total"
+              },
+              {
+                "key": "summary_total",
+                "label": "Total"
+              },
+              {
+                "key": "summary_subtotal",
+                "label": "Subtotal"
+              },
+              {
+                "key": "summary_discount",
+                "label": "Discount"
+              },
+              {
+                "key": "summary_tax",
+                "label": "Tax"
+              },
+              {
+                "key": "submit_button",
+                "label": "Proceed to checkout"
+              },
+              {
+                "key": "coupon_none",
+                "label": "No coupon"
+              },
+              {
+                "key": "coupon_code",
+                "label": "Coupon"
+              },
+              {
+                "key": "demo_product",
+                "label": "Sample product"
+              },
+              {
+                "key": "demo_notice",
+                "label": "Preview only"
+              }
+            ],
+            "rendered_version": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        }
+      ]
+    },
+    {
+      "id": 82861,
+      "idP": "",
+      "slugP": "",
+      "key": "ssr-checkout",
+      "action": "CheckoutPage",
+      "lang": "vi",
+      "ssr": true,
+      "slug": "thanh-toan",
+      "label": "Thanh toán",
+      "title": "Thanh toán",
+      "description": "",
+      "content": "",
+      "cssmore": "",
+      "image": {
+        "vi": {
+          "src": "",
+          "alt": "Thanh toán"
+        }
+      },
+      "ogImage": "",
+      "robot": {
+        "index": "noindex",
+        "follow": "nofollow"
+      },
+      "tablePress": [],
+      "categories_detail": [],
+      "contents": [
+        {
+          "type": "shortcode",
+          "shortcode": "checkout_ui_vi",
+          "data": {
+            "id": "checkout_ui_vi",
+            "fields": [
+              {
+                "key": "key",
+                "label": "Khóa"
+              },
+              {
+                "key": "label",
+                "label": "Nhãn"
+              }
+            ],
+            "items": [
+              {
+                "key": "cart",
+                "label": "Giỏ hàng"
+              },
+              {
+                "key": "checkout",
+                "label": "Thanh toán"
+              },
+              {
+                "key": "complete",
+                "label": "Hoàn tất"
+              },
+              {
+                "key": "login_text",
+                "label": "Nếu trước đây bạn đã mua hàng của chúng tôi, vui lòng đăng nhập. Nếu bạn là khách hàng mới, vui lòng tiếp tục nhập phần thông tin thanh toán."
+              },
+              {
+                "key": "login_username",
+                "label": "Nhập tài khoản hoặc email..."
+              },
+              {
+                "key": "login_password",
+                "label": "Nhập mật khẩu"
+              },
+              {
+                "key": "login_button",
+                "label": "Đăng nhập"
+              },
+              {
+                "key": "login_remember",
+                "label": "Ghi nhớ mật khẩu"
+              },
+              {
+                "key": "login_lost_password",
+                "label": "Quên mật khẩu?"
+              },
+              {
+                "key": "billing_title",
+                "label": "Thông tin thanh toán"
+              },
+              {
+                "key": "billing_personal",
+                "label": "Cá nhân"
+              },
+              {
+                "key": "billing_organization",
+                "label": "Tổ chức"
+              },
+              {
+                "key": "billing_name",
+                "label": "Tên chủ thể *"
+              },
+              {
+                "key": "billing_id_number",
+                "label": "CCCD/MSDN"
+              },
+              {
+                "key": "billing_phone",
+                "label": "Số điện thoại *"
+              },
+              {
+                "key": "billing_email",
+                "label": "Email *"
+              },
+              {
+                "key": "billing_address",
+                "label": "Địa chỉ *"
+              },
+              {
+                "key": "billing_create_account",
+                "label": "Tạo tài khoản mới?"
+              },
+              {
+                "key": "billing_account_username",
+                "label": "Tài khoản (Email)"
+              },
+              {
+                "key": "billing_account_username_placeholder",
+                "label": "Nhập email ở trên..."
+              },
+              {
+                "key": "billing_account_password",
+                "label": "Mật khẩu mới *"
+              },
+              {
+                "key": "billing_account_password_placeholder",
+                "label": "Nhập mật khẩu cho tài khoản mới"
+              },
+              {
+                "key": "billing_note",
+                "label": "Ghi chú đơn hàng"
+              },
+              {
+                "key": "cart_title",
+                "label": "Giỏ hàng của bạn"
+              },
+              {
+                "key": "cart_empty",
+                "label": "Giỏ hàng trống."
+              },
+              {
+                "key": "cart_shop_now",
+                "label": "Mua sắm"
+              },
+              {
+                "key": "cart_select",
+                "label": "Chọn một dòng"
+              },
+              {
+                "key": "summary_title",
+                "label": "Tổng cộng"
+              },
+              {
+                "key": "summary_subtotal",
+                "label": "Tạm tính"
+              },
+              {
+                "key": "summary_discount",
+                "label": "Giảm giá"
+              },
+              {
+                "key": "summary_tax",
+                "label": "Thuế"
+              },
+              {
+                "key": "payment_title",
+                "label": "Phương thức thanh toán"
+              },
+              {
+                "key": "payment_bacs",
+                "label": "Chuyển khoản ngân hàng"
+              },
+              {
+                "key": "payment_paypal",
+                "label": "PayPal (Đang bảo trì)"
+              },
+              {
+                "key": "policy_privacy_text",
+                "label": "Thông tin cá nhân của bạn sẽ được sử dụng để xử lý đơn hàng, tăng trải nghiệm sử dụng website, và cho các mục đích cụ thể khác đã được mô tả trong"
+              },
+              {
+                "key": "policy_privacy_link",
+                "label": "chính sách bảo mật"
+              },
+              {
+                "key": "terms_text",
+                "label": "Tôi đồng ý với"
+              },
+              {
+                "key": "terms_link",
+                "label": "Thỏa thuận sử dụng"
+              },
+              {
+                "key": "terms_and",
+                "label": "và"
+              },
+              {
+                "key": "terms_policy_link",
+                "label": "Chính sách bảo vệ dữ liệu cá nhân"
+              },
+              {
+                "key": "submit_button",
+                "label": "Thanh toán"
+              },
+              {
+                "key": "more_maintain",
+                "label": "Đang bảo trì"
+              },
+              {
+                "key": "payment_checking",
+                "label": "Đang kiểm tra phương thức thanh toán…"
+              },
+              {
+                "key": "payment_unavailable",
+                "label": "Chưa có phương thức thanh toán khả dụng. Vui lòng liên hệ cửa hàng."
+              },
+              {
+                "key": "account_before_order",
+                "label": "Để lưu lịch sử đơn hàng, vui lòng đăng nhập trước khi đặt hàng."
+              }
+            ],
+            "rendered_version": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        }
+      ]
+    },
+    {
+      "id": 82864,
+      "idP": 82861,
+      "slugP": "thanh-toan",
+      "key": "ssr-checkout",
+      "action": "CheckoutPage",
+      "lang": "en",
+      "ssr": true,
+      "slug": "checkout",
+      "label": "Checkout",
+      "title": "Checkout",
+      "description": "",
+      "content": "",
+      "cssmore": "",
+      "image": {
+        "en": {
+          "src": "",
+          "alt": "Checkout"
+        }
+      },
+      "ogImage": "",
+      "robot": {
+        "index": "noindex",
+        "follow": "nofollow"
+      },
+      "tablePress": [],
+      "categories_detail": [],
+      "contents": [
+        {
+          "type": "shortcode",
+          "shortcode": "checkout_ui_en",
+          "data": {
+            "id": "checkout_ui_en",
+            "fields": [
+              {
+                "key": "key",
+                "label": "Key"
+              },
+              {
+                "key": "label",
+                "label": "Label"
+              }
+            ],
+            "items": [
+              {
+                "key": "cart",
+                "label": "Cart"
+              },
+              {
+                "key": "checkout",
+                "label": "Checkout"
+              },
+              {
+                "key": "complete",
+                "label": "Complete"
+              },
+              {
+                "key": "login_text",
+                "label": "If you have purchased from us before, please log in. If you are a new customer, please continue to enter your billing information."
+              },
+              {
+                "key": "login_username",
+                "label": "Enter username or email..."
+              },
+              {
+                "key": "login_password",
+                "label": "Enter password"
+              },
+              {
+                "key": "login_button",
+                "label": "Login"
+              },
+              {
+                "key": "login_remember",
+                "label": "Remember me"
+              },
+              {
+                "key": "login_lost_password",
+                "label": "Forgot password?"
+              },
+              {
+                "key": "billing_title",
+                "label": "Billing information"
+              },
+              {
+                "key": "billing_personal",
+                "label": "Personal"
+              },
+              {
+                "key": "billing_organization",
+                "label": "Organization"
+              },
+              {
+                "key": "billing_name",
+                "label": "Full name *"
+              },
+              {
+                "key": "billing_id_number",
+                "label": "ID/Tax ID"
+              },
+              {
+                "key": "billing_phone",
+                "label": "Phone number *"
+              },
+              {
+                "key": "billing_email",
+                "label": "Email *"
+              },
+              {
+                "key": "billing_address",
+                "label": "Address *"
+              },
+              {
+                "key": "billing_create_account",
+                "label": "Create an account?"
+              },
+              {
+                "key": "billing_account_username",
+                "label": "Account Username (Email)"
+              },
+              {
+                "key": "billing_account_username_placeholder",
+                "label": "Enter email above..."
+              },
+              {
+                "key": "billing_account_password",
+                "label": "New Password *"
+              },
+              {
+                "key": "billing_account_password_placeholder",
+                "label": "Enter a password for your new account"
+              },
+              {
+                "key": "billing_note",
+                "label": "Order notes"
+              },
+              {
+                "key": "cart_title",
+                "label": "Your cart"
+              },
+              {
+                "key": "cart_empty",
+                "label": "Your cart is empty."
+              },
+              {
+                "key": "cart_shop_now",
+                "label": "Shop now"
+              },
+              {
+                "key": "cart_select",
+                "label": "Sel"
+              },
+              {
+                "key": "summary_title",
+                "label": "Total"
+              },
+              {
+                "key": "summary_subtotal",
+                "label": "Subtotal"
+              },
+              {
+                "key": "summary_discount",
+                "label": "Discount"
+              },
+              {
+                "key": "summary_tax",
+                "label": "Tax"
+              },
+              {
+                "key": "payment_title",
+                "label": "Payment method"
+              },
+              {
+                "key": "payment_bacs",
+                "label": "Bank transfer"
+              },
+              {
+                "key": "payment_paypal",
+                "label": "PayPal (Under maintenance)"
+              },
+              {
+                "key": "policy_privacy_text",
+                "label": "Your personal data will be used to process your order, support your experience throughout this website, and for other purposes described in our"
+              },
+              {
+                "key": "policy_privacy_link",
+                "label": "privacy policy"
+              },
+              {
+                "key": "terms_text",
+                "label": "I agree to the"
+              },
+              {
+                "key": "terms_link",
+                "label": "Terms of use"
+              },
+              {
+                "key": "terms_and",
+                "label": "and"
+              },
+              {
+                "key": "terms_policy_link",
+                "label": "Personal data protection policy"
+              },
+              {
+                "key": "submit_button",
+                "label": "Place order"
+              },
+              {
+                "key": "more_maintain",
+                "label": "Under maintenance"
+              },
+              {
+                "key": "payment_checking",
+                "label": "Checking available payment methods…"
+              },
+              {
+                "key": "payment_unavailable",
+                "label": "No verified payment method available. Please contact the store."
+              },
+              {
+                "key": "account_before_order",
+                "label": "To keep order history, sign in before placing an order."
+              }
+            ],
+            "rendered_version": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        }
+      ]
+    },
+    {
+      "id": 82867,
+      "idP": "",
+      "slugP": "",
+      "key": "ssr-checkoutdone",
+      "action": "CheckoutDonePage",
+      "lang": "vi",
+      "ssr": true,
+      "slug": "dat-hang-thanh-cong",
+      "label": "Đặt hàng thành công",
+      "title": "Đặt hàng thành công",
+      "description": "",
+      "content": "",
+      "cssmore": "",
+      "image": {
+        "vi": {
+          "src": "",
+          "alt": "Đặt hàng thành công"
+        }
+      },
+      "ogImage": "",
+      "robot": {
+        "index": "noindex",
+        "follow": "nofollow"
+      },
+      "tablePress": [],
+      "categories_detail": [],
+      "contents": [
+        {
+          "type": "shortcode",
+          "shortcode": "checkoutdone_semantics_vi",
+          "data": {
+            "id": "checkoutdone_semantics_vi",
+            "fields": [
+              {
+                "key": "key",
+                "label": "Khóa"
+              },
+              {
+                "key": "label",
+                "label": "Nhãn"
+              }
+            ],
+            "items": [
+              {
+                "key": "order_status_completed",
+                "label": "Hoàn thành"
+              },
+              {
+                "key": "order_status_processing",
+                "label": "Đang xử lý"
+              },
+              {
+                "key": "order_status_on_hold",
+                "label": "Tạm giữ"
+              },
+              {
+                "key": "order_status_pending",
+                "label": "Chờ thanh toán"
+              },
+              {
+                "key": "order_error_invalid_key",
+                "label": "Khóa đơn hàng không hợp lệ."
+              },
+              {
+                "key": "order_error_not_found",
+                "label": "Không tìm thấy thông tin đơn hàng."
+              },
+              {
+                "key": "order_error_server",
+                "label": "Lỗi kết nối máy chủ."
+              },
+              {
+                "key": "order_error_missing_id",
+                "label": "Thiếu thông tin mã đơn hàng."
+              },
+              {
+                "key": "order_error_title",
+                "label": "Không thể xem đơn hàng"
+              },
+              {
+                "key": "order_back_home",
+                "label": "Quay về trang chủ"
+              },
+              {
+                "key": "order_thank_you_title",
+                "label": "Cảm ơn bạn đã đặt hàng!"
+              },
+              {
+                "key": "order_thank_you_desc_1",
+                "label": "Mã đơn hàng của bạn là"
+              },
+              {
+                "key": "order_thank_you_desc_2",
+                "label": "Email liên hệ của đơn hàng:"
+              },
+              {
+                "key": "order_id_label",
+                "label": "Mã đơn hàng"
+              },
+              {
+                "key": "order_date_label",
+                "label": "Ngày đặt"
+              },
+              {
+                "key": "order_status_label",
+                "label": "Trạng thái"
+              },
+              {
+                "key": "order_total_label",
+                "label": "Tổng cộng"
+              },
+              {
+                "key": "order_services_detail",
+                "label": "Chi tiết sản phẩm"
+              },
+              {
+                "key": "order_item_quantity",
+                "label": "Số lượng"
+              },
+              {
+                "key": "order_subtotal",
+                "label": "Tạm tính"
+              },
+              {
+                "key": "order_discount",
+                "label": "Giảm giá"
+              },
+              {
+                "key": "order_grand_total",
+                "label": "Tổng thanh toán"
+              },
+              {
+                "key": "order_bank_transfer_title",
+                "label": "Chuyển khoản ngân hàng"
+              },
+              {
+                "key": "order_bank_transfer_desc",
+                "label": "Vui lòng chuyển khoản theo thông tin bên dưới."
+              },
+              {
+                "key": "order_qr_instruction",
+                "label": "Kiểm tra kỹ thông tin trước khi thanh toán."
+              },
+              {
+                "key": "order_bank_name",
+                "label": "Ngân hàng"
+              },
+              {
+                "key": "order_bank_account_no",
+                "label": "Số tài khoản"
+              },
+              {
+                "key": "order_bank_account_holder",
+                "label": "Chủ tài khoản"
+              },
+              {
+                "key": "order_bank_amount",
+                "label": "Số tiền"
+              },
+              {
+                "key": "order_bank_transfer_content",
+                "label": "Nội dung CK"
+              },
+              {
+                "key": "order_billing_info",
+                "label": "Thông tin thanh toán"
+              },
+              {
+                "key": "order_shipping_address",
+                "label": "Địa chỉ giao hàng"
+              }
+            ],
+            "rendered_version": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        }
+      ]
+    },
+    {
+      "id": 82870,
+      "idP": 82867,
+      "slugP": "dat-hang-thanh-cong",
+      "key": "ssr-checkoutdone",
+      "action": "CheckoutDonePage",
+      "lang": "en",
+      "ssr": true,
+      "slug": "order-complete",
+      "label": "Order complete",
+      "title": "Order complete",
+      "description": "",
+      "content": "",
+      "cssmore": "",
+      "image": {
+        "en": {
+          "src": "",
+          "alt": "Order complete"
+        }
+      },
+      "ogImage": "",
+      "robot": {
+        "index": "noindex",
+        "follow": "nofollow"
+      },
+      "tablePress": [],
+      "categories_detail": [],
+      "contents": [
+        {
+          "type": "shortcode",
+          "shortcode": "checkoutdone_semantics_en",
+          "data": {
+            "id": "checkoutdone_semantics_en",
+            "fields": [
+              {
+                "key": "key",
+                "label": "Key"
+              },
+              {
+                "key": "label",
+                "label": "Label"
+              }
+            ],
+            "items": [
+              {
+                "key": "order_status_completed",
+                "label": "Completed"
+              },
+              {
+                "key": "order_status_processing",
+                "label": "Processing"
+              },
+              {
+                "key": "order_status_on_hold",
+                "label": "On hold"
+              },
+              {
+                "key": "order_status_pending",
+                "label": "Pending Payment"
+              },
+              {
+                "key": "order_error_invalid_key",
+                "label": "Invalid order key."
+              },
+              {
+                "key": "order_error_not_found",
+                "label": "Order not found."
+              },
+              {
+                "key": "order_error_server",
+                "label": "Server connection error."
+              },
+              {
+                "key": "order_error_missing_id",
+                "label": "Missing order ID."
+              },
+              {
+                "key": "order_error_title",
+                "label": "Cannot view order"
+              },
+              {
+                "key": "order_back_home",
+                "label": "Back to Home"
+              },
+              {
+                "key": "order_thank_you_title",
+                "label": "Thank you for your order!"
+              },
+              {
+                "key": "order_thank_you_desc_1",
+                "label": "Your order number is"
+              },
+              {
+                "key": "order_thank_you_desc_2",
+                "label": "Order contact email:"
+              },
+              {
+                "key": "order_id_label",
+                "label": "Order ID"
+              },
+              {
+                "key": "order_date_label",
+                "label": "Order Date"
+              },
+              {
+                "key": "order_status_label",
+                "label": "Status"
+              },
+              {
+                "key": "order_total_label",
+                "label": "Total"
+              },
+              {
+                "key": "order_services_detail",
+                "label": "Product details"
+              },
+              {
+                "key": "order_item_quantity",
+                "label": "Quantity"
+              },
+              {
+                "key": "order_subtotal",
+                "label": "Subtotal"
+              },
+              {
+                "key": "order_discount",
+                "label": "Discount"
+              },
+              {
+                "key": "order_grand_total",
+                "label": "Total amount"
+              },
+              {
+                "key": "order_bank_transfer_title",
+                "label": "Bank transfer"
+              },
+              {
+                "key": "order_bank_transfer_desc",
+                "label": "Please transfer payment using the details below."
+              },
+              {
+                "key": "order_qr_instruction",
+                "label": "Check the payment details before proceeding."
+              },
+              {
+                "key": "order_bank_name",
+                "label": "Bank"
+              },
+              {
+                "key": "order_bank_account_no",
+                "label": "Account number"
+              },
+              {
+                "key": "order_bank_account_holder",
+                "label": "Account holder"
+              },
+              {
+                "key": "order_bank_amount",
+                "label": "Amount"
+              },
+              {
+                "key": "order_bank_transfer_content",
+                "label": "Transfer memo"
+              },
+              {
+                "key": "order_billing_info",
+                "label": "Billing information"
+              },
+              {
+                "key": "order_shipping_address",
+                "label": "Shipping address"
+              }
+            ],
+            "rendered_version": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        }
+      ]
+    },
+    {
+      "id": 82873,
+      "idP": "",
+      "slugP": "",
+      "key": "account",
+      "action": "AccountPage",
+      "lang": "vi",
+      "ssr": false,
+      "slug": "tai-khoan",
+      "label": "Tài khoản",
+      "title": "Tài khoản",
+      "description": "",
+      "content": "",
+      "cssmore": "",
+      "image": {
+        "vi": {
+          "src": "",
+          "alt": "Tài khoản"
+        }
+      },
+      "ogImage": "",
+      "robot": {
+        "index": "noindex",
+        "follow": "nofollow"
+      },
+      "tablePress": [],
+      "categories_detail": [],
+      "contents": [
+        {
+          "type": "shortcode",
+          "shortcode": "account_semantics_vi",
+          "data": {
+            "id": "account_semantics_vi",
+            "fields": [
+              {
+                "key": "key",
+                "label": "Khóa"
+              },
+              {
+                "key": "label",
+                "label": "Nhãn"
+              }
+            ],
+            "items": [
+              {
+                "key": "title",
+                "label": "Tài khoản"
+              },
+              {
+                "key": "checking",
+                "label": "Đang kiểm tra tài khoản…"
+              },
+              {
+                "key": "guest_description",
+                "label": "Đăng nhập để xem thông tin tài khoản của bạn."
+              },
+              {
+                "key": "profile_title",
+                "label": "Thông tin tài khoản"
+              },
+              {
+                "key": "profile_name",
+                "label": "Tên"
+              },
+              {
+                "key": "profile_email",
+                "label": "Email"
+              },
+              {
+                "key": "account_unavailable",
+                "label": "Chưa kiểm tra được phiên đăng nhập. Bạn có thể thử lại hoặc đăng nhập bên dưới."
+              },
+              {
+                "key": "retry",
+                "label": "Thử lại"
+              },
+              {
+                "key": "logout",
+                "label": "Đăng xuất"
+              },
+              {
+                "key": "logout_busy",
+                "label": "Đang đăng xuất…"
+              },
+              {
+                "key": "logout_failed",
+                "label": "Chưa thể đăng xuất. Vui lòng thử lại."
+              },
+              {
+                "key": "home",
+                "label": "Về trang chủ"
+              },
+              {
+                "key": "javascript_required",
+                "label": "Vui lòng bật JavaScript để đăng nhập và xem thông tin tài khoản."
+              },
+              {
+                "key": "login_username",
+                "label": "Tên tài khoản hoặc email"
+              },
+              {
+                "key": "login_username_placeholder",
+                "label": "Nhập email hoặc tên tài khoản"
+              },
+              {
+                "key": "login_password",
+                "label": "Mật khẩu"
+              },
+              {
+                "key": "login_button",
+                "label": "Đăng nhập"
+              },
+              {
+                "key": "login_busy",
+                "label": "Đang đăng nhập…"
+              },
+              {
+                "key": "login_remember",
+                "label": "Ghi nhớ đăng nhập"
+              },
+              {
+                "key": "login_lost_password",
+                "label": "Quên mật khẩu?"
+              },
+              {
+                "key": "login_show_password",
+                "label": "Hiện mật khẩu"
+              },
+              {
+                "key": "login_hide_password",
+                "label": "Ẩn mật khẩu"
+              },
+              {
+                "key": "login_failed",
+                "label": "Chưa thể đăng nhập. Vui lòng kiểm tra tài khoản và mật khẩu rồi thử lại."
+              },
+              {
+                "key": "login_unavailable",
+                "label": "Chưa kết nối được để đăng nhập. Vui lòng thử lại sau."
+              },
+              {
+                "key": "cart",
+                "label": "Giỏ hàng"
+              },
+              {
+                "key": "order_history",
+                "label": "Lịch sử đơn hàng"
+              },
+              {
+                "key": "login_text",
+                "label": "Đăng nhập để tiếp tục"
+              }
+            ],
+            "rendered_version": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        }
+      ]
+    },
+    {
+      "id": 82876,
+      "idP": 82873,
+      "slugP": "tai-khoan",
+      "key": "account",
+      "action": "AccountPage",
+      "lang": "en",
+      "ssr": false,
+      "slug": "account",
+      "label": "Account",
+      "title": "Account",
+      "description": "",
+      "content": "",
+      "cssmore": "",
+      "image": {
+        "en": {
+          "src": "",
+          "alt": "Account"
+        }
+      },
+      "ogImage": "",
+      "robot": {
+        "index": "noindex",
+        "follow": "nofollow"
+      },
+      "tablePress": [],
+      "categories_detail": [],
+      "contents": [
+        {
+          "type": "shortcode",
+          "shortcode": "account_semantics_en",
+          "data": {
+            "id": "account_semantics_en",
+            "fields": [
+              {
+                "key": "key",
+                "label": "Key"
+              },
+              {
+                "key": "label",
+                "label": "Label"
+              }
+            ],
+            "items": [
+              {
+                "key": "title",
+                "label": "Account"
+              },
+              {
+                "key": "checking",
+                "label": "Checking your account…"
+              },
+              {
+                "key": "guest_description",
+                "label": "Sign in to view your account details."
+              },
+              {
+                "key": "profile_title",
+                "label": "Account details"
+              },
+              {
+                "key": "profile_name",
+                "label": "Name"
+              },
+              {
+                "key": "profile_email",
+                "label": "Email"
+              },
+              {
+                "key": "account_unavailable",
+                "label": "Your sign-in session could not be checked. Try again or sign in below."
+              },
+              {
+                "key": "retry",
+                "label": "Try again"
+              },
+              {
+                "key": "logout",
+                "label": "Sign out"
+              },
+              {
+                "key": "logout_busy",
+                "label": "Signing out…"
+              },
+              {
+                "key": "logout_failed",
+                "label": "You could not be signed out. Please try again."
+              },
+              {
+                "key": "home",
+                "label": "Back to home"
+              },
+              {
+                "key": "javascript_required",
+                "label": "Enable JavaScript to sign in and view your account details."
+              },
+              {
+                "key": "login_username",
+                "label": "Username or email"
+              },
+              {
+                "key": "login_username_placeholder",
+                "label": "Enter your email or username"
+              },
+              {
+                "key": "login_password",
+                "label": "Password"
+              },
+              {
+                "key": "login_button",
+                "label": "Sign in"
+              },
+              {
+                "key": "login_busy",
+                "label": "Signing in…"
+              },
+              {
+                "key": "login_remember",
+                "label": "Remember me"
+              },
+              {
+                "key": "login_lost_password",
+                "label": "Forgot password?"
+              },
+              {
+                "key": "login_show_password",
+                "label": "Show password"
+              },
+              {
+                "key": "login_hide_password",
+                "label": "Hide password"
+              },
+              {
+                "key": "login_failed",
+                "label": "Sign-in failed. Check your username and password, then try again."
+              },
+              {
+                "key": "login_unavailable",
+                "label": "The sign-in service could not be reached. Please try again later."
+              },
+              {
+                "key": "cart",
+                "label": "Shopping cart"
+              },
+              {
+                "key": "order_history",
+                "label": "Order history"
+              },
+              {
+                "key": "login_text",
+                "label": "Sign in to continue"
+              }
+            ],
+            "rendered_version": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        }
+      ]
+    },
+    {
+      "id": 82879,
+      "idP": "",
+      "slugP": "",
+      "key": "orderhistory",
+      "action": "OrderHistoryPage",
+      "lang": "vi",
+      "ssr": false,
+      "slug": "don-hang-cua-toi",
+      "label": "Đơn hàng của tôi",
+      "title": "Đơn hàng của tôi",
+      "description": "",
+      "content": "",
+      "cssmore": "",
+      "image": {
+        "vi": {
+          "src": "",
+          "alt": "Đơn hàng của tôi"
+        }
+      },
+      "ogImage": "",
+      "robot": {
+        "index": "noindex",
+        "follow": "nofollow"
+      },
+      "tablePress": [],
+      "categories_detail": [],
+      "contents": [
+        {
+          "type": "shortcode",
+          "shortcode": "order_history_vi",
+          "data": {
+            "id": "order_history_vi",
+            "fields": [
+              {
+                "key": "key",
+                "label": "Khóa"
+              },
+              {
+                "key": "label",
+                "label": "Nhãn"
+              }
+            ],
+            "items": [
+              {
+                "key": "title",
+                "label": "Lịch sử đơn hàng"
+              },
+              {
+                "key": "loading",
+                "label": "Đang tải đơn hàng"
+              },
+              {
+                "key": "search_label",
+                "label": "Tìm đơn hàng"
+              },
+              {
+                "key": "search_placeholder",
+                "label": "Mã đơn, sản phẩm, trạng thái..."
+              },
+              {
+                "key": "search_button",
+                "label": "Tìm"
+              },
+              {
+                "key": "search_clear",
+                "label": "Xóa tìm kiếm"
+              },
+              {
+                "key": "search_no_result",
+                "label": "Không tìm thấy đơn hàng."
+              },
+              {
+                "key": "search_loading",
+                "label": "Đang tìm..."
+              },
+              {
+                "key": "search_more",
+                "label": "Xem thêm"
+              },
+              {
+                "key": "search_limit",
+                "label": "Kết quả giới hạn. Hãy tìm cụ thể hơn."
+              },
+              {
+                "key": "empty",
+                "label": "Bạn chưa có đơn hàng nào."
+              },
+              {
+                "key": "error",
+                "label": "Không thể tải danh sách đơn hàng."
+              },
+              {
+                "key": "network_error",
+                "label": "Lỗi kết nối"
+              },
+              {
+                "key": "order_code",
+                "label": "Mã đơn"
+              },
+              {
+                "key": "quantity",
+                "label": "Số lượng"
+              },
+              {
+                "key": "coupon",
+                "label": "Mã giảm giá"
+              },
+              {
+                "key": "discount",
+                "label": "Giảm giá"
+              },
+              {
+                "key": "tax",
+                "label": "Thuế"
+              },
+              {
+                "key": "payment",
+                "label": "Thanh toán"
+              },
+              {
+                "key": "subtotal",
+                "label": "Thành tiền"
+              },
+              {
+                "key": "total",
+                "label": "Tổng cộng"
+              },
+              {
+                "key": "status_pending",
+                "label": "Chờ thanh toán"
+              },
+              {
+                "key": "status_processing",
+                "label": "Đang xử lý"
+              },
+              {
+                "key": "status_on_hold",
+                "label": "Tạm giữ"
+              },
+              {
+                "key": "status_completed",
+                "label": "Hoàn thành"
+              },
+              {
+                "key": "status_cancelled",
+                "label": "Đã hủy"
+              },
+              {
+                "key": "status_refunded",
+                "label": "Đã hoàn tiền"
+              },
+              {
+                "key": "status_failed",
+                "label": "Thất bại"
+              },
+              {
+                "key": "login_username",
+                "label": "Tên tài khoản hoặc email"
+              },
+              {
+                "key": "login_username_placeholder",
+                "label": "Nhập email hoặc tên tài khoản"
+              },
+              {
+                "key": "login_password",
+                "label": "Mật khẩu"
+              },
+              {
+                "key": "login_button",
+                "label": "Đăng nhập"
+              },
+              {
+                "key": "login_busy",
+                "label": "Đang đăng nhập…"
+              },
+              {
+                "key": "login_remember",
+                "label": "Ghi nhớ đăng nhập"
+              },
+              {
+                "key": "login_lost_password",
+                "label": "Quên mật khẩu?"
+              },
+              {
+                "key": "login_show_password",
+                "label": "Hiện mật khẩu"
+              },
+              {
+                "key": "login_hide_password",
+                "label": "Ẩn mật khẩu"
+              },
+              {
+                "key": "login_failed",
+                "label": "Chưa thể đăng nhập. Vui lòng kiểm tra tài khoản và mật khẩu rồi thử lại."
+              },
+              {
+                "key": "login_unavailable",
+                "label": "Chưa kết nối được để đăng nhập. Vui lòng thử lại sau."
+              },
+              {
+                "key": "login_text",
+                "label": "Đăng nhập để tiếp tục"
+              }
+            ],
+            "rendered_version": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        }
+      ]
+    },
+    {
+      "id": 82882,
+      "idP": 82879,
+      "slugP": "don-hang-cua-toi",
+      "key": "orderhistory",
+      "action": "OrderHistoryPage",
+      "lang": "en",
+      "ssr": false,
+      "slug": "my-orders",
+      "label": "My orders",
+      "title": "My orders",
+      "description": "",
+      "content": "",
+      "cssmore": "",
+      "image": {
+        "en": {
+          "src": "",
+          "alt": "My orders"
+        }
+      },
+      "ogImage": "",
+      "robot": {
+        "index": "noindex",
+        "follow": "nofollow"
+      },
+      "tablePress": [],
+      "categories_detail": [],
+      "contents": [
+        {
+          "type": "shortcode",
+          "shortcode": "order_history_en",
+          "data": {
+            "id": "order_history_en",
+            "fields": [
+              {
+                "key": "key",
+                "label": "Key"
+              },
+              {
+                "key": "label",
+                "label": "Label"
+              }
+            ],
+            "items": [
+              {
+                "key": "title",
+                "label": "Order history"
+              },
+              {
+                "key": "loading",
+                "label": "Loading orders"
+              },
+              {
+                "key": "search_label",
+                "label": "Find orders"
+              },
+              {
+                "key": "search_placeholder",
+                "label": "Order code, product, status..."
+              },
+              {
+                "key": "search_button",
+                "label": "Search"
+              },
+              {
+                "key": "search_clear",
+                "label": "Clear search"
+              },
+              {
+                "key": "search_no_result",
+                "label": "No matching orders."
+              },
+              {
+                "key": "search_loading",
+                "label": "Searching..."
+              },
+              {
+                "key": "search_more",
+                "label": "Load more"
+              },
+              {
+                "key": "search_limit",
+                "label": "Results are limited. Try a more specific search."
+              },
+              {
+                "key": "empty",
+                "label": "You have no orders yet."
+              },
+              {
+                "key": "error",
+                "label": "Could not load orders."
+              },
+              {
+                "key": "network_error",
+                "label": "Connection failed"
+              },
+              {
+                "key": "order_code",
+                "label": "Order code"
+              },
+              {
+                "key": "quantity",
+                "label": "Quantity"
+              },
+              {
+                "key": "coupon",
+                "label": "Coupon"
+              },
+              {
+                "key": "discount",
+                "label": "Discount"
+              },
+              {
+                "key": "tax",
+                "label": "Tax"
+              },
+              {
+                "key": "payment",
+                "label": "Payment"
+              },
+              {
+                "key": "subtotal",
+                "label": "Subtotal"
+              },
+              {
+                "key": "total",
+                "label": "Total"
+              },
+              {
+                "key": "status_pending",
+                "label": "Pending"
+              },
+              {
+                "key": "status_processing",
+                "label": "Processing"
+              },
+              {
+                "key": "status_on_hold",
+                "label": "On hold"
+              },
+              {
+                "key": "status_completed",
+                "label": "Completed"
+              },
+              {
+                "key": "status_cancelled",
+                "label": "Cancelled"
+              },
+              {
+                "key": "status_refunded",
+                "label": "Refunded"
+              },
+              {
+                "key": "status_failed",
+                "label": "Failed"
+              },
+              {
+                "key": "login_username",
+                "label": "Username or email"
+              },
+              {
+                "key": "login_username_placeholder",
+                "label": "Enter your email or username"
+              },
+              {
+                "key": "login_password",
+                "label": "Password"
+              },
+              {
+                "key": "login_button",
+                "label": "Sign in"
+              },
+              {
+                "key": "login_busy",
+                "label": "Signing in…"
+              },
+              {
+                "key": "login_remember",
+                "label": "Remember me"
+              },
+              {
+                "key": "login_lost_password",
+                "label": "Forgot password?"
+              },
+              {
+                "key": "login_show_password",
+                "label": "Show password"
+              },
+              {
+                "key": "login_hide_password",
+                "label": "Hide password"
+              },
+              {
+                "key": "login_failed",
+                "label": "Sign-in failed. Check your username and password, then try again."
+              },
+              {
+                "key": "login_unavailable",
+                "label": "The sign-in service could not be reached. Please try again later."
+              },
+              {
+                "key": "login_text",
+                "label": "Sign in to continue"
+              }
+            ],
+            "rendered_version": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        }
+      ]
+    },
+    {
+      "id": 82885,
+      "idP": "",
+      "slugP": "",
+      "key": "lostpass",
+      "action": "LostPassPage",
+      "lang": "vi",
+      "ssr": false,
+      "slug": "quen-mat-khau",
+      "label": "Quên mật khẩu",
+      "title": "Quên mật khẩu",
+      "description": "",
+      "content": "",
+      "cssmore": "",
+      "image": {
+        "vi": {
+          "src": "",
+          "alt": "Quên mật khẩu"
+        }
+      },
+      "ogImage": "",
+      "robot": {
+        "index": "noindex",
+        "follow": "nofollow"
+      },
+      "tablePress": [],
+      "categories_detail": [],
+      "contents": [
+        {
+          "type": "shortcode",
+          "shortcode": "lostpass_semantics_vi",
+          "data": {
+            "id": "lostpass_semantics_vi",
+            "fields": [
+              {
+                "key": "key",
+                "label": "Khóa"
+              },
+              {
+                "key": "label",
+                "label": "Nhãn"
+              }
+            ],
+            "items": [
+              {
+                "key": "title",
+                "label": "Quên mật khẩu"
+              },
+              {
+                "key": "description",
+                "label": "Nhập email hoặc tên tài khoản. Nếu tài khoản hợp lệ, hướng dẫn đặt lại mật khẩu sẽ được gửi qua email."
+              },
+              {
+                "key": "username",
+                "label": "Email hoặc tên tài khoản"
+              },
+              {
+                "key": "placeholder",
+                "label": "Nhập email hoặc tên tài khoản"
+              },
+              {
+                "key": "submit",
+                "label": "Gửi yêu cầu"
+              },
+              {
+                "key": "busy",
+                "label": "Đang xử lý…"
+              },
+              {
+                "key": "success",
+                "label": "Nếu tài khoản hợp lệ, vui lòng kiểm tra email để đặt lại mật khẩu."
+              },
+              {
+                "key": "error",
+                "label": "Chưa thể xử lý yêu cầu. Vui lòng thử lại sau."
+              },
+              {
+                "key": "back",
+                "label": "Quay lại đăng nhập"
+              }
+            ],
+            "rendered_version": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        }
+      ]
+    },
+    {
+      "id": 82888,
+      "idP": 82885,
+      "slugP": "quen-mat-khau",
+      "key": "lostpass",
+      "action": "LostPassPage",
+      "lang": "en",
+      "ssr": false,
+      "slug": "forgot-password",
+      "label": "Forgot password",
+      "title": "Forgot password",
+      "description": "",
+      "content": "",
+      "cssmore": "",
+      "image": {
+        "en": {
+          "src": "",
+          "alt": "Forgot password"
+        }
+      },
+      "ogImage": "",
+      "robot": {
+        "index": "noindex",
+        "follow": "nofollow"
+      },
+      "tablePress": [],
+      "categories_detail": [],
+      "contents": [
+        {
+          "type": "shortcode",
+          "shortcode": "lostpass_semantics_en",
+          "data": {
+            "id": "lostpass_semantics_en",
+            "fields": [
+              {
+                "key": "key",
+                "label": "Key"
+              },
+              {
+                "key": "label",
+                "label": "Label"
+              }
+            ],
+            "items": [
+              {
+                "key": "title",
+                "label": "Forgot password"
+              },
+              {
+                "key": "description",
+                "label": "Enter your email or username. If your account is eligible, password reset instructions will be sent by email."
+              },
+              {
+                "key": "username",
+                "label": "Email or username"
+              },
+              {
+                "key": "placeholder",
+                "label": "Enter your email or username"
+              },
+              {
+                "key": "submit",
+                "label": "Request password reset"
+              },
+              {
+                "key": "busy",
+                "label": "Submitting…"
+              },
+              {
+                "key": "success",
+                "label": "If your account is eligible, please check your email to reset your password."
+              },
+              {
+                "key": "error",
+                "label": "This request could not be completed. Please try again later."
+              },
+              {
+                "key": "back",
+                "label": "Back to sign in"
+              }
+            ],
+            "rendered_version": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        }
+      ]
+    },
+    {
+      "id": 82891,
+      "idP": "",
+      "slugP": "",
+      "key": "resetpass",
+      "action": "ResetPassPage",
+      "lang": "vi",
+      "ssr": false,
+      "slug": "dat-lai-mat-khau",
+      "label": "Đặt lại mật khẩu",
+      "title": "Đặt lại mật khẩu",
+      "description": "",
+      "content": "",
+      "cssmore": "",
+      "image": {
+        "vi": {
+          "src": "",
+          "alt": "Đặt lại mật khẩu"
+        }
+      },
+      "ogImage": "",
+      "robot": {
+        "index": "noindex",
+        "follow": "nofollow"
+      },
+      "tablePress": [],
+      "categories_detail": [],
+      "contents": [
+        {
+          "type": "shortcode",
+          "shortcode": "resetpass_semantics_vi",
+          "data": {
+            "id": "resetpass_semantics_vi",
+            "fields": [
+              {
+                "key": "key",
+                "label": "Khóa"
+              },
+              {
+                "key": "label",
+                "label": "Nhãn"
+              }
+            ],
+            "items": [
+              {
+                "key": "title",
+                "label": "Đặt lại mật khẩu"
+              },
+              {
+                "key": "description",
+                "label": "Chọn mật khẩu mới từ ít nhất 12 ký tự."
+              },
+              {
+                "key": "password",
+                "label": "Mật khẩu mới"
+              },
+              {
+                "key": "confirm",
+                "label": "Xác nhận mật khẩu"
+              },
+              {
+                "key": "submit",
+                "label": "Đặt lại mật khẩu"
+              },
+              {
+                "key": "busy",
+                "label": "Đang xử lý…"
+              },
+              {
+                "key": "success",
+                "label": "Đổi mật khẩu thành công. Bạn có thể đăng nhập lại."
+              },
+              {
+                "key": "error",
+                "label": "Chưa thể đặt lại mật khẩu. Liên kết có thể đã hết hạn."
+              },
+              {
+                "key": "invalid",
+                "label": "Liên kết không hợp lệ hoặc đã hết hạn."
+              },
+              {
+                "key": "mismatch",
+                "label": "Mật khẩu xác nhận chưa khớp."
+              },
+              {
+                "key": "back",
+                "label": "Quay lại đăng nhập"
+              }
+            ],
+            "rendered_version": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        }
+      ]
+    },
+    {
+      "id": 82894,
+      "idP": 82891,
+      "slugP": "dat-lai-mat-khau",
+      "key": "resetpass",
+      "action": "ResetPassPage",
+      "lang": "en",
+      "ssr": false,
+      "slug": "reset-password",
+      "label": "Reset password",
+      "title": "Reset password",
+      "description": "",
+      "content": "",
+      "cssmore": "",
+      "image": {
+        "en": {
+          "src": "",
+          "alt": "Reset password"
+        }
+      },
+      "ogImage": "",
+      "robot": {
+        "index": "noindex",
+        "follow": "nofollow"
+      },
+      "tablePress": [],
+      "categories_detail": [],
+      "contents": [
+        {
+          "type": "shortcode",
+          "shortcode": "resetpass_semantics_en",
+          "data": {
+            "id": "resetpass_semantics_en",
+            "fields": [
+              {
+                "key": "key",
+                "label": "Key"
+              },
+              {
+                "key": "label",
+                "label": "Label"
+              }
+            ],
+            "items": [
+              {
+                "key": "title",
+                "label": "Reset password"
+              },
+              {
+                "key": "description",
+                "label": "Choose a new password with at least 12 characters."
+              },
+              {
+                "key": "password",
+                "label": "New password"
+              },
+              {
+                "key": "confirm",
+                "label": "Confirm password"
+              },
+              {
+                "key": "submit",
+                "label": "Reset password"
+              },
+              {
+                "key": "busy",
+                "label": "Submitting…"
+              },
+              {
+                "key": "success",
+                "label": "Password changed successfully. You can now sign in again."
+              },
+              {
+                "key": "error",
+                "label": "Could not reset your password. The link may have expired."
+              },
+              {
+                "key": "invalid",
+                "label": "This link is invalid or has expired."
+              },
+              {
+                "key": "mismatch",
+                "label": "The passwords do not match."
+              },
+              {
+                "key": "back",
+                "label": "Back to sign in"
+              }
+            ],
+            "rendered_version": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        }
+      ]
+    }
+  ]
+}
