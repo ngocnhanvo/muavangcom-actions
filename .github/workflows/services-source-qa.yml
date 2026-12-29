@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/muavangcom-astro
-          ref: 9db0e86685e47c464979bca7994e9b3f8cd12430
+          ref: ca9a10ce04c94a50253e21f8acfc2298dd86daa7
           token: ${{ secrets.SOURCE_REPO_PAT }}
           persist-credentials: false
       - uses: pnpm/action-setup@v4
@@ -88,7 +88,7 @@ jobs:
                       if path in ['/dich-vu','/services']:
                         assert data.count(b'data-mv-service-media') == 4, 'Missing uniform media frames'
                         assert data.count(b'!object-scale-down') == 4, 'Missing image scale-down'
-                        print('SERVICE_MEDIA_LIMITS',path,re.findall(rb'--mv-media-width:[^;]+;--mv-media-height:[^";]+',data))
+                        print('SERVICE_MEDIA_LIMITS',path,re.findall(rb'sizes="[^"]+"',data)[:12])
                       print('LOCAL_ROUTE_PASS',path)
               except Exception as e:
                   raise RuntimeError(f'Local SSR route {path}: {e}') from None
