@@ -1,0 +1,71 @@
+name: Contact native CMS update
+on:
+  push:
+    branches: [qa/contact-layout-20261229]
+    paths: ['.github/workflows/contact-cms-update.yml']
+permissions:
+  contents: read
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Migrate existing two ESC Tables with native save
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright');const fs=require('node:fs');const assert=require('node:assert/strict');
+          (async()=>{const b=await chromium.launch({args:['--no-sandbox']});try{
+          const origin='https://admin.muavang.ap.vn',ctx=await b.newContext(),p=await ctx.newPage();fs.mkdirSync('evidence',{recursive:true});
+          await p.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded',timeout:60000});await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);await p.locator('#wp-submit').click();await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:45000});
+          const open=async id=>{await p.goto(origin+'/wp-admin/admin.php?page=tablepress&action=edit&table_id='+id,{waitUntil:'domcontentloaded',timeout:45000});await p.waitForFunction(()=>window.tp?.table?.data,{},{timeout:25000});return p.evaluate(()=>({id:window.tp.table.id,data:window.tp.table.data,visibility:window.tp.table.visibility,options:window.tp.table.options,schema:window.tp.columnSchema}));};
+          const nonce=(await (await ctx.request.get(origin+'/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();assert.match(nonce,/^[a-f0-9]{10}$/i);const headers={'X-WP-Nonce':nonce};
+          const forms=await (await ctx.request.get(origin+'/wp-json/contact-form-7/v1/contact-forms',{headers})).json();
+          const beforeKeys=['eyebrow','title','description','button_text','link'];
+          for(const lang of ['vi','en']){
+            const en=lang==='en',id='mv_sub_contact_'+lang,before=await open(id);assert.equal(before.id,id);assert.deepEqual(before.data[0].slice(0,5),beforeKeys);
+            const f=forms.filter(x=>x.title===(en?'Mùa Vàng — Contact (EN)':'Mùa Vàng — Liên hệ (VI)'));assert.equal(f.length,1);const formId=f[0].id;
+            const cf=await (await ctx.request.get(origin+'/wp-json/contact-form-7/v1/contact-forms/'+formId,{headers})).json();assert.equal(cf.properties.mail.recipient,'info@muavang.com');assert.ok(['your-name','tel-598','text-285','your-email','your-message'].every(n=>cf.properties.form.content.includes(n)));
+            const dock=await open('mv_ref_dock_'+lang);const zalo=dock.data.find(r=>r[0]==='channel'&&r[3]==='$info.zalo.'+lang);assert.ok(zalo&&zalo[2]);await open(id);
+            const info=k=>'$info.'+k+'.'+lang;
+            const row=(kind,label,title,desc='',button='',link='',form_id='')=>[label,title,desc,button,link,kind,form_id];
+            const expected=[
+              [...beforeKeys,'kind','form_id'],
+              ['Nhãn','Nội dung hiển thị','Mô tả','Nhãn nút','Liên kết','Vai trò hiển thị','ID biểu mẫu CF7'],
+              row('company',en?'COMPANY INFORMATION':'THÔNG TIN LIÊN HỆ',info('tencongty')),
+              row('address',en?'Office address':'Địa chỉ',info('diachiHCM')),
+              row('phone',en?'Office telephone':'Điện thoại',info('hotline'),'','','tel:'+info('hotline')),
+              row('mobile',en?'Mobile phone':'Di động',info('sodienthoaiHCM'),'','','tel:'+info('sodienthoaiHCM')),
+              row('social','Zalo / WhatsApp / WeChat / LINE',zalo[2],'','',info('zalo')),
+              row('email','Email',info('emailHCM'),'','','mailto:'+info('emailHCM')),
+              row('website','Website',info('domain'),'','','https://'+info('domain')),
+              row('registration',en?'Business registration':'Đăng ký kinh doanh','0311536347',en?'Issued by Ho Chi Minh City Department of Planning and Investment on 13/02/2012':'Sở KH&ĐT TP. Hồ Chí Minh cấp ngày 13/02/2012'),
+              row('form',en?'CONTACT FORM':'GỬI YÊU CẦU',en?'How can we help you?':'Mùa Vàng có thể hỗ trợ bạn như thế nào?',en?'Please complete all fields below. We look forward to hearing from you.':'Vui lòng điền đầy đủ thông tin để Mùa Vàng có thể tiếp nhận yêu cầu của bạn.',en?'Send message':'Gửi liên hệ','',''+formId),
+              row('input_name','',en?'Full name':'Họ và tên'),
+              row('input_phone','',en?'Phone number':'Điện thoại'),
+              row('input_address','',en?'Address':'Địa chỉ'),
+              row('input_email','','Email'),
+              row('input_message','',en?'Message':'Nội dung liên hệ'),
+              row('reset','',en?'Reset':'Nhập lại')
+            ];
+            if(en)expected[1]=['Label','Display value','Description','Button label','Link','Display role','CF7 form ID'];
+            fs.writeFileSync('evidence/'+id+'-before.json',JSON.stringify(before,null,2));
+            if(JSON.stringify(before.data)===JSON.stringify(expected)){console.log('ALREADY',id);continue;}
+            assert.equal(before.data[0].length,5,'Unexpected schema: stop, no overwrite');assert.equal(before.data.length,3,'Unexpected row count: stop, no overwrite');
+            const boot=await p.evaluate(()=>({id:window.tp.table.id,meta:window.tp.table.meta,nonce:window.tp.nonces.edit_table,revision:window.tp.columnSchema.revision}));assert.equal(boot.id,id);assert.ok(boot.revision);
+            const native={action:'tablepress_save_table',_ajax_nonce:boot.nonce,esc_column_revision:boot.revision,'tablepress[id]':id,'tablepress[new_id]':id,'tablepress[name]':boot.meta.name,'tablepress[description]':boot.meta.description,'tablepress[data]':JSON.stringify(expected),'tablepress[options]':JSON.stringify(before.options),'tablepress[visibility]':JSON.stringify({rows:expected.map(()=>1),columns:expected[0].map(()=>1)}),'tablepress[number][rows]':String(expected.length),'tablepress[number][columns]':String(expected[0].length)};
+            const saved=await ctx.request.post(origin+'/wp-admin/admin-ajax.php',{form:native,timeout:45000});assert.equal(saved.status(),200);const result=await saved.json();assert.equal(result.success,true,'Native ESC Table save failed');
+            const after=await open(id);assert.deepEqual(after.data,expected);fs.writeFileSync('evidence/'+id+'-after.json',JSON.stringify(after,null,2));console.log('CONTACT_NATIVE_READBACK_PASS',id,'rows',after.data.length,'columns',after.data[0].length,'CF7',formId);
+          }
+          }finally{await b.close();}})().catch(e=>{console.error(String(e.message).split('\n')[0]);process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: contact-cms-before-after
+          path: evidence/
