@@ -31,8 +31,8 @@ jobs:
           cd astro
           test "$(git rev-parse HEAD)" = d1a9972e232188bd52b64900ca6fe89626202e30
           git merge --no-ff --no-edit 42aa5c90a4e80c35c257a2c57e1d5811d185ee85
-          git merge --no-ff --no-edit 550efb80ddb5e652c795b9fce4ad37cfee2b7f91
-          git merge --no-ff --no-edit a615ab78bb81128759aa8032f70e2e43235a7076
+          git merge --no-ff --no-edit d3bf4fc3e7ab44dafece038eb520e2b60319a8e2
+          git merge --no-ff --no-edit 854833bd34b54865a9eb07b9d1193bff53cdb243
           git diff --stat d1a9972e232188bd52b64900ca6fe89626202e30 HEAD
           cd ../php
           test "$(git rev-parse HEAD)" = f17bb4568ec517e2806037940af60296a1c6536d
