@@ -24,6 +24,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - run: pnpm install --frozen-lockfile
       - name: RED against base source, then GREEN against candidate
         run: |
           path=src/astro/components/MuaVangReference/Section.astro
@@ -38,6 +39,5 @@ jobs:
           test "$red" -ne 0
           grep -q '# fail 3' /tmp/lcp-red.log
           node --test tests/muavang-lcp-images.node.test.mjs tests/muavang-font-contract.node.test.mjs tests/style-contract.node.mjs tests/muavang-header-menu.node.test.mjs
-      - run: pnpm install --frozen-lockfile
       - run: node scripts/esc-table-style-contract.mjs
       - run: pnpm test:run
