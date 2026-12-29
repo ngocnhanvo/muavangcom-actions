@@ -10,7 +10,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/muavangcom-astro
-          ref: 190985da485c5947536321aa002bbb459f8fe834
+          ref: 1a9fe793972bd00e29b2f00fb469e395aea0e3ee
           token: ${{ secrets.SOURCE_REPO_PAT }}
       - uses: pnpm/action-setup@v4
         with:
@@ -21,7 +21,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: |
-          test "$(git rev-parse HEAD)" = 190985da485c5947536321aa002bbb459f8fe834
+          test "$(git rev-parse HEAD)" = 1a9fe793972bd00e29b2f00fb469e395aea0e3ee
           node --input-type=module <<'NODE'
           import {readFileSync} from 'node:fs';import assert from 'node:assert/strict';import {createRequire} from 'node:module';
           const {transform}=await import(createRequire(import.meta.resolve('astro/package.json')).resolve('@astrojs/compiler'));
