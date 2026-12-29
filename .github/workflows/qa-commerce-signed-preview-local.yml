@@ -73,7 +73,7 @@ jobs:
           (async()=>{const origin='https://admin.muavang.ap.vn',b=await chromium.launch({headless:true});
           try{
             const ctx=await b.newContext({viewport:{width:1440,height:900}}),wp=await ctx.newPage(),local=await ctx.newPage();
-            await wp.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded'});
+            wp.setDefaultNavigationTimeout(90000);await wp.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded',timeout:90000});
             await wp.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);
             await wp.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);await wp.locator('#wp-submit').click();
             await wp.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:60000});
