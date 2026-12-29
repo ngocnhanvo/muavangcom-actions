@@ -1,0 +1,21 @@
+name: About motion RED baseline
+on:
+  push:
+    branches: [qa/about-motion-20261229]
+    paths: ['.github/workflows/about-motion-red.yml']
+permissions:
+  contents: read
+jobs:
+  red:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts playwright@1.64.0
+      - run: |
+          node <<'JS'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          (async()=>{const b=await chromium.launch({args:['--no-sandbox']});const p=await b.newPage({viewport:{width:390,height:844},reducedMotion:'no-preference'});await p.addInitScript(()=>{window.events=[];const a=Element.prototype.animate;Element.prototype.animate=function(...args){if(this.closest('.mv-about-section'))window.events.push(this.closest('.mv-about-section').dataset.mvAboutRole);return a.apply(this,args)}});const r=await p.goto('https://muavang.ap.vn/gioi-thieu',{waitUntil:'load'});assert.equal(r.status(),200);await p.waitForFunction(()=>window.__mvReferenceReady===true);const section=p.locator('[data-mv-about-role="values"]');assert.equal(await section.count(),1);await section.scrollIntoViewIfNeeded();await p.waitForTimeout(1000);const events=await p.evaluate(()=>window.events);console.log('RED_BASELINE',JSON.stringify(events));await b.close();assert.ok(events.includes('values'),'Missing entrance motion for values');})().catch(e=>{console.error(e);process.exitCode=1})
+          JS
