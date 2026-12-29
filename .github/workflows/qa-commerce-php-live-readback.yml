@@ -1,0 +1,33 @@
+name: Commerce PHP deployed route readback only
+on:
+  push:
+    branches: ['qa/news-farming-20261229']
+    paths: ['.github/workflows/qa-commerce-php-live-readback.yml']
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify target route protections, no real credentials or email
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request, urllib.error, time
+          wp='https://admin.muavang.ap.vn'
+          with urllib.request.urlopen(wp+'/wp-json/',timeout=45) as r:
+              assert r.status==200
+              routes=json.load(r)['routes']
+          for endpoint in ['/esc-storefront/v1/login','/custom/v1/lost-password','/custom/v1/reset-password']:
+              print('PHP_ROUTE_ADVERTISED', endpoint, endpoint in routes)
+              # Empty request cannot authenticate, email, reset or mutate a customer.
+              for headers in ({}, {'X-ESC-Store-Key':'ck_unverified_fixture_only','X-ESC-Store-Time':str(int(time.time())),'X-ESC-Store-Signature':'0'*64}):
+                  req=urllib.request.Request(wp+'/wp-json'+endpoint,data=b'{}',headers={'Content-Type':'application/json',**headers},method='POST')
+                  try: urllib.request.urlopen(req,timeout=30)
+                  except urllib.error.HTTPError as e:
+                      assert e.code in (401,403), endpoint+' should reject before processing'
+                      print('PHP_INVALID_OR_MISSING_PROOF_REJECTED',endpoint,e.code)
+                  else: raise RuntimeError(endpoint+' accepted empty/forged proof')
+          with urllib.request.urlopen('https://muavang.ap.vn/api/cart/payment-methods',timeout=25) as r:
+              x=json.load(r); assert isinstance(x.get('gateways'),list)
+              print('TARGET_GATEWAY_COUNT',len(x['gateways']))
+              assert len(x['gateways'])==0,'Expected no configured gateway; re-evaluate before checkout'
+          print('PRODUCTION_PHP_PROOF_GUARD_PASS; NO CREDENTIALS, MAIL OR ORDERS')
+          PY
