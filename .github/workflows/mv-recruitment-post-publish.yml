@@ -1,0 +1,114 @@
+name: Publish genuine localized recruitment article and hide redundant intro natively
+on:
+  push:
+    branches: [qa/news-farming-20261229]
+    paths: ['.github/workflows/mv-recruitment-post-publish.yml']
+permissions:
+  contents: read
+concurrency:
+  group: mv-recruitment-post-publish
+  cancel-in-progress: false
+jobs:
+  cms:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Native post publication and existing page-scoped visibility writer
+        if: github.run_attempt == 1
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),crypto=require('node:crypto');const {observe,verifyEditor}=require('./scripts/muavang-subpages-editor.cjs');
+          const origin='https://admin.muavang.ap.vn',front='https://muavang.ap.vn',source='https://bachthao.com';
+          const specs=[{sourceId:299,page:82836,table:'mv_sub_recruitment_vi',lang:'vi',category:1797,route:'tuyen-dung',slug:'chung-toi-luon-trai-tham-va-don-nhan-tai',date:'2024-07-09T03:47:40'},{sourceId:793,page:82839,table:'mv_sub_recruitment_en',lang:'en',category:1798,route:'careers',slug:'always-welcome-all-of-excellent-candidates-to-our-company',date:'2024-12-12T01:45:05'}];
+          const hash=x=>crypto.createHash('sha256').update(x).digest('hex'),stable=x=>hash(JSON.stringify(x)),lang=x=>x?.value??x;
+          const enParagraphs=["We continually recruit for important positions and invest in training and developing our employees to support the company's growth. Please contact us: MUA VANG SEED JOINT STOCK COMPANY;","Address: 977 Kha Van Can, Linh Tay Ward, Thu Duc District, Ho Chi Minh City;","Telephone: 0286 658 7941;","Mobile: 0988 385 386;","Email: muavangseed@gmail.com;","Zalo: 0982 925 926;","Wechat ID: goldenharvestseed;","Website: www.muavang.com"];
+          const historicalNote={vi:'<p><em>Thông tin liên hệ trên được ghi nhận tại thời điểm bài viết đăng năm 2024. Xem <a href="/lien-he">thông tin liên hệ hiện tại</a>.</em></p>',en:'<p><em>The contact details above date to the original 2024 publication. See our <a href="/contact">current contact information</a>.</em></p>'};
+          (async()=>{const b=await chromium.launch({headless:true});try{const ctx=await b.newContext({viewport:{width:1440,height:950}}),p=await ctx.newPage();fs.mkdirSync('evidence',{recursive:true});
+           await p.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded'});await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);await p.locator('#wp-submit').click();await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:45000});
+           const nonce=(await(await ctx.request.get(origin+'/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();assert.match(nonce,/^[a-f0-9]{10}$/i);const headers={'X-WP-Nonce':nonce};
+           async function api(method,path,data,extra={}){const r=await ctx.request.fetch(origin+'/wp-json/'+path,{method,headers:{...headers,...extra},...(data===undefined?{}:{data}),timeout:60000});let value;try{value=await r.json()}catch{throw Error(path+' HTTP '+r.status()+' non-JSON')};if(![200,201].includes(r.status()))throw Error(path+' HTTP '+r.status()+' '+String(value.code||'')+' '+String(value.message||'').slice(0,240));return value;}
+           const get=path=>api('GET',path),post=(path,data,extra)=>api('POST',path,data,extra);
+           const sourceRows=[];
+           for(const s of specs){const r=await ctx.request.get(source+'/wp-json/wp/v2/posts/'+s.sourceId+'?_fields=id,date,date_gmt,slug,title,content,featured_media,link',{timeout:30000});assert.equal(r.status(),200);const a=await r.json();assert.equal(a.id,s.sourceId);assert.equal(a.slug,s.slug);assert.equal(a.date,s.date);assert.equal(a.featured_media,300);assert.match(a.content.rendered,/CÔNG TY CỔ PHẦN GIỐNG CÂY TRỒNG MÙA VÀNG/);assert.equal((a.content.rendered.match(/<p>/g)||[]).length,8);assert.ok(!/<(?:script|iframe|form|img)/i.test(a.content.rendered));sourceRows.push(a);}
+           assert.equal(sourceRows[0].content.rendered,sourceRows[1].content.rendered);
+           const sourceMedia=await (await ctx.request.get(source+'/wp-json/wp/v2/media/300?_fields=id,source_url,media_details')).json();assert.equal(sourceMedia.id,300);assert.equal(sourceMedia.media_details.width,445);assert.equal(sourceMedia.media_details.height,365);
+           assert.equal(sourceMedia.source_url,source+'/wp-content/uploads/2024/07/jpg3501_445x365.jpeg');const filename='jpg3501_445x365.jpeg';
+           const imageResponse=await ctx.request.get(sourceMedia.source_url,{timeout:30000});assert.equal(imageResponse.status(),200);const bytes=await imageResponse.body();assert.ok(bytes.length>100&&bytes.length<2*1024*1024&&bytes[0]===255&&bytes[1]===216);const digest=hash(bytes);
+           // Validate current shared contact context; source historical lines are retained verbatim, with date note.
+           const contact=await ctx.newPage();await contact.goto(front+'/lien-he',{waitUntil:'domcontentloaded'});const actualContact=await contact.locator('main').innerText();assert.ok(/liên hệ/i.test(actualContact));const differs=!actualContact.includes('977 Kha Vạn Cân')||!actualContact.includes('muavangseed@gmail.com');assert.ok(differs,'contact already matches historical source; review note before writing');await contact.close();
+           const oldPosts=await get('wp/v2/posts?context=edit&status=publish&per_page=100&_fields=id,slug,title,content,categories,featured_media,acf');const original=oldPosts.filter(x=>!specs.some(s=>s.slug===x.slug));assert.equal(original.length,10);const originalHash=stable(original);
+           const pageSnapshots=[];
+           for(const s of specs){const category=await get('wp/v2/categories/'+s.category);assert.equal(category.slug,s.route);const pr=await get('wp/v2/pages/'+s.page+'?context=edit');assert.equal(pr.slug,s.route);assert.equal(pr.status,'publish');assert.equal(lang(pr.acf.product_lang),s.lang);assert.ok(pr.content.raw.includes(s.table));pageSnapshots.push({s,raw:pr.content.raw,acf:stable(pr.acf)});}
+           let media;const candidates=await get('wp/v2/media?context=edit&search=jpg3501_445x365&per_page=100');
+           for(const q of candidates){if(!q.source_url||decodeURIComponent(new URL(q.source_url).pathname.split('/').pop())!==filename)continue;const check=await ctx.request.get(q.source_url);assert.equal(check.status(),200);assert.equal(hash(await check.body()),digest,'existing attachment basename has different bytes');media=q;break;}
+           if(!media){media=await post('wp/v2/media',bytes,{'Content-Type':'image/jpeg','Content-Disposition':'attachment; filename="'+filename+'"'});media=await post('wp/v2/media/'+media.id,{title:'Tuyển dụng Mùa Vàng',alt_text:'Hình ảnh bài viết tuyển dụng Mùa Vàng'});}
+           assert.ok(media.id>0);assert.equal(decodeURIComponent(new URL(media.source_url).pathname.split('/').pop()),filename);assert.equal(hash(await (await ctx.request.get(media.source_url)).body()),digest);console.log('RECRUITMENT_SOURCE_MEDIA_PASS',media.id,filename,bytes.length,digest);
+           const options=await api('OPTIONS','wp/v2/posts');const acfSchema=options.schema?.properties?.acf?.properties||{};console.log('RECRUITMENT_ACF_RELATION_SCHEMA',Object.keys(acfSchema).filter(x=>/origin|product_lang/.test(x)).join(','));
+           const relation=acfSchema.origin_post_id?'origin_post_id':acfSchema.origin_page_id?'origin_page_id':null;
+           function relationValue(id){const schema=acfSchema[relation];const types=Array.isArray(schema.type)?schema.type:[schema.type];if(types.includes('integer')||types.includes('number'))return id;if(types.includes('string'))return String(id);if(types.includes('array'))return schema.items?.type==='string'?[String(id)]:[id];throw Error('Unsupported existing ACF translation relation');}
+           const created=[];
+           for(let i=0;i<specs.length;i++){const s=specs[i],a=sourceRows[i];const body=(s.lang==='vi'?a.content.rendered:enParagraphs.map(x=>'<p>'+x+'</p>').join('\n')+'\n')+historicalNote[s.lang];const acf={product_lang:s.lang};if(i&&relation)acf[relation]=relationValue(created[0].id);
+            const payload={status:'draft',slug:s.slug,title:a.title.rendered,content:body,excerpt:s.lang==='vi'?a.content.rendered.match(/<p>(.*?)<\/p>/s)[1]:enParagraphs[0],date:a.date,date_gmt:a.date_gmt,featured_media:media.id,categories:[s.category],comment_status:'closed',acf};
+            const existing=await get('wp/v2/posts?context=edit&status=any&slug='+s.slug+'&per_page=100');assert.ok(existing.length<=1);
+            let q=existing[0];if(q){assert.equal(q.title.raw,a.title.rendered);assert.equal(q.content.raw,body);assert.equal(q.featured_media,media.id);assert.deepEqual(q.categories,[s.category]);}else q=await post('wp/v2/posts',payload);
+            const check=await get('wp/v2/posts/'+q.id+'?context=edit');assert.ok(['draft','publish'].includes(check.status));assert.equal(check.slug,s.slug);assert.equal(check.title.raw,a.title.rendered);assert.equal(check.content.raw,body);assert.equal(check.featured_media,media.id);assert.deepEqual(check.categories,[s.category]);assert.equal(lang(check.acf.product_lang),s.lang);assert.equal(check.date.slice(0,10),a.date.slice(0,10));assert.equal(check.date_gmt,a.date_gmt);
+            if(i&&relation){const rel=check.acf[relation];const id=Number(Array.isArray(rel)?(rel[0]?.ID??rel[0]?.id??rel[0]):(rel?.ID??rel?.id??rel));assert.equal(id,created[0].id);}
+            created.push({...s,id:q.id,status:check.status,title:a.title.rendered,sourceDate:a.date,sourceGmt:a.date_gmt,actualDate:check.date,media:media.id});console.log('RECRUITMENT_NATIVE_POST_READBACK',q.id,s.lang,s.slug,check.date,check.date_gmt);
+           }
+           fs.writeFileSync('evidence/recruitment-posts-prepublish.json',JSON.stringify({created,sourceRows,media:{id:media.id,filename,digest}},null,2));
+           // Existing authenticated Visual Builder per-page visibility interface, not direct DB/CSS.
+           for(const {s,raw,acf} of pageSnapshots){const e=await ctx.newPage();await e.goto(origin+'/wp-admin/post.php?post='+s.page+'&action=edit',{waitUntil:'domcontentloaded'});await e.locator('#content-tmce').click();verifyEditor([s.table],await observe(e));const target=await e.getByRole('link',{name:'ESC Visual Builder',exact:true}).getAttribute('href');assert.ok(target);const v=await ctx.newPage();await v.goto(new URL(target,origin).href,{waitUntil:'domcontentloaded'});await v.waitForFunction(()=>typeof window.escVBGetTicket==='function',{},{timeout:30000});const ticket=await v.evaluate(()=>window.escVBGetTicket(false));assert.match(ticket,/^[a-f0-9]{64}$/);
+            const data={page_id:s.page,table_id:s.table,ticket};const old=await post('esc-builder/v1/section-visibility',data);assert.equal(old.page_id,s.page);assert.equal(old.table_id,s.table);assert.equal(old.global_hidden,false);assert.match(old.version,/^[a-f0-9]{64}$/);
+            if(!old.page_hidden){const saved=await post('esc-builder/v1/save-table-visibility',{...data,global_hidden:false,page_hidden:true,expected_version:old.version});assert.equal(saved.page_hidden,true);}
+            const again=await post('esc-builder/v1/section-visibility',data);assert.equal(again.page_hidden,true);assert.equal(again.global_hidden,false);assert.equal(again.effective_hidden,true);const read=await get('wp/v2/pages/'+s.page+'?context=edit');assert.equal(read.content.raw,raw);assert.equal(stable(read.acf),acf);console.log('RECRUITMENT_NATIVE_PAGE_VISIBILITY_PASS',s.page,s.table);await v.close();await e.close();
+           }
+           const start=Date.now();for(const q of created){if(q.status!=='publish'){const saved=await post('wp/v2/posts/'+q.id,{status:'publish'});assert.equal(saved.status,'publish');assert.equal(saved.slug,q.slug);}const actual=await get('wp/v2/posts/'+q.id+'?context=edit');assert.equal(actual.date_gmt,q.sourceGmt);assert.equal(actual.status,'publish');console.log('RECRUITMENT_ARTICLE_PUBLISHED',q.id,q.lang,q.slug,actual.date);}
+           fs.writeFileSync('evidence/recruitment-posts-published.json',JSON.stringify({created,publishStarted:start,media:{id:media.id,filename,digest}},null,2));
+           assert.equal(stable((await get('wp/v2/posts?context=edit&status=publish&per_page=100&_fields=id,slug,title,content,categories,featured_media,acf')).filter(x=>!specs.some(s=>s.slug===x.slug))),originalHash);
+           console.log('RECRUITMENT_POST_CMS_PASS preservedNews='+original.length);
+          }finally{await b.close()}})().catch(e=>{console.error(e.stack||e.message);process.exitCode=1});
+          JS
+      - name: Check native Live Build and SSR before any Full Build
+        id: live
+        run: |
+          node <<'JS'
+          const fs=require('node:fs');const start=Date.now(),base='https://muavang.ap.vn',routes=[['tuyen-dung','chung-toi-luon-trai-tham-va-don-nhan-tai'],['careers','always-welcome-all-of-excellent-candidates-to-our-company']];
+          (async()=>{for(let n=0;n<7;n++){let ok=true;for(const [route,slug] of routes){try{const r=await fetch(base+'/'+route+'?qa='+Date.now(),{signal:AbortSignal.timeout(10000)}),html=await r.text();const a=await fetch(base+'/'+slug+'?qa='+Date.now(),{signal:AbortSignal.timeout(10000)}),detail=await a.text();ok&&=r.ok&&html.includes('data-mv-post-card="'+slug+'"')&&html.includes('data-mv-post-total="1"')&&!html.includes('data-mv-editorial-intro')&&a.ok&&detail.includes('<h1');}catch{ok=false;}}if(ok){console.log('NATIVE_LIVE_BUILD_PUBLIC_READY_MS',Date.now()-start);fs.appendFileSync(process.env.GITHUB_OUTPUT,'ready=true\n');return;}await new Promise(r=>setTimeout(r,5000));}console.log('NATIVE_LIVE_BUILD_NEEDS_SNAPSHOT_FALLBACK_MS',Date.now()-start);fs.appendFileSync(process.env.GITHUB_OUTPUT,'ready=false\n');})().catch(e=>{console.error(e.message);process.exitCode=1});
+          JS
+      - name: Existing Full Build only if native Live Build did not reach public route
+        if: steps.live.outputs.ready != 'true' && github.run_attempt == 1
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/muavang-subpage-trigger-build.cjs
+      - name: Wait for exact public post listing and real detail
+        run: |
+          node <<'JS'
+          (async()=>{for(let n=0;n<60;n++){let ok=true;for(const [route,slug] of [['tuyen-dung','chung-toi-luon-trai-tham-va-don-nhan-tai'],['careers','always-welcome-all-of-excellent-candidates-to-our-company']]){try{const b='https://muavang.ap.vn/';const r=await fetch(b+route+'?qa='+Date.now(),{signal:AbortSignal.timeout(10000)}),html=await r.text();const a=await fetch(b+slug+'?qa='+Date.now(),{signal:AbortSignal.timeout(10000)}),detail=await a.text();ok&&=r.ok&&html.includes('data-mv-post-card="'+slug+'"')&&html.includes('data-mv-post-total="1"')&&!html.includes('data-mv-editorial-intro')&&a.ok&&detail.includes('<h1');}catch{ok=false;}}if(ok){console.log('RECRUITMENT_POST_PUBLIC_READY');return;}await new Promise(r=>setTimeout(r,10000));}throw Error('Production listing/detail did not become ready');})().catch(e=>{console.error(e.message);process.exitCode=1});
+          JS
+      - name: Verify exact news-style public cards, actual source article, media and locale closure
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
+          const front='https://muavang.ap.vn',specs=[['tuyen-dung','vi','chung-toi-luon-trai-tham-va-don-nhan-tai','CHÚNG TÔI LUÔN TRẢI THẢM VÀ ĐÓN NHÂN TÀI','2024-07-09','Tin tức',''],['careers','en','always-welcome-all-of-excellent-candidates-to-our-company','Always Welcome All Of Excellent Candidates To Our Company','2024-12-12','News','home']];
+          (async()=>{fs.mkdirSync('evidence',{recursive:true});const b=await chromium.launch({args:['--no-sandbox']});try{for(const [route,lang,slug,title,date,news,home] of specs)for(const width of [1440,390]){
+           const p=await b.newPage({viewport:{width,height:900}});await p.goto(front+'/'+home,{waitUntil:'domcontentloaded'});const top=p.locator('a[href="/'+route+'"]').first();await top.click();await p.waitForURL(u=>u.pathname.replace(/\/$/,'')==='/'+route);
+           assert.equal(await p.locator('html').getAttribute('lang'),lang);assert.equal(await p.locator('main h1').count(),1);assert.equal(await p.locator('[data-mv-editorial-intro]').count(),0);assert.equal(await p.locator('[data-mv-post-card]').count(),1);assert.equal(await p.locator('[data-mv-post-total]').getAttribute('data-mv-post-total'),'1');assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+           const card=p.locator('[data-mv-post-card="'+slug+'"]');assert.equal((await card.locator('h2').innerText()).trim(),title);assert.ok((await card.locator('time').getAttribute('datetime')).startsWith(date));assert.ok((await card.locator('[data-mv-post-age]').innerText()).length>0);
+           const im=card.locator('img');assert.ok(await im.evaluate(async e=>{for(let i=0;i<50&&(!e.complete||!e.naturalWidth);i++)await new Promise(r=>setTimeout(r,100));return e.naturalWidth>0;}));assert.ok((await im.getAttribute('src')).includes('jpg3501_445x365'));
+           await p.screenshot({path:'evidence/'+route+'-'+width+'.png',fullPage:true});
+           await card.locator('h2').click();await p.waitForURL(u=>u.pathname.replace(/\/$/,'')==='/'+slug);assert.equal((await p.locator('main h1').innerText()).trim(),title);const article=await p.locator('main').innerText();assert.ok(article.includes('977 Kha'));assert.ok(article.includes('muavangseed@gmail.com'));assert.ok(article.includes('2024'));assert.ok(article.includes(lang==='vi'?'Thông tin liên hệ trên được ghi nhận':'The contact details above date'));
+           await p.screenshot({path:'evidence/'+slug+'-'+width+'.png',fullPage:true});console.log('RECRUITMENT_POST_PUBLIC_PASS',route,width,slug,date);await p.close();
+          }}finally{await b.close()}})().catch(e=>{console.error(e.stack||e.message);process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recruitment-post-native-public-evidence
+          path: evidence/
