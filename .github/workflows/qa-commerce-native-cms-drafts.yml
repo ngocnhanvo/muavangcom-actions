@@ -1,0 +1,36 @@
+name: Mua Vang native commerce drafts
+on:
+  push:
+    branches: ['qa/news-farming-20261229']
+    paths: ['.github/workflows/qa-commerce-native-cms-drafts.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: muavang-commerce-native-drafts
+  cancel-in-progress: false
+jobs:
+  native-drafts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install existing browser test dependency
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Validate stage code syntax
+        run: node --check scripts/muavang-commerce-native-drafts.cjs
+      - name: Stage only native WordPress drafts
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/muavang-commerce-native-drafts.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: commerce-native-draft-readback
+          path: evidence/commerce-draft-result.json
+          if-no-files-found: warn
+          retention-days: 14
