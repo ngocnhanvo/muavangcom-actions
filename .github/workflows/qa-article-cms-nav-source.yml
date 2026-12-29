@@ -1,0 +1,40 @@
+name: Native article content and navigation source gate
+on:
+  push:
+    branches: [qa/news-farming-20261229]
+    paths: [.github/workflows/qa-article-cms-nav-source.yml]
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: 373094d33383a1b1a4fc4a43584333ddf0dbb533
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: |
+          test "$(git rev-parse HEAD)" = 373094d33383a1b1a4fc4a43584333ddf0dbb533
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';import assert from 'node:assert/strict';import {createRequire} from 'node:module';
+          const {transform}=await import(createRequire(import.meta.resolve('astro/package.json')).resolve('@astrojs/compiler'));
+          for(const f of ['src/astro/pages/PostDetails.astro','src/astroutils/RelatedPosts.astro','src/pages/ssr/posts/[slug]/detail.astro']){const s=readFileSync(f,'utf8');const t=await transform(s,{filename:f});assert.equal(t.diagnostics.filter(d=>d.severity===1).length,0,JSON.stringify(t.diagnostics))}
+          const detail=readFileSync('src/astro/pages/PostDetails.astro','utf8'),route=readFileSync('src/pages/ssr/posts/[slug]/detail.astro','utf8'),post=readFileSync('src/lib/wordpress/posts/index.ts','utf8');
+          assert.doesNotMatch(detail,/featuredImage|data-mv-editorial-image|lg:grid-cols-\[/);
+          assert.match(detail,/ExtractHTML page=\{currentPage\}/);
+          assert.match(detail,/serverNavigationResolved = Array.isArray\(currentPage.relate\)/);
+          assert.match(detail,/data-hydrated=\{serverNavigationResolved/);
+          assert.match(route,/getPost\(WC_URL, init_data.data_info, slug, true, true\)/);
+          assert.match(post,/&relate=true&limit=1/);
+          console.log('NATIVE_EDITORIAL_BODY_AND_NAV_CONTRACT_PASS');
+          NODE
+          pnpm exec vitest run --exclude src/lib/wordpress/builderInfoBindings.test.mjs --exclude 'tests/*.node.test.mjs'
+          node --test src/lib/wordpress/builderInfoBindings.test.mjs tests/*.node.test.mjs
+          node scripts/esc-table-style-contract.mjs
