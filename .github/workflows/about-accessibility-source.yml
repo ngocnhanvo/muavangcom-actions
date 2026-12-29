@@ -23,6 +23,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - run: pnpm install --frozen-lockfile
       - name: Red and green on exact source commits
         run: |
           for name in AboutSection Section; do
@@ -41,7 +42,6 @@ jobs:
             cp /tmp/$name.astro src/astro/components/MuaVangReference/$name.astro
           done
           node --test --test-reporter=tap tests/muavang-about-a11y.node.mjs tests/muavang-lcp-images.node.test.mjs tests/muavang-font-contract.node.test.mjs tests/style-contract.node.mjs tests/muavang-header-menu.node.test.mjs
-      - run: pnpm install --frozen-lockfile
       - run: node scripts/esc-table-style-contract.mjs
       - run: pnpm exec vitest run --exclude tests/muavang-font-contract.node.test.mjs --exclude tests/muavang-header-menu.node.test.mjs --exclude tests/muavang-lcp-images.node.test.mjs --exclude src/lib/wordpress/builderInfoBindings.test.mjs
       - run: node --test tests/muavang-live-build.test.mjs tests/muavang-seasonal-engine.node.test.mjs tests/muavang-image-retry.node.test.mjs tests/muavang-product-freshness.node.test.mjs tests/muavang-category-compile.node.test.mjs tests/muavang-product-preview.node.test.mjs src/lib/wordpress/builderInfoBindings.test.mjs
