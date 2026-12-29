@@ -1,0 +1,43 @@
+name: About motion Astro source QA
+on:
+  push:
+    branches: [qa/about-motion-20261229]
+    paths: ['.github/workflows/about-motion-source.yml']
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: 43823788454ffa696df36c7ff5058b2b511c4d00
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Source scope and Astro syntax
+        run: |
+          git rev-parse HEAD
+          node --input-type=module <<'JS'
+          import {createRequire} from 'node:module';
+          import {readFile} from 'node:fs/promises';
+          const require=createRequire(import.meta.url),astroRequire=createRequire(require.resolve('astro/package.json'));
+          const {transform}=await import(astroRequire.resolve('@astrojs/compiler'));
+          const filename='src/astro/components/MuaVangReference/Behavior.astro',src=await readFile(filename,'utf8');
+          const r=await transform(src,{filename});if(r.diagnostics.some(x=>x.severity===1))throw Error(JSON.stringify(r.diagnostics));
+          new Function(src.replace(/^\s*<script is:inline>\s*/,'').replace(/\s*<\/script>\s*$/,''));
+          console.log('ABOUT_MOTION_ASTRO_SYNTAX_PASS');
+          JS
+      - run: node --test tests/muavang-about-a11y.node.mjs tests/style-contract.node.mjs tests/muavang-header-menu.node.test.mjs tests/muavang-font-contract.node.test.mjs tests/muavang-lcp-images.node.test.mjs
+      - run: node scripts/esc-table-style-contract.mjs
+      - run: pnpm exec vitest run --exclude tests/muavang-font-contract.node.test.mjs --exclude tests/muavang-header-menu.node.test.mjs --exclude tests/muavang-lcp-images.node.test.mjs --exclude src/lib/wordpress/builderInfoBindings.test.mjs
+      - run: node --test tests/muavang-live-build.test.mjs tests/muavang-seasonal-engine.node.test.mjs tests/muavang-image-retry.node.test.mjs tests/muavang-product-freshness.node.test.mjs tests/muavang-category-compile.node.test.mjs tests/muavang-product-preview.node.test.mjs src/lib/wordpress/builderInfoBindings.test.mjs
