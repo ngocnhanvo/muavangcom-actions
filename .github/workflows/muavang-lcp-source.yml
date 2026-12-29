@@ -40,4 +40,6 @@ jobs:
           grep -q '# fail 3' /tmp/lcp-red.log
           node --test tests/muavang-lcp-images.node.test.mjs tests/muavang-font-contract.node.test.mjs tests/style-contract.node.mjs tests/muavang-header-menu.node.test.mjs
       - run: node scripts/esc-table-style-contract.mjs
-      - run: pnpm test:run
+      # Vitest cannot discover node:test suites; run both with the correct runner.
+      - run: pnpm exec vitest run --exclude tests/muavang-font-contract.node.test.mjs --exclude tests/muavang-header-menu.node.test.mjs --exclude tests/muavang-lcp-images.node.test.mjs --exclude src/lib/wordpress/builderInfoBindings.test.mjs
+      - run: node --test tests/muavang-live-build.test.mjs tests/muavang-seasonal-engine.node.test.mjs tests/muavang-image-retry.node.test.mjs tests/muavang-product-freshness.node.test.mjs tests/muavang-category-compile.node.test.mjs tests/muavang-product-preview.node.test.mjs src/lib/wordpress/builderInfoBindings.test.mjs
