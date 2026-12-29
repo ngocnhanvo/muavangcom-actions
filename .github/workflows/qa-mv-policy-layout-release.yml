@@ -1,4 +1,4 @@
-name: Correct policy alignment and short WordPress descriptions (native save and exact REST check)
+name: Correct policy alignment and short WordPress descriptions (locale association check)
 on:
   push:
     branches: [qa/news-farming-20261229]
