@@ -1,0 +1,78 @@
+name: Mua Vang About and Header native release QA
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-about-release-qa.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: muavang-native-build-trigger
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.repository == 'ngocnhanvo/muavangcom-actions'
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Native WordPress Build Website
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/muavang-subpage-trigger-build.cjs
+  about:
+    needs: build
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Compare actual About pages with source and homepage
+        run: node scripts/muavang-about-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mv-about-visual-qa
+          path: evidence/about-visual/
+  menu:
+    needs: build
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: 1fba06bdcb3c4eb7a2dad9279a7d77ddde5212d7
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - run: npm install --prefix /tmp/menu-qa --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Wait for native build then check every disclosure
+        env:
+          NODE_PATH: /tmp/menu-qa/node_modules
+          BASE_URL: https://muavang.ap.vn
+          MV_MENU_EVIDENCE: evidence/mv-menu
+        run: |
+          node <<'JS'
+          (async()=>{for(let i=0;i<50;i++){try{const r=await fetch('https://muavang.ap.vn/gioi-thieu?qa='+Date.now(),{signal:AbortSignal.timeout(15000)});if(r.ok&&(await r.text()).includes('data-mv-about-role="achievements"'))return}catch{}await new Promise(r=>setTimeout(r,15000))}throw Error('Native full build not visible')})().catch(e=>{console.error(e.message);process.exitCode=1});
+          JS
+          node tests/muavang-header-menu-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mv-menu-visual-qa
+          path: evidence/mv-menu/
+  cleanup:
+    if: github.repository == 'ngocnhanvo/muavangcom-actions'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Remove superseded diagnostic artifact containing request context
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method DELETE repos/ngocnhanvo/muavangcom-actions/actions/artifacts/18106526341 || true
