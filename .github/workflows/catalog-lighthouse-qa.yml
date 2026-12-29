@@ -1,0 +1,43 @@
+name: Catalog final Lighthouse read-only retry
+on:
+  push:
+    branches: [qa/catalog-layout-20261229]
+    paths: ['.github/workflows/catalog-lighthouse-qa.yml']
+permissions:
+  contents: read
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0 lighthouse@13.9.1
+      - name: Lighthouse accessibility and performance
+        run: |
+          mkdir -p evidence
+          export CHROME_PATH=$(node -e "console.log(require('playwright').chromium.executablePath())")
+          for route in san-pham products; do
+            for mode in mobile desktop; do
+              preset=""
+              [ "$mode" = desktop ] && preset="--preset=desktop"
+              for attempt in 1 2 3; do
+                if npx --no-install lighthouse "https://muavang.ap.vn/$route" --only-categories=accessibility,performance $preset --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" --output=json --output-path="evidence/$route-$mode.json" --quiet; then break; fi
+                [ "$attempt" != 3 ] || exit 1
+                sleep 3
+              done
+            done
+          done
+          node <<'JS'
+          const fs=require('fs'),assert=require('node:assert/strict');
+          for(const route of ['san-pham','products'])for(const mode of ['mobile','desktop']){
+            const a=JSON.parse(fs.readFileSync('evidence/'+route+'-'+mode+'.json'));
+            console.log('LIGHTHOUSE',route,mode,JSON.stringify({a11y:a.categories.accessibility.score,performance:a.categories.performance.score,LCP:a.audits['largest-contentful-paint'].numericValue,SI:a.audits['speed-index'].numericValue,contrast:a.audits['color-contrast'].details?.items?.length,failed:Object.values(a.audits).filter(x=>x.score===0&&x.details?.type==='accessibility').map(x=>x.id)}));
+            assert.equal(a.audits['color-contrast'].score,1);assert.equal(a.categories.accessibility.score,1);
+          }
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: catalog-lighthouse-evidence
+          path: evidence/
