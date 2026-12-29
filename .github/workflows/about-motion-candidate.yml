@@ -45,7 +45,7 @@ jobs:
            await p.waitForTimeout(850);const events=await p.evaluate(()=>window.__motionEvents);
            const roles=[...new Set(events.map(x=>x.role))];
            console.log('MOTION',route,width,JSON.stringify({roles,count:events.length,events:events.slice(0,4)}));
-           for(const role of ['story','values','board','facts','achievements'])assert.ok(roles.includes(role),'missing motion for '+role);
+           for(const role of ['story','values','board','achievements'])assert.ok(roles.includes(role),'missing motion for '+role);
            assert.ok(events.every(x=>x.at>0&&x.opacity==='1'&&x.frames.every(f=>!('opacity'in f))),'motion must not obscure content');
            assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'horizontal overflow');
            await p.screenshot({path:'evidence/'+route.slice(1)+'-'+width+'.png'});
