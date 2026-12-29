@@ -1,0 +1,35 @@
+name: Check native target BACS field presence only
+on:
+  push:
+    branches: ['qa/news-farming-20261229']
+    paths: ['.github/workflows/qa-commerce-bacs-native-presence.yml']
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict');
+          (async()=>{
+            const origin='https://admin.muavang.ap.vn',b=await chromium.launch({headless:true});
+            try{
+              const p=await b.newPage();await p.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded'});
+              await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);
+              await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);
+              await p.locator('#wp-submit').click();await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:60000});
+              await p.goto(origin+'/wp-admin/admin.php?page=wc-settings&tab=checkout&section=bacs',{waitUntil:'domcontentloaded',timeout:60000});
+              const result=await p.evaluate(()=>{
+                const names=[...document.querySelectorAll('input[name^="bacs_account_name["]')];
+                const complete=names.filter(n=>{const i=n.name.slice('bacs_account_name'.length);return Boolean(n.value.trim()&&document.querySelector('input[name="bacs_account_number'+i+'"]')?.value.trim()&&document.querySelector('input[name="bacs_bank_name'+i+'"]')?.value.trim())}).length;
+                return {nativeFields:names.length,completeAccounts:complete>0};
+              });
+              assert(result.nativeFields>0,'Native BACS account UI not found');
+              console.log('TARGET_NATIVE_BANK_CONFIGURATION_COMPLETE='+result.completeAccounts);
+            }finally{await b.close()}
+          })().catch(e=>{console.error(String(e.message).slice(0,160));process.exitCode=1});
+          JS
