@@ -1,0 +1,51 @@
+name: Measure PSE and Mua Vang desktop menu spacing
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-menu-spacing.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: muavang-menu-spacing
+  cancel-in-progress: false
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Measure real public header geometry before editing
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright');const fs=require('fs');const assert=require('node:assert/strict');
+          const run=async()=>{const browser=await chromium.launch({headless:true});try{
+          for(const [name,url,selector] of [['pse','https://pse.vn','[data-menu-trigger]'],['mv','https://muavang.ap.vn/gioi-thieu','[data-mv-submenu-toggle]']]){
+          for(const width of [1440,1920,1201]){
+           const p=await browser.newPage({viewport:{width,height:900}});await p.goto(url,{waitUntil:'domcontentloaded',timeout:60000});await p.evaluate(()=>document.fonts.ready);
+           const b=await p.locator(selector).filter({hasText:name==='pse'?/TIN TỨC.*SỰ KIỆN/i:/.*/}).first().elementHandle();
+           const data=await b.evaluate((el,name)=>{
+            const box=x=>{const a=x.getBoundingClientRect();return {left:a.left,right:a.right,width:a.width,top:a.top,bottom:a.bottom,height:a.height}};
+            const css=x=>{const c=getComputedStyle(x);return {display:c.display,gap:c.columnGap,padL:c.paddingLeft,padR:c.paddingRight,marginL:c.marginLeft,marginR:c.marginRight,justify:c.justifyContent}};
+            const ancestors=[]; for(let d=el,i=0;d&&i<5;d=d.parentElement,i++)ancestors.push({tag:d.tagName,cl:d.className?.baseVal??d.className,children:[...d.children].map(c=>({tag:c.tagName,cl:c.className?.baseVal??c.className,text:c.textContent.trim().slice(0,45)})).slice(0,12),box:box(d),css:css(d)});
+            const root=name==='mv'?el.closest('.mv-menu-root'):el.closest('li')?.parentElement;
+            if(!root)return {ancestors};
+            const rows=[...root.children].map(item=>{
+             const control=name==='mv'?item.querySelector(':scope > .mv-menu-line > .mv-menu-link'):item.querySelector(':scope > a,:scope > button,:scope > div > a,:scope > div > button');
+             if(!control)return null;
+             const label=name==='pse'?control.querySelector('span')||control:control;
+             const range=document.createRange();range.selectNodeContents(label);const rect=range.getBoundingClientRect();
+             const icon=name==='mv'?item.querySelector(':scope > .mv-menu-line > button svg'):control.querySelector('svg');
+             const i=icon?box(icon):null; const r=box(item);
+             return {text:label.textContent.trim().slice(0,60),left:rect.left,right:rect.right,icon:i,end:i?i.right:rect.right,outer:r,css:css(item),control:css(control),iconParent:icon?css(icon.parentElement):null};
+            }).filter(Boolean);
+            return {root:css(root),rows:rows.map((x,i)=>({...x,nextGap:i+1<rows.length?rows[i+1].left-x.end:null,afterText:i+1<rows.length?rows[i+1].left-x.right:null})),ancestors};
+           },name);console.log('MENU_BASELINE',name,width,JSON.stringify(data));
+           const shot=await p.screenshot({type:'jpeg',quality:70,clip:{x:0,y:0,width,height:Math.min(185,900)}});const b64=shot.toString('base64');if(width===1440){let c=b64.match(/.{1,3000}/g);c.forEach((v,i)=>console.log('GAP_CROP',name,(i+1)+'/'+c.length,v));}
+           await p.close();
+          }
+          }
+          }finally{await browser.close()}};run().catch(e=>{console.error(e);process.exitCode=1});
+          JS
