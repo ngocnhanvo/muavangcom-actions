@@ -1,0 +1,76 @@
+name: Mua Vang commerce integrated local build only
+on:
+  push:
+    branches: ['qa/news-farming-20261229']
+    paths: ['.github/workflows/qa-commerce-build-only.yml']
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: 1225e82f78895e20eafef807e075d7adf35defb5
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: pnpm install --frozen-lockfile
+      - name: Compile new components
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs';
+          import { createRequire } from 'node:module';
+          const require=createRequire(import.meta.url);
+          const {transform}=await import(createRequire(require.resolve('astro/package.json')).resolve('@astrojs/compiler'));
+          for (const p of ['src/astro/pages/AccountPage.astro','src/astro/pages/CartPage.astro','src/astro/pages/CheckoutPage.astro','src/astro/pages/CheckoutDonePage.astro','src/astro/pages/LostPassPage.astro','src/astro/pages/ResetPassPage.astro','src/astro/pages/OrderHistoryPage.astro','src/astroutils/Header/Cart.astro','src/astroutils/Header/UserAccount.astro','src/astroutils/CheckoutPage/InfoForm.astro','src/astroutils/CheckoutPage/LoginFormSSG.astro','src/astro/components/MuaVangReference/Section.astro','src/astro/components/Layout/Layout.astro']) {
+            const r=await transform(readFileSync(p,'utf8'),{filename:p});
+            if(r.diagnostics?.some(d=>d.severity===1))throw Error(p+' compile diagnostic');
+            console.log('ASTRO_TEMPLATE_COMPILE',p);
+          }
+          JS
+      - name: Local build no deploy
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os,re
+          from pathlib import Path
+          data=os.environ['ENV_FILE']
+          assert re.search(r'(?m)^WC_URL\s*=\s*["\']?https://admin\.muavang\.ap\.vn/?["\']?\s*$',data)
+          assert re.search(r'(?m)^WC_URL_CLIENT\s*=\s*["\']?https://muavang\.ap\.vn/?["\']?\s*$',data)
+          data=re.sub(r'(?m)^cacheAll\s*=.*$', '', data)+'\ncacheAll=false\n'
+          assert 'ESC_SESSION_SECRET=' not in data
+          Path('.env').write_text(data,encoding='utf-8')
+          PY
+          trap 'rm -f .env' EXIT
+          pnpm run build-git
+          HOST=127.0.0.1 PORT=4321 rootDir=dist/ node --env-file=.env dist/server/entry.mjs >"$RUNNER_TEMP/mv-commerce-ssr.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; rm -f .env' EXIT
+          python3 - <<'PY'
+          import time, urllib.request, urllib.error
+          for n in range(40):
+              try:
+                  with urllib.request.urlopen('http://127.0.0.1:4321/gioi-thieu',timeout=3) as r:
+                      assert r.status==200
+                      break
+              except Exception: time.sleep(1)
+          else: raise RuntimeError('Node entry unavailable')
+          for path in ['/', '/gioi-thieu', '/tin-tuc', '/giong-dua-hau-thai-tu-f1', '/san-pham/bap-nep-lai-cam-tu-f1', '/san-pham/danh-muc-hat-giong']:
+              with urllib.request.urlopen('http://127.0.0.1:4321'+path, timeout=45) as r:
+                  assert r.status==200 and b'mv-reference-chrome' in r.read()
+                  print('LOCAL_EXISTING_ROUTE_PASS',path)
+          req=urllib.request.Request('http://127.0.0.1:4321/api/user/login',data=b'{',headers={'Origin':'https://muavang.ap.vn','Content-Type':'application/json'},method='POST')
+          try: urllib.request.urlopen(req,timeout=5)
+          except urllib.error.HTTPError as e:
+              assert e.code==503 and not e.headers.get('Set-Cookie'), 'No secret expected auth unavailable'
+              print('LOCAL_NO_SECRET_FAIL_CLOSED_PASS')
+          else: raise RuntimeError('Expected fail closed before processing credentials')
+          PY
