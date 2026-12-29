@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/muavangcom-astro
-          ref: 007710b13a854c263a830de7e845fec2dd3582da
+          ref: 9db0e86685e47c464979bca7994e9b3f8cd12430
           token: ${{ secrets.SOURCE_REPO_PAT }}
           persist-credentials: false
       - uses: pnpm/action-setup@v4
@@ -27,7 +27,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Tailwind contract
         run: |
-          node --test tests/style-contract.node.mjs tests/muavang-services.node.test.mjs
+          node --test tests/style-contract.node.mjs tests/muavang-services.node.test.mjs tests/service-media-layout.node.test.mjs
           node scripts/esc-table-style-contract.mjs
       - name: Existing regression and child route compilation
         run: |
@@ -85,6 +85,10 @@ jobs:
                       assert not re.search(rb'>\s*\[table id=mv_sub_',data), 'Visible raw TablePress placeholder'
                       assert b'mv-reference-chrome' in data and b'id="nav"' in data and b'mv-menu-root' in data, 'Missing shared Mua Vang header/footer'
                       assert b'id="desktop-menu"' not in data,'Generic header leaked into Mua Vang inner page'
+                      if path in ['/dich-vu','/services']:
+                        assert data.count(b'data-mv-service-media') == 4, 'Missing uniform media frames'
+                        assert data.count(b'!object-scale-down') == 4, 'Missing image scale-down'
+                        print('SERVICE_MEDIA_LIMITS',path,re.findall(rb'--mv-media-width:[^;]+;--mv-media-height:[^";]+',data))
                       print('LOCAL_ROUTE_PASS',path)
               except Exception as e:
                   raise RuntimeError(f'Local SSR route {path}: {e}') from None
