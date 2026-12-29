@@ -1,0 +1,22 @@
+{
+  "base": "1a9fe793972bd00e29b2f00fb469e395aea0e3ee",
+  "deployed": "a755e5fec3fcb167c0f310eee431ed85e89cc12a",
+  "baseline": {
+    "run": 52538685801,
+    "titlePx": 74.88,
+    "titleColor": "#1e293b",
+    "image": "cover crop; full packaging missing",
+    "menu": "not active",
+    "quote": "purple"
+  },
+  "reuse": "Existing ProductDetailsPage, RelatedProducts, RecentlyViewedProducts, shared menu context and native product slug identity; preserve CMS and gallery/cart/quote logic. Reuse catalog geometry/colors and existing responsive images.",
+  "sourceGate": 52540907178,
+  "builds": [
+    52540175334,
+    52541297566
+  ],
+  "browser": 52541136577,
+  "artifact": 18154085084,
+  "cases": 12,
+  "notes": "Cẩm Tú has no real EN variant (cache duplicates VI slug); disable unavailable choice, verified 2 actual EN products. Real quote links only navigated, no form submitted. Gallery multi-image and purchase unavailable on sampled products, logic retained. Product body exact native output unchanged, source image filenames retained, related lazy, first image high priority."
+}
