@@ -23,12 +23,13 @@ jobs:
               await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);
               await p.locator('#wp-submit').click();await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:60000});
               await p.goto(origin+'/wp-admin/admin.php?page=wc-settings&tab=checkout&section=bacs',{waitUntil:'domcontentloaded',timeout:60000});
+              await p.waitForTimeout(2500);
               const result=await p.evaluate(()=>{
                 const names=[...document.querySelectorAll('input[name^="bacs_account_name["]')];
                 const complete=names.filter(n=>{const i=n.name.slice('bacs_account_name'.length);return Boolean(n.value.trim()&&document.querySelector('input[name="bacs_account_number'+i+'"]')?.value.trim()&&document.querySelector('input[name="bacs_bank_name'+i+'"]')?.value.trim())}).length;
-                return {nativeFields:names.length,completeAccounts:complete>0};
+                return {nativeFields:names.length,completeAccounts:complete>0,inputNames:[...document.querySelectorAll('input[name]')].map(e=>e.name).filter(n=>/bacs|bank|account/i.test(n)).slice(0,35)};
               });
-              assert(result.nativeFields>0,'Native BACS account UI not found');
+              console.log('NATIVE_BACS_SETTINGS_PAGE',new URL(p.url()).pathname,[...new URL(p.url()).searchParams.keys()]);console.log('NATIVE_BACS_FIELD_NAMES',JSON.stringify(result.inputNames));assert(result.nativeFields>0,'Native BACS account UI not found');
               console.log('TARGET_NATIVE_BANK_CONFIGURATION_COMPLETE='+result.completeAccounts);
             }finally{await b.close()}
           })().catch(e=>{console.error(String(e.message).slice(0,160));process.exitCode=1});
