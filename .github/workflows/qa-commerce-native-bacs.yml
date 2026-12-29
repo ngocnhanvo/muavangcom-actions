@@ -1,0 +1,43 @@
+name: Verify exact Mua Vang native BACS commerce candidates
+on:
+  push:
+    branches: ['qa/news-farming-20261229']
+    paths: ['.github/workflows/qa-commerce-native-bacs.yml']
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: 304e216115703588fdaec7476f796c48ca82de25
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+          path: astro
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-php
+          ref: 75bcdf31a19d001df898b4ea0df4dfdcee037d1b
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+          path: php-src
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify exact candidate source and native proof
+        run: |
+          test "$(git -C astro rev-parse HEAD)" = 304e216115703588fdaec7476f796c48ca82de25
+          test "$(git -C php-src rev-parse HEAD)" = 75bcdf31a19d001df898b4ea0df4dfdcee037d1b
+          php -l php-src/wp-content/themes/vibe-code-theme/inc/checkout/checkout_endpoint.php
+          php php-src/tests/storefront-proof-fixture.php
+      - working-directory: astro
+        run: pnpm install --frozen-lockfile
+      - working-directory: astro
+        run: |
+          pnpm exec vitest run --exclude src/lib/wordpress/builderInfoBindings.test.mjs --exclude 'tests/*.node.test.mjs'
+          node --test src/lib/wordpress/builderInfoBindings.test.mjs tests/*.node.test.mjs
