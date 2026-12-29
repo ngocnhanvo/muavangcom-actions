@@ -10,13 +10,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 7fb7a113dba0691f0fbab455577df7bf7cde2250
+          ref: cce291fb03500b7227ebde6b4006996d477eff1d
           path: actions-hub
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/muavangcom-astro
-          ref: 506f488764f2ff5ee16d23146ea013e519a93edb
+          ref: e29f02cac42e3665fecc62efb9b97d19dd1ac847
           token: ${{ secrets.SOURCE_REPO_PAT }}
           path: source
           persist-credentials: false
@@ -65,6 +65,9 @@ jobs:
         working-directory: source
         run: |
           pnpm install --frozen-lockfile
+          pnpm exec vitest run --exclude src/lib/wordpress/builderInfoBindings.test.mjs --exclude 'tests/*.node.test.mjs'
+          node --test src/lib/wordpress/builderInfoBindings.test.mjs tests/*.node.test.mjs
+          node scripts/esc-table-style-contract.mjs
           pnpm run build-git
           node --check dist/server/entry.mjs
           python3 - <<'PY'
