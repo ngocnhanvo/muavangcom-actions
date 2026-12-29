@@ -1,0 +1,23 @@
+{
+  "base": "a755e5fec3fcb167c0f310eee431ed85e89cc12a",
+  "deployed": "cf8e9de759313ed9f969a04289d4a019339dcbfa",
+  "reuse": "Aqua actual ProductDetailsPage container max-w-[100rem] mx-auto px-4 sm:px-6 md:px-10 lg:px-16 xl:px-24, grid 1.08/.92. Remove only FooterSection invocation; preserve shared component.",
+  "baseline": 52544476393,
+  "sourceGate": 52544871302,
+  "fullBuild": {
+    "run": 52545235635,
+    "attempt1": "TLS handshake timeout at signed preflight, stopped before build/upload",
+    "attempt2": "success"
+  },
+  "browser": 52545067418,
+  "artifact": 18153319672,
+  "measurements": {
+    "320": 288,
+    "390": 358,
+    "768": 688,
+    "1440": 1248,
+    "1920": 1408
+  },
+  "cases": 10,
+  "noCmsWrites": true
+}
