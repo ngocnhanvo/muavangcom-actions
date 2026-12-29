@@ -11,13 +11,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: cce291fb03500b7227ebde6b4006996d477eff1d
+          ref: 767681a7ff0da4ff92888c281d6a8ff8e828c9e8
           path: actions-hub
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/muavangcom-astro
-          ref: e29f02cac42e3665fecc62efb9b97d19dd1ac847
+          ref: 767940f88f30676d8c1cfd042201107590b523be
           token: ${{ secrets.SOURCE_REPO_PAT }}
           path: source
           persist-credentials: false
