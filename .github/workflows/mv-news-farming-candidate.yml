@@ -1,0 +1,152 @@
+name: Stage native farming data and verify candidate editorial pages
+on:
+  push:
+    branches: [qa/news-farming-20261229]
+    paths: ['.github/workflows/mv-news-farming-candidate.yml']
+permissions:
+  contents: read
+concurrency:
+  group: mv-news-farming-candidate
+  cancel-in-progress: false
+jobs:
+  cms:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Native CMS updates and exact readback
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),crypto=require('node:crypto');
+          const {verifyEditor,observe}=require('./scripts/muavang-subpages-editor.cjs');
+          const origin='https://admin.muavang.ap.vn',front='https://muavang.ap.vn';
+          const specs=[
+          {id:82694,slug:'tin-tuc',locale:'vi',table:'mv_sub_news_vi',key:'ssr-posts',action:'PostsPage'},
+          {id:82697,slug:'news',locale:'en',table:'mv_sub_news_en',key:'ssr-posts',action:'PostsPage'},
+          {id:82700,slug:'kien-thuc-nha-nong',locale:'vi',table:'mv_sub_knowledge_vi',key:'mv-knowledge',action:'MuaVangPublicPage',title:'Kiến thức canh tác',description:'<p>Tìm hiểu kỹ thuật trồng trọt, chăm sóc cây và kinh nghiệm sản xuất nông nghiệp.</p>',term:'Kiến thức nhà nông'},
+          {id:82703,slug:'farming-knowledge',locale:'en',table:'mv_sub_knowledge_en',key:'mv-knowledge',action:'MuaVangPublicPage',title:'Cultivation knowledge',description:'<p>Explore crop cultivation, plant care and practical agricultural knowledge.</p>',term:'Farming knowledge'}];
+          const hash=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
+          const stable=x=>({id:x.id,slug:x.slug,status:x.status,title:x.title?.raw,content:x.content?.raw,origin:x.acf?.origin_page_id,lang:x.acf?.product_lang});
+          (async()=>{const b=await chromium.launch({headless:true});try{
+           const ctx=await b.newContext({viewport:{width:1440,height:950}}),p=await ctx.newPage();fs.mkdirSync('evidence',{recursive:true});
+           await p.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded',timeout:60000});await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);await p.locator('#wp-submit').click();await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:45000});
+           const nonce=(await (await ctx.request.get(origin+'/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();assert.match(nonce,/^[a-f0-9]{10}$/i);const headers={'X-WP-Nonce':nonce};
+           async function api(method,path,data){const r=await ctx.request.fetch(origin+'/wp-json/'+path,{method,headers,...(data?{data}:{}),timeout:60000});assert.ok([200,201].includes(r.status()),path+' HTTP '+r.status());return r.json();}
+           async function pageRecord(s){return api('GET','wp/v2/pages/'+s.id+'?context=edit');}
+           async function native(s){await p.goto(origin+'/wp-admin/post.php?post='+s.id+'&action=edit',{waitUntil:'domcontentloaded',timeout:45000});await p.locator('#content-tmce').click();verifyEditor([s.table],await observe(p));}
+           async function openTable(id){await p.goto(origin+'/wp-admin/admin.php?page=tablepress&action=edit&table_id='+id,{waitUntil:'domcontentloaded',timeout:45000});await p.waitForFunction(()=>window.tp?.table?.data,{},{timeout:25000});return p.evaluate(()=>({id:window.tp.table.id,data:window.tp.table.data,visibility:window.tp.table.visibility,options:window.tp.table.options,schema:window.tp.columnSchema,meta:window.tp.table.meta,nonce:window.tp.nonces.edit_table,revision:window.tp.columnSchema.revision}));}
+           const before=[];
+           for(const s of specs){const x=await pageRecord(s);assert.equal(x.slug,s.slug);assert.equal(x.status,'publish');assert.equal(x.acf.product_lang?.value??x.acf.product_lang,s.locale);assert.ok(x.acf.key===s.key||s.term&&x.acf.key==='ssr-posts');assert.ok(x.acf.action===s.action||s.term&&x.acf.action==='PostsPage');await native(s);before.push({s,x,preserved:hash(stable(x))});}
+           assert.equal(Number(before[1].x.acf.origin_page_id),82694,'News EN counterpart missing');
+           assert.equal(Number(before[3].x.acf.origin_page_id),82700,'Farming EN counterpart missing');
+           // Verify all ten current detail routes before any edit; do not write posts.
+           const oldPosts=await api('GET','wp/v2/posts?context=edit&status=publish&per_page=100&_fields=id,slug,title,categories,featured_media,acf');
+           const snapshot=hash(oldPosts);
+           assert.equal(oldPosts.length,10);
+           for(const post of oldPosts){const r=await p.goto(front+'/'+post.slug,{waitUntil:'domcontentloaded',timeout:60000});assert.equal(r.status(),200,post.slug);const h=await p.locator('main h1').innerText();assert.ok(h.includes(post.title.raw),post.slug+' unexpected detail renderer');console.log('EXISTING_DETAIL_PASS',post.slug);}
+           const terms=[];
+           for(const s of specs.filter(x=>x.term)){
+            const rows=await api('GET','wp/v2/categories?slug='+encodeURIComponent(s.slug)+'&hide_empty=false');
+            assert.ok(rows.length<=1);const term=rows[0]||await api('POST','wp/v2/categories',{slug:s.slug,name:s.term,parent:0});
+            const actual=await api('GET','wp/v2/categories/'+term.id);assert.equal(actual.slug,s.slug);assert.equal(actual.name,s.term);assert.equal(actual.parent,0);assert.equal(actual.count,0,'Farming category changed: do not assume empty');
+            terms.push({id:actual.id,slug:s.slug,name:s.term,count:actual.count});console.log('FARMING_CATEGORY_PASS',s.slug,actual.id);
+           }
+           // Native revision-checked TablePress save, only changed existing cells.
+           for(const {s,x,preserved} of before.filter(v=>v.s.term)){
+            const old=await openTable(s.table);assert.equal(old.id,s.table);assert.deepEqual(old.data[0],['eyebrow','title','description','button_text','link']);assert.equal(old.data.length,3);
+            const expected=structuredClone(old.data);expected[2][1]=s.title;expected[2][2]=s.description;
+            fs.writeFileSync('evidence/'+s.table+'-before.json',JSON.stringify({data:old.data,options:old.options,visibility:old.visibility},null,2));
+            if(JSON.stringify(old.data)!==JSON.stringify(expected)){
+              assert.equal(old.data[2][1],s.locale==='vi'?'Nội dung đang được chuẩn bị':'Articles are coming soon','Concurrent table change detected');
+              assert.ok(old.revision);const form={action:'tablepress_save_table',_ajax_nonce:old.nonce,esc_column_revision:old.revision,'tablepress[id]':s.table,'tablepress[new_id]':s.table,'tablepress[name]':old.meta.name,'tablepress[description]':old.meta.description,'tablepress[data]':JSON.stringify(expected),'tablepress[options]':JSON.stringify(old.options),'tablepress[visibility]':JSON.stringify(old.visibility),'tablepress[number][rows]':String(expected.length),'tablepress[number][columns]':String(expected[0].length)};
+              const saved=await ctx.request.post(origin+'/wp-admin/admin-ajax.php',{form,timeout:45000});assert.equal(saved.status(),200);assert.equal((await saved.json()).success,true);
+            }
+            const afterTable=await openTable(s.table);assert.deepEqual(afterTable.data,expected);console.log('NATIVE_FARMING_TABLE_PASS',s.table);
+            const fresh=await pageRecord(s);assert.equal(hash(stable(fresh)),preserved,'Page changed since audit');
+            if(fresh.acf.key!=='ssr-posts'||fresh.acf.action!=='PostsPage')await api('POST','wp/v2/pages/'+s.id,{acf:{key:'ssr-posts',action:'PostsPage'}});
+            const after=await pageRecord(s);assert.equal(after.acf.key,'ssr-posts');assert.equal(after.acf.action,'PostsPage');assert.equal(hash(stable(after)),preserved,'Page content or translation altered');await native(s);console.log('FARMING_PAGE_SSR_PASS',s.id,s.locale);
+           }
+           const afterPosts=await api('GET','wp/v2/posts?context=edit&status=publish&per_page=100&_fields=id,slug,title,categories,featured_media,acf');assert.equal(hash(afterPosts),snapshot,'Published Post data changed');
+           for(const {s,preserved} of before){assert.equal(hash(stable(await pageRecord(s))),preserved);await native(s);console.log('NATIVE_INSERT_PASS',s.id,s.table);}
+           fs.writeFileSync('evidence/cms-readback.json',JSON.stringify({terms,pages:specs.map(s=>({id:s.id,slug:s.slug,table:s.table})),preservedPosts:oldPosts.length},null,2));
+           console.log('FARMING_CMS_PASS no post writes; 2 categories; native mounts unchanged');
+          }finally{await b.close()}})().catch(e=>{console.error(String(e.message).split('\n')[0]);process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: farming-cms-readback
+          path: evidence/
+  candidate:
+    needs: cms
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: 7f9bbceefa84a62ccef7398b185bc04efd27869a
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: pnpm install --frozen-lockfile
+      - run: npm install --prefix /tmp/editorial-browser --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Build only from actual CMS
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os,re
+          from pathlib import Path
+          data=os.environ['ENV_FILE']
+          assert re.search(r'(?m)^WC_URL\s*=\s*["\']?https://admin\.muavang\.ap\.vn/?["\']?\s*$',data)
+          assert re.search(r'(?m)^WC_URL_CLIENT\s*=\s*["\']?https://muavang\.ap\.vn/?["\']?\s*$',data)
+          data=re.sub(r'(?m)^cacheAll\s*=.*$', '', data)+'\ncacheAll=false\n'
+          Path('.env').write_text(data,encoding='utf-8')
+          PY
+          pnpm run build-git
+          HOST=127.0.0.1 PORT=4321 rootDir=dist/ node --env-file=.env dist/server/entry.mjs > /tmp/editorial-local-node.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; rm -f .env' EXIT
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:4321/ >/dev/null && break; sleep 1; done
+          node --input-type=commonjs <<'JS'
+          const {chromium}=require('/tmp/editorial-browser/node_modules/playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
+          const base='http://127.0.0.1:4321',routes=[['tin-tuc','vi','news',5],['news','en','tin-tuc',5],['kien-thuc-nha-nong','vi','farming-knowledge',0],['farming-knowledge','en','kien-thuc-nha-nong',0]];
+          (async()=>{fs.mkdirSync('evidence',{recursive:true});const b=await chromium.launch({args:['--no-sandbox']});try{
+          for(const [slug,lang,peer,count] of routes)for(const width of [1440,768,390,320]){
+           const p=await b.newPage({viewport:{width,height:900}}),errors=[];p.on('pageerror',e=>errors.push(e.message));
+           let r=await p.goto(base+'/'+slug,{waitUntil:'domcontentloaded',timeout:60000});
+           if(r.status()!==200||!await p.locator('[data-mv-editorial-listing]').count()){
+            const qs=new URLSearchParams({basename:'/',curUrl:'/'+slug});
+            r=await p.goto(base+'/ssr/posts/'+slug+'/1?'+qs,{waitUntil:'domcontentloaded',timeout:60000});console.log('LOCAL_DIRECT_SSR_QA',slug);
+           }
+           assert.equal(r.status(),200,slug);await p.locator('[data-mv-editorial-listing]').waitFor({timeout:15000});
+           assert.equal(await p.locator('html').getAttribute('lang'),lang);assert.equal(await p.locator('main h1').count(),1);assert.equal(await p.locator('[data-mv-editorial-intro]').count(),1);
+           assert.equal(await p.locator('[data-mv-post-card]').count(),count);assert.equal(Number(await p.locator('[data-mv-post-total]').getAttribute('data-mv-post-total')),count);
+           assert.equal(await p.locator('[data-mv-post-empty]').count(),count?0:1);assert.equal(await p.locator('[data-language="'+(lang==='vi'?'en':'vi')+'"]').getAttribute('data-language-href'),'/'+peer);
+           const images=await p.locator('[data-mv-post-card] img').all();
+           for(let i=0;i<images.length;i++){assert.equal(await images[i].getAttribute('loading'),i===0?'eager':'lazy');assert.equal(await images[i].getAttribute('fetchpriority'),i===0?'high':'auto');await images[i].scrollIntoViewIfNeeded();assert.ok(await images[i].evaluate(async e=>{for(let j=0;j<100&&(!e.complete||!e.naturalWidth);j++)await new Promise(r=>setTimeout(r,100));return e.naturalWidth>0;}),'article image missing '+slug);}
+           assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,slug+' overflow at '+width);
+           assert.deepEqual(errors,[],slug+' browser error');await p.evaluate(()=>scrollTo(0,0));await p.screenshot({path:'evidence/'+slug+'-'+width+'.png',fullPage:true,animations:'disabled'});console.log('CANDIDATE_EDITORIAL_PASS',slug,width,count);
+           await p.close();
+          }
+          }finally{await b.close()}})().catch(e=>{console.error(String(e.message).split('\n')[0]);process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: editorial-candidate-evidence
+          path: evidence/
