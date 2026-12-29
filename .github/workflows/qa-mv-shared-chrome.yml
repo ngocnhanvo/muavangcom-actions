@@ -1,4 +1,4 @@
-name: Mua Vang shared chrome regression (baseline)
+name: Mua Vang shared chrome regression (native release and parity)
 on:
   push:
     branches: [qa/news-farming-20261229]
@@ -9,13 +9,24 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     container: mcr.microsoft.com/playwright:v1.64.0-noble
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Existing native Full Build
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/muavang-subpage-trigger-build.cjs
+      - name: Wait for deployed canonical header
+        run: |
+          node <<'JS'
+          (async()=>{for(let i=0;i<80;i++){try{const relevant=['chinh-sach-quy-dinh-chung','chinh-sach-bao-mat','terms-and-conditions','privacy-policy'];const checks=await Promise.all(relevant.map(async slug=>{const r=await fetch('https://muavang.ap.vn/'+slug+'?qa='+Date.now(),{signal:AbortSignal.timeout(12000)});const html=await r.text();return r.ok&&html.includes('mv-reference-chrome')&&html.includes('class="head"')&&html.includes('class="contact-dock"')&&!html.includes('id="main-header"');}));if(checks.every(Boolean)){console.log('CHROME_PUBLIC_READY');return;}}catch{}await new Promise(r=>setTimeout(r,10000));}throw Error('New homepage chrome not visible');})().catch(e=>{console.error(e.message);process.exitCode=1});
+          JS
       - run: node scripts/muavang-chrome-parity.cjs
+      - run: node scripts/muavang-policy-layout-qa.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
