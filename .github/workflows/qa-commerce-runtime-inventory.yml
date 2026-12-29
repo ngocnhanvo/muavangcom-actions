@@ -18,7 +18,7 @@ jobs:
           const {request}=require('playwright');(async()=>{const c=await request.newContext();try{
           const base='https://muavang.ap.vn';const r=await c.post(base+'/api/user/login',{headers:{Origin:base,'Content-Type':'application/json'},data:'{',timeout:15000});
           console.log('SESSION_RUNTIME',r.status(),r.status()===503?'MISSING_OR_INVALID':r.status()===500?'LEGACY_SECRET_GATE_PASSED_NO_WP_REQUEST':'OTHER_RESPONSE', 'cookieIssued',Boolean(r.headers()['set-cookie']));
-          const p=await c.get(base+'/api/cart/payment-methods',{timeout:15000});let keys=[],methods=[];try{const j=await p.json();keys=Object.keys(j);const v=Array.isArray(j)?j:j.methods||j.data||[];if(Array.isArray(v))methods=v.map(x=>({id:x.id||x.method_id||x.key,enabled:x.enabled}));}catch{}
+          const p=await c.get(base+'/api/cart/payment-methods',{timeout:15000});let keys=[],methods=[];try{const j=await p.json();keys=Object.keys(j);const v=Array.isArray(j)?j:j.gateways||j.methods||j.data||[];if(Array.isArray(v))methods=v.map(x=>({id:x.id||x.method_id||x.key,enabled:x.enabled}));else if(v&&typeof v==='object')methods=Object.entries(v).map(([id,x])=>({id,enabled:x?.enabled}));}catch{}
           console.log('PAYMENT_METHOD_AVAILABILITY',p.status(),JSON.stringify({keys,methods}));
           }finally{await c.dispose()}})().catch(e=>{console.error(String(e.message).slice(0,160));process.exitCode=1});
           NODE
