@@ -1,6 +1,6 @@
 {
   "task": "Mua Vang commerce migration from Marine Aqua",
-  "status": "php_and_astro_released_native_rule_rebuild_active",
+  "status": "public_28_renders_pass_builder_preview_repair_candidate",
   "sourceReadOnly": {
     "astro": "3bade037fe76710a4c27a3e5ebbf8ac0a9db60bb",
     "php": "f623cc8fa2a14b311d40a0ce044152587ce35ffc",
@@ -24,7 +24,7 @@
     "Record true limitations and handoff"
   ],
   "candidate": {
-    "astro": "767940f88f30676d8c1cfd042201107590b523be",
+    "astro": "716d5bd0c0d501c8e0d11961a91cfee65c8bc52f",
     "php": "80a4cc3e58a6773ab6687e33810d207b8c577c1c",
     "actionsRelease": "0e1ef083e5ad6a8fb81777dfacab2c2bc6f9b43b"
   },
@@ -59,7 +59,19 @@
     "liveRouteDiagnosis": 52560497213,
     "sourceNativeRouteRegistry": 52560710307,
     "nativeRewrite": 52561082591,
-    "correctedFullBuild": 52561484317
+    "correctedFullBuild": 52561484317,
+    "publicHttp": 52562152178,
+    "publicBrowser": 52560230954,
+    "guestApi": 52562408876,
+    "enabledGateway": 52562347853,
+    "bacsAccountMetadataPresence": 52562502883,
+    "builderDiagnosis": 52562945578,
+    "builderEditableDiagnosis": 52564622814,
+    "builderRed": 52563536503,
+    "builderGreen": 52563674841,
+    "localSignedCart": 52564156604,
+    "localSignedOther10": 52565029145,
+    "nativeTrim": 52565197368
   },
   "nativeDraftIds": [
     82855,
@@ -77,15 +89,16 @@
     82891,
     82894
   ],
-  "publication": "14 exact native Pages published; 16 prior Pages unchanged. One native URL rewrite 82896 constrained to commerce page_key OR list, old 9 rules unchanged.",
+  "publication": "14 exact native Pages published, 14 ESC Tables, initial 368 rows minus 10 unused disabled registration labels = 358, remaining exact native readback, 16 prior Pages and other 12 tables unchanged. Native route 82896 disjoint conditional; all 14 HTTP 200 and 28 real browser pages passed.",
   "releasePath": "Native manual workflow exact main SHA; PHP successfully deployed 4 files, SHA256 readback, 81 files checked, signed ready marker PASS; six guest/forged proofs rejected, no actual credentials/order/payment/mail. Bridge untouched disabled.",
   "runtimeBlockers": [
-    "ESC_SESSION_SECRET not provisioned in Node runtime; fail-closed 503 confirmed; never put key in build ENV_FILE, archive or clone Marine key.",
-    "Woo configured payment gateways empty; no payment or order placement authorized/possible; configure real target gateway and real purchasable Woo product pricing/stock. Unsupported gateway/types, implicit registration remain fail-closed."
+    "ESC_SESSION_SECRET not provisioned in target Node runtime; fail-closed 503, no signed user or cart.",
+    "Native Woo BACS enabled (one ID), actual bank account instructions metadata not available through REST and native settings UI readback not established; verify actual merchant bank account before enabling payment. No fake/copy.",
+    "No actual published terms/protectpolicy Pages, checkout intentionally disabled. Product pricing/stock from Woo only."
   ],
   "notDone": [
-    "Corrected production Full Build verification and public 14 routes/Visual Builder",
-    "Target-owned secure Node runtime variable, actual payment gateway and merchant policy configuration",
-    "Sandbox end-to-end successful customer checkout with authorization"
-  ]
+    "Final Builder checkout local preview confirmation and source-only production Full Build/actual native select readback",
+    "Successful real customer authentication/checkout sandbox after secure secret, genuine merchant terms and BACS account configured"
+  ],
+  "productionAstro": "767940f88f30676d8c1cfd042201107590b523be"
 }
