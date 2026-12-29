@@ -1,0 +1,22 @@
+name: Inspect native Mua Vang and Marine commerce URL registry
+on:
+  push:
+    branches: ['qa/news-farming-20261229']
+    paths: ['.github/workflows/qa-commerce-route-registry.yml']
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          python3 - <<'PY'
+          import urllib.request,json
+          for site in ['https://admin.muavang.ap.vn','https://admin.marine-aqua.vn']:
+              u=site+'/wp-json/wp/v2/chuyen-huong-link?status=publish&per_page=100&_fields=id,title,acf,route_priority,route_conditions'
+              with urllib.request.urlopen(u,timeout=45) as r:
+                  a=json.load(r);assert isinstance(a,list)
+              print('NATIVE_REDIRECT_RULES',site,len(a))
+              # Print only URL routing metadata, no user or business configuration.
+              for row in a:
+                  out={k:row.get(k) for k in ['id','title','acf','route_priority','route_conditions']}
+                  print(json.dumps(out,ensure_ascii=False))
+          PY
