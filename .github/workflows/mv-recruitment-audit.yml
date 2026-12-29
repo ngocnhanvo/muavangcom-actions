@@ -1,0 +1,41 @@
+name: Inspect existing recruitment routes and CMS data (read only)
+on:
+  push:
+    branches: [qa/news-farming-20261229]
+    paths: ['.github/workflows/mv-recruitment-audit.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Read exact native recruitment pages and taxonomy
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
+          const origin='https://admin.muavang.ap.vn',front='https://muavang.ap.vn';
+          (async()=>{const b=await chromium.launch({headless:true});try{
+          const ctx=await b.newContext({viewport:{width:1440,height:900}}),p=await ctx.newPage();fs.mkdirSync('evidence',{recursive:true});
+          await p.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded'});await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);await p.locator('#wp-submit').click();await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:45000});
+          const nonce=(await (await ctx.request.get(origin+'/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();assert.match(nonce,/^[a-f0-9]{10}$/i);const headers={'X-WP-Nonce':nonce};async function api(path){const r=await ctx.request.get(origin+'/wp-json/'+path,{headers,timeout:45000});assert.equal(r.status(),200,path);return r.json();}
+          const pages=await api('wp/v2/pages?context=edit&per_page=100&_fields=id,slug,status,title,content,acf');
+          const match=pages.filter(x=>/tuyen-dung|recruit|career|jobs|tuyển dụng/i.test([x.slug,x.title.raw,x.acf?.key].join(' ')));
+          for(const z of match){console.log('RECRUIT_PAGE',JSON.stringify({id:z.id,slug:z.slug,status:z.status,title:z.title.raw,key:z.acf.key,action:z.acf.action,lang:z.acf.product_lang,origin:z.acf.origin_page_id,content:z.content.raw,description:z.acf.description}));for(const raw of z.content.raw.matchAll(/\[table id=([^\s\]]+)/g)){const id=raw[1].replace(/["']/g,'');await p.goto(origin+'/wp-admin/admin.php?page=tablepress&action=edit&table_id='+id,{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.tp?.table?.data,{},{timeout:20000});const t=await p.evaluate(()=>({id:window.tp.table.id,data:window.tp.table.data,meta:window.tp.table.meta}));console.log('RECRUIT_TABLE',JSON.stringify({id:t.id,data:t.data,visibility:t.meta.section_visibility||null}));}}
+          const terms=await api('wp/v2/categories?hide_empty=false&per_page=100&_fields=id,name,slug,parent,count');console.log('CATEGORY_INVENTORY',JSON.stringify(terms));
+          const posts=await api('wp/v2/posts?context=edit&per_page=100&status=publish&_fields=id,slug,title,categories,acf');console.log('POST_INVENTORY',JSON.stringify(posts.map(x=>({id:x.id,slug:x.slug,title:x.title.raw,categories:x.categories,lang:x.acf.product_lang}))));
+          for(const route of ['',...match.map(x=>x.slug)]){const r=await p.goto(front+'/'+route,{waitUntil:'domcontentloaded'});const main=await p.locator('main').innerText().catch(()=>p.locator('body').innerText());const links=await p.locator('header a').evaluateAll(es=>es.map(e=>({text:e.innerText.trim(),href:e.getAttribute('href')})).filter(x=>/tuyển dụng|careers|recruitment|jobs/i.test(x.text)));console.log('LIVE_RECRUIT_ROUTE',JSON.stringify({route,status:r.status(),final:new URL(p.url()).pathname,lang:await p.locator('html').getAttribute('lang'),links,main:main.slice(0,1600)}));await p.screenshot({path:'evidence/'+(route||'home')+'-1440.png',fullPage:false,animations:'disabled'});}
+          for(const domain of ['https://muavang.com','https://bachthao.com'])for(const path of ['/tuyen-dung/','/careers/','/en/recruitment/','/wp-json/wp/v2/search?search=tuy%E1%BB%83n%20d%E1%BB%A5ng']){try{const r=await ctx.request.get(domain+path,{timeout:10000,maxRedirects:3});let body=await r.text();console.log('REFERENCE_RECRUIT_ROUTE',JSON.stringify({url:domain+path,status:r.status(),final:r.url(),bodyHint:body.slice(0,300).replace(/\s+/g,' ')}));}catch(e){console.log('REFERENCE_RECRUIT_UNAVAILABLE',domain+path,String(e.message).split('\n')[0]);}}
+          }finally{await b.close()}})().catch(e=>{console.error(String(e.stack||e.message));process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recruitment-baseline
+          path: evidence/
