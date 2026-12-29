@@ -1,0 +1,24 @@
+name: Product taxonomy active-chain baseline
+on:
+  push:
+    branches: [qa/news-farming-20261229]
+    paths: [.github/workflows/qa-product-menu-chain-baseline.yml]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - run: |
+          node <<'NODE'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict');(async()=>{const b=await chromium.launch();try{
+          const p=await b.newPage({viewport:{width:1440,height:900}}),base='https://muavang.ap.vn',wp='https://admin.muavang.ap.vn';
+          const paths=['/san-pham/bap-nep-lai-cam-tu-f1','/san-pham/hat-giong-bap-nep-lai','/san-pham/danh-muc-hat-giong','/products/waxy-corn-hybrid-thanh-bach-f1','/products/waxy-corn-hybrid-seeds','/products/seed-portfolio'];
+          let actual;
+          for(const path of paths){const r=await p.goto(base+path,{waitUntil:'domcontentloaded'});assert.equal(r.status(),200);const m=await p.evaluate(()=>{const links=[...document.querySelectorAll('#nav .mv-menu-link[href]')];return{active:links.filter(a=>a.classList.contains('active')).map(a=>({href:a.getAttribute('href'),aria:a.getAttribute('aria-current')})),menu:links.map(a=>({href:a.getAttribute('href'),label:a.textContent.trim(),depth:a.closest('ul').className})),product:document.querySelector('[data-recent-product]')?.dataset.recentProduct,crumb:[...document.querySelectorAll('main nav a')].map(a=>a.getAttribute('href'))}});console.log('CHAIN_BASELINE',path,JSON.stringify(m));if(path===paths[0])actual=m.active;}
+          // Inspect genuine published Woo taxonomy for Cẩm Tú, exact product only.
+          const res=await p.request.get(wp+'/wp-json/wp/v2/product/82716?_fields=id,slug,product_cat,categories,acf');if(res.ok()){const j=await res.json();console.log('PRODUCT_TAXONOMY',JSON.stringify({id:j.id,slug:j.slug,product_cat:j.product_cat,categories:j.categories,lang:j.acf?.product_lang}));}else console.log('PRODUCT_TAXONOMY_HTTP',res.status());
+          assert.deepEqual(actual.map(a=>a.href),['/san-pham','/san-pham/danh-muc-hat-giong','/san-pham/hat-giong-bap-nep-lai'],'Product detail must highlight all three menu ancestors');
+          }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
