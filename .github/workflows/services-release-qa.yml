@@ -1,4 +1,4 @@
-name: Release and verify services layouts
+name: Release and verify uniform service media
 on:
   push:
     branches: [qa/services-layout-20261229]
@@ -25,7 +25,7 @@ jobs:
       - name: Wait for new layout and 4 images on both locales
         run: |
           node <<'JS'
-          (async()=>{for(let i=0;i<60;i++){let a=[];for(const route of ['/dich-vu','/services']){try{const r=await fetch('https://muavang.ap.vn'+route+'?services='+Date.now(),{signal:AbortSignal.timeout(15000)});const s=await r.text();a.push(r.ok&&s.includes('data-mv-services-layout')&&s.includes('data-mv-service-item')&&s.includes('bonsai-6748'))}catch{a.push(false)}}if(a.every(Boolean)){console.log('SERVICES_LAYOUT_LIVE');return}await new Promise(r=>setTimeout(r,10000))}throw Error('New layout not public after timeout')})().catch(e=>{console.error(e.message);process.exitCode=1})
+          (async()=>{for(let i=0;i<60;i++){let a=[];for(const route of ['/dich-vu','/services']){try{const r=await fetch('https://muavang.ap.vn'+route+'?services='+Date.now(),{signal:AbortSignal.timeout(15000)});const s=await r.text();a.push(r.ok&&s.includes('data-mv-service-media')&&s.includes('!object-scale-down')&&s.includes('data-mv-service-item')&&s.includes('bonsai-6748'))}catch{a.push(false)}}if(a.every(Boolean)){console.log('SERVICES_LAYOUT_LIVE');return}await new Promise(r=>setTimeout(r,10000))}throw Error('New layout not public after timeout')})().catch(e=>{console.error(e.message);process.exitCode=1})
           JS
       - name: Browser desktop and mobile QA
         run: |
@@ -34,10 +34,10 @@ jobs:
           'dich-vu':['Tư vấn khoa học nông nghiệp','Sách khoa học kỹ thuật nông nghiệp','Khuyến nông – Truyền thông kỹ thuật nông nghiệp','Dịch vụ chăm sóc cây cảnh'],
           'services':['Agricultural science consulting','Agricultural science and technical books','Agricultural extension and technical outreach','Garden and ornamental plant care']};
           (async()=>{const browser=await chromium.launch({args:['--no-sandbox']});let errors=[];fs.mkdirSync('evidence',{recursive:true});try{
-          for(const route of Object.keys(expected))for(const width of [1440,768,390,320]){const p=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});try{
+          for(const route of Object.keys(expected))for(const width of [1920,1440,768,390,320]){const p=await browser.newPage({viewport:{width,height:900},deviceScaleFactor:width<=390?2:1,reducedMotion:'reduce'});try{
           let response;for(let a=0;a<3;a++){try{response=await p.goto('https://muavang.ap.vn/'+route+'?qa='+Date.now(),{waitUntil:'domcontentloaded',timeout:25000});break;}catch(e){if(a===2)throw e;}}
           assert.equal(response.status(),200);const items=p.locator('[data-mv-service-item]');await items.first().waitFor();assert.equal(await items.count(),4);assert.deepEqual(await items.locator('h2').allTextContents(),expected[route]);assert.equal(await p.locator('main h1').count(),1);
-          const imgs=items.locator('img');assert.equal(await imgs.count(),4);for(let i=0;i<4;i++){const img=imgs.nth(i);assert.equal(await img.getAttribute('loading'),i===0?'eager':'lazy');assert.match(await img.getAttribute('src'),/^\/images\//);await img.scrollIntoViewIfNeeded();await img.evaluate(x=>x.decode());assert.ok(await img.evaluate(x=>x.naturalWidth>0));}
+          const imgs=items.locator('img');assert.equal(await imgs.count(),4);for(let i=0;i<4;i++){const img=imgs.nth(i);assert.equal(await img.getAttribute('loading'),i===0?'eager':'lazy');assert.match(await img.getAttribute('src'),/^\/images\//);await img.scrollIntoViewIfNeeded();await img.evaluate(x=>x.decode());assert.ok(await img.evaluate(x=>x.naturalWidth>0));const media=await img.evaluate(async x=>{const c=getComputedStyle(x),p=x.parentElement.getBoundingClientRect(),b=x.getBoundingClientRect();const source=await createImageBitmap(await (await fetch(x.currentSrc)).blob());const fit=Math.min(1,b.width/x.naturalWidth,b.height/x.naturalHeight);const d={fit:c.objectFit,frameW:p.width,frameH:p.height,boxW:b.width,boxH:b.height,drawW:x.naturalWidth*fit,drawH:x.naturalHeight*fit,pxW:source.width,pxH:source.height,src:x.currentSrc.split('/').pop(),sourceW:x.getAttribute('width'),sourceH:x.getAttribute('height')};source.close();return d});assert.equal(media.fit,'scale-down');assert.ok(Math.abs(media.frameW/media.frameH-1.6)<.01);assert.ok(media.drawW<=media.pxW+1&&media.drawH<=media.pxH+1,'Upscaled bitmap: '+JSON.stringify(media));assert.ok(media.drawW<=media.frameW+1&&media.drawH<=media.frameH+1);if(i===2&&width===1440)assert.ok(media.pxW>=media.drawW&&media.pxW>=640,'Extension photo selected too small: '+JSON.stringify(media));console.log('SERVICE_MEDIA_PASS',route,width,i+1,JSON.stringify(media));}
           const links=await items.locator('a').evaluateAll(xs=>xs.map(a=>new URL(a.href).pathname));assert.deepEqual(links,Array(4).fill(route==='dich-vu'?'/lien-he':'/contact'));
           assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await p.evaluate(()=>window.scrollTo(0,0));await p.waitForTimeout(300);await p.screenshot({path:'evidence/'+route+'-'+width+'.png',fullPage:true});console.log('SERVICES_PUBLIC_PASS',route,width);
           }catch(e){errors.push({route,width,error:String(e.message).split('\n')[0]});}finally{await p.close();}}
@@ -83,5 +83,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: services-production-evidence
+          name: services-media-production-evidence
           path: evidence/
