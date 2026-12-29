@@ -1,0 +1,53 @@
+name: Validate news and farming editorial source
+on:
+  push:
+    branches: [qa/news-farming-20261229]
+    paths: ['.github/workflows/mv-news-farming-source.yml']
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: 1559c7b4d883787cdfa07ce691ffbd6b61a24900
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Observe baseline red
+        shell: bash
+        run: |
+          set +e
+          node --test tests/muavang-editorial-listing.node.test.mjs > /tmp/editorial-red.log 2>&1
+          code=$?
+          set -e
+          test "$code" -ne 0
+          grep -E 'not ok [123] ' /tmp/editorial-red.log
+          count=$(grep -c 'not ok [123] ' /tmp/editorial-red.log)
+          test "$count" -eq 3
+          echo EDITORIAL_BASELINE_RED_EXPECTED
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: 7f9bbceefa84a62ccef7398b185bc04efd27869a
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - run: pnpm install --frozen-lockfile
+      - name: Source regression and style gate
+        run: |
+          node --test tests/muavang-editorial-listing.node.test.mjs tests/style-contract.node.mjs
+          node scripts/esc-table-style-contract.mjs
+          pnpm exec vitest run --exclude src/lib/wordpress/builderInfoBindings.test.mjs --exclude 'tests/*.node.test.mjs'
+          node --test src/lib/wordpress/builderInfoBindings.test.mjs tests/*.node.test.mjs
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs';import { createRequire } from 'node:module';const require=createRequire(import.meta.url);const compilerPath=createRequire(require.resolve('astro/package.json')).resolve('@astrojs/compiler');const {transform}=await import(compilerPath);
+          for(const p of ['src/astro/pages/PostsPage.astro','src/astro/components/MuaVangReference/EditorialIntro.astro','src/astro/components/MuaVangReference/Section.astro','src/astro/tablepress/Mv_sub_news.astro','src/astro/tablepress/Mv_sub_knowledge.astro','src/pages/ssr/posts/[slug]/[page].astro']){const r=await transform(readFileSync(p,'utf8'),{filename:p});if(r.diagnostics?.some(d=>d.severity===1))throw Error(JSON.stringify(r.diagnostics));console.log('ASTRO_TEMPLATE_COMPILE '+p);}
+          JS
