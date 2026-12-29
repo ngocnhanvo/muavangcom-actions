@@ -1,0 +1,96 @@
+name: Publish relative News date badges and localized Builder fix
+on:
+  push:
+    branches: [qa/news-farming-20261229]
+    paths: ['.github/workflows/mv-news-publication-age-release.yml']
+permissions:
+  contents: read
+concurrency:
+  group: mv-news-publication-age-release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Existing native production Build Website
+        if: github.run_attempt == 1
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/muavang-subpage-trigger-build.cjs
+      - name: Wait for all four editorial layouts and real data
+        run: |
+          node <<'JS'
+          (async()=>{for(let i=0;i<60;i++){let ok=true;for(const [route,count] of [['tin-tuc',5],['news',5],['kien-thuc-nha-nong',0],['farming-knowledge',0]]){try{const r=await fetch('https://muavang.ap.vn/'+route+'?editorial='+Date.now(),{signal:AbortSignal.timeout(15000)});const s=await r.text();ok&&=r.ok&&s.includes('data-mv-editorial-listing')&&s.includes('data-mv-post-total="'+count+'"')&&s.includes('data-mv-editorial-intro')===(count===0)&&s.includes('data-mv-post-age')===Boolean(count);}catch{ok=false;}}if(ok){console.log('EDITORIAL_PRODUCTION_READY');return}await new Promise(r=>setTimeout(r,10000));}throw Error('Editorial layout not public after bounded wait');})().catch(e=>{console.error(e.message);process.exitCode=1});
+          JS
+      - name: Responsive layouts, detail routes, actual search and category isolation
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
+          const origin='https://muavang.ap.vn';
+          const catalog=require('./tests/muavang-subpages-catalog-source.json');
+          const routes=[['tin-tuc','vi','news',5],['news','en','tin-tuc',5],['kien-thuc-nha-nong','vi','farming-knowledge',0],['farming-knowledge','en','kien-thuc-nha-nong',0]];
+          (async()=>{fs.mkdirSync('evidence',{recursive:true});const b=await chromium.launch({args:['--no-sandbox']});try{
+           for(const [slug,lang,peer,count] of routes)for(const width of [1440,768,390,320]){
+            const p=await b.newPage({viewport:{width,height:900}}),errors=[];p.on('pageerror',e=>errors.push(e.message));const r=await p.goto(origin+'/'+slug+'?qa='+Date.now(),{waitUntil:'domcontentloaded',timeout:60000});assert.equal(r.status(),200,slug);await p.locator('[data-mv-editorial-listing]').waitFor({timeout:15000});
+            assert.equal(await p.locator('html').getAttribute('lang'),lang);assert.equal(await p.locator('main h1').count(),1);assert.equal(await p.locator('[data-mv-editorial-intro]').count(),count?0:1);assert.ok(await p.locator('#search-form').isVisible());if(count){const gap=await p.evaluate(()=>document.querySelector('#search-form').getBoundingClientRect().top-document.querySelector('main h1').getBoundingClientRect().bottom);assert.ok(gap>0&&gap<110,'Unexpected blank space '+gap);}
+            assert.equal(await p.locator('[data-mv-post-card]').count(),count);assert.equal(Number(await p.locator('[data-mv-post-total]').getAttribute('data-mv-post-total')),count);
+            assert.equal(await p.locator('[data-mv-post-empty]').count(),count?0:1);assert.equal(await p.locator('[data-language="'+(lang==='vi'?'en':'vi')+'"]').getAttribute('data-language-href'),'/'+peer);
+            const expected=count?catalog.posts.filter(x=>x.locale===lang).map(x=>x.slug).sort():[];
+            assert.deepEqual((await p.locator('[data-mv-post-card]').evaluateAll(es=>es.map(e=>e.getAttribute('data-mv-post-card')))).sort(),expected,'wrong article or locale '+slug);
+            const cards=await p.locator('[data-mv-post-card]').all();const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+            for(const card of cards){const time=card.locator('time');const stamp=await time.getAttribute('datetime');assert.ok(stamp&&await time.innerText());const day=stamp.slice(0,10);const y=Number(today.slice(0,4))-Number(day.slice(0,4))-(today.slice(5)<day.slice(5)?1:0);assert.ok(y>=2);assert.equal(await card.locator('[data-mv-post-age]').innerText(),lang==='vi'?y+' năm trước':y+' years ago');}
+            if(count)console.log('NEWS_AGE_PUBLIC_PASS',slug,width,await p.locator('[data-mv-post-age]').first().innerText(),await p.locator('[data-mv-post-card] time').first().innerText());
+            const images=await p.locator('[data-mv-post-card] img').all();
+            for(let i=0;i<images.length;i++){assert.equal(await images[i].getAttribute('loading'),i===0?'eager':'lazy');assert.equal(await images[i].getAttribute('fetchpriority'),i===0?'high':'auto');await images[i].scrollIntoViewIfNeeded();assert.ok(await images[i].evaluate(async e=>{for(let j=0;j<100&&(!e.complete||!e.naturalWidth);j++)await new Promise(r=>setTimeout(r,100));return e.naturalWidth>0;}),'article image missing '+slug);}
+            assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,slug+' overflow at '+width);
+            assert.equal(/\[table id=|\$info\.|@\[/.test(await p.locator('main').innerText()),false);assert.deepEqual(errors,[]);
+            await p.evaluate(()=>scrollTo(0,0));await p.screenshot({path:'evidence/'+slug+'-'+width+'.png',fullPage:true,animations:'disabled'});
+            if(width===1440){
+             await p.locator('#search-input').fill(count?'Nhật Vàng':'__editorial_qa_not_found__');
+             await Promise.all([p.waitForURL(u=>u.searchParams.has('q')),p.locator('#search-form button[type=submit]').click()]);
+             await p.locator('[data-mv-editorial-listing]').waitFor();assert.equal(await p.locator('[data-mv-post-card]').count(),count?1:0,'search result wrong '+slug);
+             if(count)assert.equal((await p.locator('[data-mv-post-card]').first().getAttribute('data-mv-post-card')),expected.find(x=>x.includes('nhat-vang')));
+             await p.locator('#search-form a[href="/'+slug+'"]').click();await p.waitForURL(u=>!u.searchParams.has('q'));assert.equal(await p.locator('[data-mv-post-card]').count(),count);
+             await p.goto(origin+'/'+slug+'?cat='+(count?(lang==='vi'?'kien-thuc-nha-nong':'farming-knowledge'):(lang==='vi'?'tin-tuc':'news')),{waitUntil:'domcontentloaded'});
+             assert.equal(await p.locator('[data-mv-post-card]').count(),count,'category crossed editorial boundary');
+             console.log('EDITORIAL_SEARCH_AND_CATEGORY_ISOLATION_PASS',slug);
+            }
+            console.log('EDITORIAL_PUBLIC_PASS',slug,width,count);await p.close();
+           }
+           const p=await b.newPage();for(const x of catalog.posts){const r=await p.goto(origin+'/'+x.slug,{waitUntil:'domcontentloaded',timeout:60000});assert.equal(r.status(),200);assert.ok((await p.locator('main h1').innerText()).includes(x.title));console.log('NEWS_DETAIL_PASS',x.slug);}await p.close();
+           for(const [slug,contact] of [['kien-thuc-nha-nong','lien-he'],['farming-knowledge','contact']]){const p=await b.newPage();await p.goto(origin+'/'+slug,{waitUntil:'domcontentloaded'});await p.locator('[data-mv-editorial-intro] a').click();await p.waitForURL(u=>u.pathname.replace(/\/$/,'')==='/'+contact);console.log('FARMING_CTA_PASS',slug,contact);await p.close();}
+          }finally{await b.close()}})().catch(e=>{console.error(String(e.message).split('\n')[0]);process.exitCode=1});
+          JS
+      - name: Native page and Visual Builder controls
+        if: always()
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');const {observe,verifyEditor}=require('./scripts/muavang-subpages-editor.cjs');
+          const origin='https://admin.muavang.ap.vn';fs.mkdirSync('evidence/builder',{recursive:true});
+          (async()=>{const browser=await chromium.launch({args:['--no-sandbox']}),ctx=await browser.newContext({viewport:{width:1440,height:950}});try{
+          const login=await ctx.newPage();await login.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded',timeout:45000});await login.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);await login.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);await login.locator('#wp-submit').click();await login.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:45000});
+          for(const [id,locale,table] of [[82694,'vi','mv_sub_news_vi'],[82697,'en','mv_sub_news_en'],[82700,'vi','mv_sub_knowledge_vi'],[82703,'en','mv_sub_knowledge_en']]){
+           const edit=await ctx.newPage();await edit.goto(origin+'/wp-admin/post.php?post='+id+'&action=edit',{waitUntil:'domcontentloaded',timeout:45000});await edit.locator('#content-tmce').click();verifyEditor(table.includes('news')?[]:[table],await observe(edit));
+           assert.equal(await edit.getByRole('textbox',{name:'Hành động',exact:true}).inputValue(),'PostsPage');assert.equal(await edit.getByRole('textbox',{name:'Khóa chính',exact:true}).inputValue(),'ssr-posts');assert.equal(await edit.getByRole('combobox',{name:'Chọn ngôn ngữ',exact:true}).inputValue(),locale);
+           console.log('NATIVE_EDITOR_PASS',id,locale,table);
+           const link=edit.getByRole('link',{name:'ESC Visual Builder',exact:true});await link.waitFor({state:'visible',timeout:45000});const target=await link.getAttribute('href');assert.ok(target);const b=await ctx.newPage();await b.goto(new URL(target,origin).href,{waitUntil:'domcontentloaded',timeout:45000});
+           let frame;for(let i=0;i<120&&!frame;i++){for(const f of b.frames())if(await f.locator('[data-mv-editorial-listing]').count().catch(()=>0)){frame=f;break}if(!frame)await b.waitForTimeout(500)}
+           assert.ok(frame,'Editorial preview not loaded '+table);const layout=frame.locator('[data-mv-editorial-intro]');if(table.includes('news')){const candidates=[];for(let i=0;i<60;i++){const fList=[];for(const f of b.frames()){if(await f.locator('[data-mv-editorial-listing]').count().catch(()=>0)){const info={pathname:new URL(f.url()).pathname,lang:await f.locator('html').getAttribute('lang'),intro:await f.locator('[data-mv-editorial-intro]').count(),cards:await f.locator('[data-mv-post-card]').count()};fList.push(info);if(info.lang===locale&&info.intro===0&&info.cards===5){frame=f;break}}}candidates.splice(0,candidates.length,...fList);if(await frame.locator('html').getAttribute('lang')===locale&&await frame.locator('[data-mv-post-card]').count()===5&&await frame.locator('[data-mv-editorial-intro]').count()===0)break;await b.waitForTimeout(500);}console.log('NEWS_BUILDER_OBSERVATION',table,JSON.stringify(candidates));assert.equal(await frame.locator('html').getAttribute('lang'),locale,'Builder locale '+table);assert.equal(await frame.locator('[data-mv-editorial-intro]').count(),0,'Builder intro '+table);assert.equal(await frame.locator('[data-mv-post-card]').count(),5,'Builder cards '+table);assert.equal(await frame.locator('[data-mv-post-age]').count(),5);console.log('NEWS_BUILDER_RETAINED',table);await b.screenshot({path:'evidence/builder/'+table+'.png'});await b.close();await edit.close();continue;}const fields=['eyebrow','title','description',...(table.includes('knowledge')?['button_text','link']:[])];
+           for(const field of fields){const cell=layout.locator('[data-esc-builder-cell-field="'+field+'"]');assert.equal(await cell.count(),1,table+'/'+field);await cell.scrollIntoViewIfNeeded();if(field==='link')await cell.locator('svg').click({force:true});else await cell.click({force:true});await b.waitForTimeout(250);const marked=await cell.evaluate(e=>{let els=[e,...e.querySelectorAll('*')];for(let p=e.parentElement;p&&p!==document.body;p=p.parentElement)els.push(p);return els.some(x=>{const s=getComputedStyle(x);return x.hasAttribute('data-esc-builder-selected')||/selected|highlight|marked/i.test(typeof x.className==='string'?x.className:'')||x.getAttribute('aria-selected')==='true'||parseFloat(s.outlineWidth)>0})});assert.ok(marked,'No selection highlight '+table+'/'+field);console.log('EDITORIAL_BUILDER_SELECTION_PASS',table,field);}
+           await b.screenshot({path:'evidence/builder/'+table+'.png'});await b.close();await edit.close();
+          }
+          }finally{await browser.close()}})().catch(e=>{console.error(String(e.message).split('\n')[0]);process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: publication-age-public-and-builder-evidence
+          path: evidence/
