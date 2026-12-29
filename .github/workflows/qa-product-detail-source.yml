@@ -1,0 +1,39 @@
+name: Product detail design source gate
+on:
+  push:
+    branches: [qa/news-farming-20261229]
+    paths: [.github/workflows/qa-product-detail-source.yml]
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: 2720be02b546227d99ccd150b61aa5c58379e8f7
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: |
+          test "$(git rev-parse HEAD)" = 2720be02b546227d99ccd150b61aa5c58379e8f7
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';import assert from 'node:assert/strict';import {createRequire} from 'node:module';
+          const {transform}=await import(createRequire(import.meta.resolve('astro/package.json')).resolve('@astrojs/compiler'));
+          for(const f of ['src/astro/pages/ProductDetailsPage.astro','src/astroutils/RelatedProducts.astro','src/pages/ssr/products/[slug]/detail.astro','src/astro/components/MuaVangReference/Section.astro']){const s=readFileSync(f,'utf8');const t=await transform(s,{filename:f});assert.equal(t.diagnostics.filter(d=>d.severity===1).length,0,JSON.stringify(t.diagnostics))}
+          const detail=readFileSync('src/astro/pages/ProductDetailsPage.astro','utf8'),related=readFileSync('src/astroutils/RelatedProducts.astro','utf8'),route=readFileSync('src/pages/ssr/products/[slug]/detail.astro','utf8');
+          assert.match(detail,/set:html=\{product.itemDescription\[language\]\}/);
+          assert.match(detail,/!object-contain/);assert.match(detail,/fetchpriority="high"/);
+          assert.match(detail,/RecentlyViewedProducts/);assert.match(detail,/RelatedProducts/);
+          assert.match(related,/data-product-quote-button/);assert.match(related,/loading="lazy"/);
+          assert.match(route,/action: 'ProductDetailsPage'/);assert.match(route,/key: product._id/);
+          console.log('PRODUCT_DETAIL_DESIGN_SOURCE_PASS');
+          NODE
+          pnpm exec vitest run --exclude src/lib/wordpress/builderInfoBindings.test.mjs --exclude 'tests/*.node.test.mjs'
+          node --test src/lib/wordpress/builderInfoBindings.test.mjs tests/*.node.test.mjs
+          node scripts/esc-table-style-contract.mjs
