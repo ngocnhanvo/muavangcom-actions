@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/muavangcom-astro
-          ref: 4ec1296067120c112602b908121ff936fa625a33
+          ref: 74213ced3c4215678038e281d687036e39651f67
           token: ${{ secrets.SOURCE_REPO_PAT }}
           persist-credentials: false
       - uses: pnpm/action-setup@v4
@@ -49,7 +49,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/muavangcom-astro
-          ref: 4ec1296067120c112602b908121ff936fa625a33
+          ref: 74213ced3c4215678038e281d687036e39651f67
           path: astro-checkout
           token: ${{ secrets.SOURCE_REPO_PAT }}
           persist-credentials: false
@@ -63,9 +63,16 @@ jobs:
           for(const [url,sel,prefix] of [['https://pse.vn','[data-menu-trigger]','pse'],['https://muavang.ap.vn/gioi-thieu','[data-mv-submenu-toggle]','mv-before']]){
            const p=await b.newPage({viewport:{width:1440,height:1000}});
            await p.goto(url,{waitUntil:'domcontentloaded',timeout:60000});await p.evaluate(()=>document.fonts.ready);
-           const btn=p.locator(sel).first();await btn.waitFor();
+           const btn=prefix==='pse'?p.locator(sel).filter({hasText:/TIN TỨC.*SỰ KIỆN/i}).first():p.locator(sel).first();await btn.waitFor();
            const g=await btn.evaluate(el=>{const ic=el.querySelector('svg'),lab=el.closest('.mv-menu-line')?.querySelector('.mv-menu-link')||el.querySelector('span');const rng=document.createRange();rng.selectNodeContents(lab);return{label:lab.textContent,gap:ic.getBoundingClientRect().left-rng.getBoundingClientRect().right,icon:ic.getBoundingClientRect().width}});
-           await btn.hover();await p.waitForTimeout(250);g.open=await btn.getAttribute('aria-expanded');results.push({url,...g});
+           await btn.hover();await p.waitForTimeout(250);g.open=await btn.getAttribute('aria-expanded');
+           const panel=p.locator('#'+await btn.getAttribute('aria-controls'));
+           const branch=panel.locator(prefix==='pse'?'[data-submenu-trigger]':'[data-mv-submenu-toggle]').first();
+           const row=branch.locator('..');const link=row.locator('a').first();await link.hover();await p.waitForTimeout(250);
+           g.paint=await branch.evaluate(s=>{const r=s.parentElement,l=r.querySelector('a');return{row:getComputedStyle(r).backgroundColor,label:getComputedStyle(l).backgroundColor,toggle:getComputedStyle(s).backgroundColor,radius:getComputedStyle(r).borderRadius}});
+           g.rootPaint=await btn.evaluate(s=>getComputedStyle(s).backgroundColor);results.push({url,...g});
+           if(prefix==='pse'){assert.equal(g.rootPaint,'rgba(0, 0, 0, 0)');assert.equal(g.paint.label,'rgba(0, 0, 0, 0)');assert.equal(g.paint.toggle,'rgba(0, 0, 0, 0)');assert.notEqual(g.paint.row,'rgba(0, 0, 0, 0)');}
+           else if(g.paint.label!=='rgba(0, 0, 0, 0)'||g.paint.toggle!=='rgba(0, 0, 0, 0)')console.log('RED_REPRODUCED_SPLIT_HOVER');
            await p.screenshot({path:'evidence/mv-menu/'+prefix+'.png'});await p.close();
            if(prefix==='pse'){assert.equal(g.open,'true');assert.ok(Math.abs(g.gap-6)<1.5);assert.ok(Math.abs(g.icon-14)<.6);}
           }fs.writeFileSync('evidence/mv-menu/reference.json',JSON.stringify(results,null,2));console.log('REFERENCE',JSON.stringify(results));}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
@@ -84,7 +91,7 @@ jobs:
           for(let i=0;i<48;i++){const p=await b.newPage({viewport:{width:1440,height:950}});try{
           await p.goto('https://muavang.ap.vn/gioi-thieu?menuqa='+Date.now(),{waitUntil:'domcontentloaded',timeout:20000});
           const e=p.locator('[data-mv-submenu-toggle]').first();await e.waitFor({timeout:5000});await e.hover();const w=await e.locator('svg').evaluate(s=>s.getBoundingClientRect().width);
-          if(await e.getAttribute('aria-expanded')==='true'&&Math.abs(w-14)<.5){console.log('PSE_HOVER_LIVE');return;}
+          if(await e.getAttribute('aria-expanded')==='true'&&Math.abs(w-14)<.5&&await e.evaluate(s=>getComputedStyle(s).backgroundColor==='rgba(0, 0, 0, 0)'&&getComputedStyle(document.getElementById(s.getAttribute('aria-controls'))).animationName==='mv-menu-enter')){console.log('PSE_HOVER_LIVE');return;}
           }catch(e){console.log('Awaiting native production build',String(e.message).slice(0,100));}finally{await p.close();}
           await new Promise(r=>setTimeout(r,10000));}
           throw Error('Timed out waiting for actual production menu behavior');
