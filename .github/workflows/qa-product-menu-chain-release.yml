@@ -1,0 +1,61 @@
+name: Product taxonomy active-chain release
+on:
+  push:
+    branches: [qa/news-farming-20261229]
+    paths: [.github/workflows/qa-product-menu-chain-release.yml]
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Existing native Build Website
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/muavang-subpage-trigger-build.cjs
+      - name: Real active taxonomy path on desktop and mobile
+        run: |
+          mkdir -p evidence
+          node <<'NODE'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict');(async()=>{const b=await chromium.launch();try{
+          const p=await b.newPage({viewport:{width:1440,height:900}}),base='https://muavang.ap.vn';
+          async function go(path){const r=await p.goto(base+path,{waitUntil:'domcontentloaded',timeout:25000});assert.equal(r.status(),200);await p.evaluate(()=>document.fonts.ready)}
+          const vi=['/san-pham','/san-pham/danh-muc-hat-giong','/san-pham/hat-giong-bap-nep-lai'],en=['/products','/products/seed-portfolio','/products/waxy-corn-hybrid-seeds'];
+          const until=Date.now()+420000;let ready=false;while(Date.now()<until){try{await go('/san-pham/bap-nep-lai-cam-tu-f1');if(await p.locator('#nav a[href="'+vi[2]+'"].active[aria-current="location"]').count()){ready=true;break}}catch{}await p.waitForTimeout(3000)}assert.ok(ready,'Exact category leaf not active after deployment');
+          const cases=[
+            ['/san-pham/bap-nep-lai-cam-tu-f1',vi,'location'],['/san-pham/giong-bap-nep-lai-bach-long-f1',vi,'location'],
+            ['/products/waxy-corn-hybrid-thanh-bach-f1',en,'location'],['/products/white-waxy-corn-hybrid-bach-long-f1',en,'location'],
+            [vi[2],vi,'page'],[vi[1],vi.slice(0,2),'page'],[en[2],en,'page'],[en[1],en.slice(0,2),'page'],
+            ['/san-pham/phan-bon-cao-cap',['/san-pham','/san-pham/danh-muc-san-pham','/san-pham/phan-bon-cao-cap'],'page'],
+            ['/products/high-quality-fertilizers',['/products','/products/input-products','/products/high-quality-fertilizers'],'page'],
+            [vi[0],vi.slice(0,1),'page'],[en[0],en.slice(0,1),'page'],
+            ['/giong-dua-hau-thai-tu-f1',['/tin-tuc'],'location'],['/watermelon-hybrid-thai-tu-f1',['/news'],'location']
+          ];
+          const link=href=>p.locator('#nav a[href="'+href+'"]');
+          const toggle=href=>link(href).locator('..').locator('[data-mv-submenu-toggle]');
+          async function open(chain,width){if(width===390){await p.locator('header.head button.menu').click();await p.locator('#nav').waitFor({state:'visible'});}
+            for(const href of chain.slice(0,-1)){if(width===390)await toggle(href).click();else await link(href).hover();await p.waitForTimeout(220);}
+          }
+          for(const [path,chain,aria] of cases)for(const width of [1440,390]){
+            await p.setViewportSize({width,height:900});await go(path);let active=await p.locator('#nav a.active').evaluateAll(as=>as.map(a=>({href:a.getAttribute('href'),aria:a.getAttribute('aria-current')})));
+            assert.deepEqual(active.map(a=>a.href),chain,path+' incorrect active ancestry');assert.equal(active.at(-1).aria,aria);assert.ok(active.slice(0,-1).every(a=>a.aria===null));await open(chain,width);
+            assert.ok(await link(chain.at(-1)).isVisible(),'Active leaf not visible after opening path');
+            const styles=[];for(const href of chain){const a=link(href);styles.push(await a.evaluate(e=>({href:e.getAttribute('href'),text:e.innerText,color:getComputedStyle(e).color,bg:getComputedStyle(e).backgroundColor,rowBg:getComputedStyle(e.parentElement).backgroundColor,font:getComputedStyle(e).fontWeight})))}
+            if(chain.length>1){assert.ok(styles.slice(1).every(s=>s.bg==='rgb(232, 238, 219)'||s.rowBg==='rgb(232, 238, 219)'),'Active styling not visually distinct');}
+            console.log('CHAIN_PASS',path,width,JSON.stringify({active,styles}));
+            if(path.includes('cam-tu-f1')||path.includes('thanh-bach-f1')||path.includes('phan-bon-cao-cap')){const ss=await p.screenshot({type:'jpeg',quality:75,path:'evidence/'+path.split('/').pop()+'-'+width+'.jpg'});if(path.includes('cam-tu-f1'))console.log('SHOT_CHAIN_'+width+'='+ss.toString('base64'));}
+            if(path.includes('cam-tu-f1')&&width===1440){
+              const leaf=link(chain.at(-1));const sibling=leaf.locator('../..').locator('..').locator(':scope > .mv-menu-node > .mv-menu-line > a:not(.active)').first();
+              assert.ok(await sibling.count());await sibling.hover();await p.waitForTimeout(220);assert.ok(await leaf.isVisible());assert.ok(await leaf.evaluate(e=>e.classList.contains('active')));assert.ok(!(await sibling.evaluate(e=>e.classList.contains('active'))));const compare=await p.evaluate(({leafHref,siblingHref})=>{const a=document.querySelector('#nav a[href="'+leafHref+'"]'),b=document.querySelector('#nav a[href="'+siblingHref+'"]');return{selected:getComputedStyle(a.parentElement).backgroundColor,hover:getComputedStyle(b.parentElement).backgroundColor}},{leafHref:chain.at(-1),siblingHref:await sibling.getAttribute('href')});assert.notEqual(compare.selected,compare.hover);console.log('HOVER_DISTINCT_PASS',JSON.stringify(compare));await leaf.focus();assert.ok(await leaf.evaluate(e=>e===document.activeElement));const ss=await p.screenshot({type:'jpeg',quality:75,path:'evidence/focus-hover-chain.jpg'});console.log('SHOT_FOCUS='+ss.toString('base64'));
+            }
+          }
+          }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: active-product-taxonomy-chain
+          path: evidence
