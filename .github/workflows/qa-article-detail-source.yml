@@ -1,0 +1,46 @@
+name: Article detail source gate
+on:
+  push:
+    branches: [qa/news-farming-20261229]
+    paths: [.github/workflows/qa-article-detail-source.yml]
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: 03a85b88cecc1c86b63b4eeffa105fb661cb9a18
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: |
+          test "$(git rev-parse HEAD)" = 03a85b88cecc1c86b63b4eeffa105fb661cb9a18
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';
+          import assert from 'node:assert/strict';
+          import { transform } from '@astrojs/compiler';
+          const detail=readFileSync('src/astro/pages/PostDetails.astro','utf8');
+          const share=readFileSync('src/astroutils/ShareButtons.astro','utf8');
+          for(const [filename,source] of [['PostDetails.astro',detail],['ShareButtons.astro',share]]) {
+            const compiled=await transform(source,{filename});
+            assert.equal(compiled.diagnostics.filter(d=>d.severity===1).length,0,JSON.stringify(compiled.diagnostics));
+            // Check all TSX was recognized rather than swallowed by a mismatched closing tag.
+            assert.ok(compiled.code.includes('export default'));
+          }
+          assert.match(detail,/categories_detail\?\.find\(c => c.slug === recruitmentSlug\)/);
+          assert.match(detail,/data-mv-editorial-detail/);
+          assert.match(detail,/DateHelper\.format/);
+          assert.match(detail,/ExtractHTML page=\{currentPage\}/);
+          assert.match(detail,/data-mv-recruitment-image/);
+          assert.match(detail,/item\.slug === slug/);
+          assert.match(share,/language = 'vi', editorial = false/);
+          console.log('SOURCE_CONTRACT_PASS');
+          NODE
+          pnpm exec vitest run --exclude src/lib/wordpress/builderInfoBindings.test.mjs --exclude 'tests/*.node.test.mjs'
+          node --test src/lib/wordpress/builderInfoBindings.test.mjs tests/*.node.test.mjs
+          node scripts/esc-table-style-contract.mjs
