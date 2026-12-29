@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/muavangcom-astro
-          ref: 304e216115703588fdaec7476f796c48ca82de25
+          ref: 71d1941652a991b8254795ddd59e7bd3f6ba1e88
           token: ${{ secrets.SOURCE_REPO_PAT }}
           persist-credentials: false
           path: astro
@@ -31,7 +31,7 @@ jobs:
           node-version: 24
       - name: Verify exact candidate source and native proof
         run: |
-          test "$(git -C astro rev-parse HEAD)" = 304e216115703588fdaec7476f796c48ca82de25
+          test "$(git -C astro rev-parse HEAD)" = 71d1941652a991b8254795ddd59e7bd3f6ba1e88
           test "$(git -C php-src rev-parse HEAD)" = 75bcdf31a19d001df898b4ea0df4dfdcee037d1b
           php -l php-src/wp-content/themes/vibe-code-theme/inc/checkout/checkout_endpoint.php
           php php-src/tests/storefront-proof-fixture.php
