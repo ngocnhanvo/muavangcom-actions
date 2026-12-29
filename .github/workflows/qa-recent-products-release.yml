@@ -1,0 +1,55 @@
+name: Recently viewed live release and browser acceptance
+on:
+  push:
+    branches: [qa/news-farming-20261229]
+    paths: [.github/workflows/qa-recent-products-release.yml]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Existing native Build Website
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/muavang-subpage-trigger-build.cjs
+      - name: Actual same-session product visits and responsive geometry
+        run: |
+          mkdir -p evidence
+          node <<'NODE'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict');(async()=>{const b=await chromium.launch();try{
+          const home='https://muavang.ap.vn',v='/san-pham/danh-muc-hat-giong';
+          const p=await b.newPage({viewport:{width:1440,height:1000}});
+          let ready=false;const until=Date.now()+360000;while(Date.now()<until){try{const r=await p.goto(home+v,{waitUntil:'domcontentloaded',timeout:15000});if(r?.ok()&&await p.locator('section:has([data-catalog-grid]) > [data-recently-viewed]').count()){ready=true;break}}catch{}await p.waitForTimeout(3000)}assert.ok(ready,'Exact nested catalog mount not live');
+          async function inspect(label,route,width,lang,detail=false){
+            await p.setViewportSize({width,height:1000});const response=await p.goto(new URL(route,home).href,{waitUntil:'domcontentloaded'});assert.equal(response.status(),200);
+            const s=p.locator('[data-recently-viewed]');await s.waitFor({state:'visible',timeout:12000});await s.scrollIntoViewIfNeeded();await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(300);
+            const m=await p.evaluate(({detail})=>{const s=document.querySelector('[data-recently-viewed]'),g=s.querySelector('[data-recent-list]'),h=s.querySelector('h2'),anchor=g.querySelector('a'),img=anchor.querySelector('img');const ref=detail?document.querySelector('#data-content-wrapper'):document.querySelector('[data-catalog-grid]');const r=e=>{const q=e.getBoundingClientRect();return{x:q.x,w:q.width}};return{title:h.textContent.trim(),color:getComputedStyle(h).color,font:parseFloat(getComputedStyle(h).fontSize),section:r(s),heading:r(h),grid:r(g),reference:r(ref),card:r(anchor),gap:getComputedStyle(g).gap,referenceGap:detail?null:getComputedStyle(ref).gap,refCard:detail?null:r(ref.querySelector('[data-catalog-product]')),items:[...g.querySelectorAll('a')].map(a=>({href:a.getAttribute('href'),title:a.innerText.trim()})),img:img?{objectFit:getComputedStyle(img).objectFit,padding:getComputedStyle(img).paddingTop,loading:img.loading}:null,overflow:document.documentElement.scrollWidth>innerWidth}}, {detail});
+            assert.equal(m.title,lang==='vi'?'Sản phẩm đã xem':'Recently viewed products');assert.equal(m.color,'rgb(22, 88, 58)');assert.ok(m.font>=22&&m.font<=32);
+            assert.ok(Math.abs(m.heading.x-m.reference.x)<=1&&Math.abs(m.grid.x-m.reference.x)<=1&&Math.abs(m.grid.w-m.reference.w)<=1,JSON.stringify(m));
+            if(!detail){assert.ok(Math.abs(m.card.w-m.refCard.w)<=1,JSON.stringify(m));assert.equal(m.gap,m.referenceGap);}
+            assert.ok(!m.overflow);assert.ok(m.img&&m.img.objectFit==='contain'&&m.img.loading==='lazy');assert.ok(m.items.every(i=>i.href&&i.title));
+            if(detail){assert.ok(m.items.every(i=>new URL(i.href,home).pathname!==new URL(route,home).pathname));}
+            console.log('RECENT_PASS',label,width,JSON.stringify(m));
+            const img=await p.screenshot({path:'evidence/'+label+'-'+width+'.jpg',type:'jpeg',quality:70});if(width===1440||width===390)console.log('SHOT_'+label+'_'+width+'='+img.toString('base64'));
+          }
+          for(const [lang,route] of [['vi',v],['en','/products']]){
+            await p.setViewportSize({width:1440,height:1000});await p.goto(home+route,{waitUntil:'domcontentloaded'});const section=p.locator('[data-recently-viewed]');assert.equal(await section.isVisible(),false,'Clean locale must not display empty/foreign history');
+            const actualProducts=await p.locator('[data-catalog-product] a[href]').evaluateAll(as=>[...new Set(as.map(a=>a.getAttribute('href')))]);
+            assert.ok(actualProducts.length>=2,'Need two real product details per locale');
+            for(const href of actualProducts.slice(0,2)){const r=await p.goto(new URL(href,home).href,{waitUntil:'domcontentloaded'});assert.equal(r.status(),200);await p.locator('[data-recent-product]').waitFor();await p.waitForTimeout(250)}
+            for(const width of [1440,768,390,320])await inspect(lang+'-category',route,width,lang);
+            await inspect(lang+'-detail',actualProducts[1],1440,lang,true);await inspect(lang+'-detail',actualProducts[1],390,lang,true);
+            await p.goto(home+route,{waitUntil:'domcontentloaded'});const other=await p.locator('#dropdown-menu a[href]').evaluateAll(as=>as.map(a=>a.getAttribute('href')).find(h=>h&&h.split('/').filter(Boolean).length===2&&h!==location.pathname));
+            if(other){await p.goto(new URL(other,home).href,{waitUntil:'domcontentloaded'});if(await p.locator('[data-catalog-grid]').count())await inspect(lang+'-other-category',other,1440,lang);else console.log('OTHER_CATEGORY_EMPTY',lang,other)}
+          }
+          }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recently-viewed-production
+          path: evidence
