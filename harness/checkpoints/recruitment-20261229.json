@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "id": "recruitment-20261229",
+  "status": "done",
+  "goal": "Localized Mua Vang recruitment pages with native content and honest live empty job listing.",
+  "scope": "Pages 82836/82839, tables mv_sub_recruitment_vi/en, category terms 1797/1798; only four existing topbar/footer career links changed; 10 existing Posts untouched.",
+  "repositories": {
+    "ngocnhanvo/muavangcom-astro": {
+      "branch": "main",
+      "sha": "d5e5114bb107dfac29477fa8842b82d2f001529b"
+    }
+  },
+  "decisions": [
+    {
+      "decision": "Design mode subpage-dual-baseline. Original https://muavang.com/viec-lam.html returns unusable shell; authorized fallback actual Bách Thảo articles IDs299/793 explicitly Mua Vang.",
+      "reason": "Source runs 52500968784 and 52501777679; source says recruitment/training/development/welcome and historical contacts, no named roles, benefits or deadlines. Preserve meaning in translated native intro; use current target contact pages rather than stale copied address/email. Do not invent jobs."
+    },
+    {
+      "decision": "CORE-01 reuse inventory HEAD f092428da5bd6fe7016cc5a087fef9e788187e93, Knowledge 76f821e0adee053b3e17c77413f8baf2dac23af9. REUSE PostsPage+SSR getPosts/cates, DateHelper, Builder post adapter, origin_page_id locale relation, Layout, EditorialIntro, existing native editor/drafts script; EXTEND recruitment labels/icon in PostsPage and register thin native table alias manifest only.",
+      "reason": "No parallel renderer/helper, no new CSS or dependency, no menu code. Actual source tests and exact style scanner passed. Future real posts in respective categories automatically fetched; currently zero."
+    },
+    {
+      "decision": "Visual review candidate crops opened VI/EN desktop/mobile; shared header/footer/logo/typography, cream/green/yellow and CTA hierarchy, full-width wrap, clear briefcase empty state; no fake jobs. Corrected recruitment search placeholder and viewed final candidate crops.",
+      "reason": "Candidate 52502268515 then exact 52503229123; actual public 8 viewport checks. Native links both header/footer verified all widths."
+    }
+  ],
+  "checks": {
+    "source": {
+      "status": "pass",
+      "url": "https://github.com/ngocnhanvo/muavangcom-actions/actions/runs/52504550470",
+      "summary": "Exact final manifest-only correction passed pinned actual Tailwind style scanner; previous code source #52503229123 411 Vitest and 53 Node PASS.",
+      "shas": {
+        "ngocnhanvo/muavangcom-astro": "d5e5114bb107dfac29477fa8842b82d2f001529b"
+      }
+    },
+    "staging": {
+      "status": "pass",
+      "url": "https://github.com/ngocnhanvo/muavangcom-actions/actions/runs/52503229123",
+      "summary": "8 candidate viewport checks on actual CMS; final subsequent diff only style manifest alias registration, no visual code change. Native Editor/Insert Code creation #52502268515.",
+      "shas": {
+        "ngocnhanvo/muavangcom-astro": "d5e5114bb107dfac29477fa8842b82d2f001529b"
+      }
+    },
+    "deployment": {
+      "status": "pass",
+      "url": "https://github.com/ngocnhanvo/muavangcom-actions/actions/runs/52505594287",
+      "summary": "Actual native Full Build success with exact source and latest scoped header/footer data.",
+      "shas": {
+        "ngocnhanvo/muavangcom-astro": "d5e5114bb107dfac29477fa8842b82d2f001529b"
+      }
+    },
+    "live": {
+      "status": "pass",
+      "url": "https://github.com/ngocnhanvo/muavangcom-actions/actions/runs/52505812390",
+      "summary": "8 localized viewport actual menu clicks; native editors; 4 Builder fields each; real empty state/category isolation; both locales all mobile/desktop accessibility and contrast 100. Evidence artifact 18137119130.",
+      "shas": {
+        "ngocnhanvo/muavangcom-astro": "d5e5114bb107dfac29477fa8842b82d2f001529b"
+      }
+    }
+  },
+  "blockers": [],
+  "next_step": null
+}
