@@ -1,0 +1,35 @@
+name: Read recruitment article media and native section visibility contract
+on:
+  push:
+    branches: [qa/news-farming-20261229]
+    paths: ['.github/workflows/mv-recruitment-post-audit.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-php
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+          path: php
+      - name: Find supported native section visibility writer/entrypoint
+        run: |
+          rg -n 'section_visibility|section-visibility|sectionVisibility' php/wp-content --glob '*.php' --glob '*.js' -g '!*.min.js' | cut -c1-750 | head -100
+      - name: Confirm public original article identities and media
+        run: |
+          python3 - <<'PY'
+          import urllib.request,json
+          for id in [299,793]:
+            url=f'https://bachthao.com/wp-json/wp/v2/posts/{id}?_fields=id,date,date_gmt,slug,title,content,excerpt,featured_media,categories,link'
+            with urllib.request.urlopen(url,timeout=30) as r:
+              d=json.load(r)
+            print("ARTICLE",json.dumps(d,ensure_ascii=False))
+            if d['featured_media']:
+              with urllib.request.urlopen(f"https://bachthao.com/wp-json/wp/v2/media/{d['featured_media']}?_fields=id,source_url,alt_text,media_details",timeout=30) as r:
+                m=json.load(r)
+              print('ARTICLE_MEDIA',json.dumps({k:v for k,v in m.items() if k!='media_details'},ensure_ascii=False),m.get('media_details',{}).get('width'),m.get('media_details',{}).get('height'))
+          PY
