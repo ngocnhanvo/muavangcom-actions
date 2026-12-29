@@ -1,0 +1,20 @@
+name: Inspect production native commerce page label attachment shape
+on:
+  push:
+    branches: ['qa/news-farming-20261229']
+    paths: ['.github/workflows/qa-commerce-label-data-shape.yml']
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          python3 - <<'PY'
+          import urllib.request,json
+          for slug in ['gio-hang','cart','thanh-toan','tai-khoan','don-hang-cua-toi','quen-mat-khau','dat-lai-mat-khau']:
+              with urllib.request.urlopen('https://muavang.ap.vn/data/page-'+slug+'.json',timeout=30) as r:p=json.load(r)
+              summary=[]
+              for item in p.get('contents',[]):
+                  d=item.get('data');d=[d] if isinstance(d,dict) else d if isinstance(d,list) else []
+                  summary.append({'type':item.get('type'),'shortcode':item.get('shortcode'),'tableData':[{'id':q.get('id'),'fields':len(q.get('fields',[])),'items':len(q.get('items',[])),'versionLength':len(str(q.get('rendered_version') or q.get('version') or ''))} for q in d if isinstance(q,dict)]})
+              print('NATIVE_LABEL_ATTACHMENTS',slug,json.dumps(summary,ensure_ascii=False))
+          PY
