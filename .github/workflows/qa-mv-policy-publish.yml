@@ -1,0 +1,58 @@
+name: Publish approved Mua Vang policies and verify website
+on:
+  push:
+    branches: ['qa/news-farming-20261229']
+    paths: ['.github/workflows/qa-mv-policy-publish.yml']
+permissions:
+  contents: read
+concurrency:
+  group: muavang-policy-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - run: node --check scripts/muavang-policy-publish.cjs
+      - name: Publish approved pages and update existing native footer rows
+        env:
+          POLICY_PUBLISH_APPROVAL: "52632734688:2026-12-30T06:09+07:00"
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/muavang-policy-publish.cjs
+      - name: Native Full Build
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/muavang-subpage-trigger-build.cjs
+      - name: Wait for public pages and footer
+        run: |
+          node <<'JS'
+          const base='https://muavang.ap.vn';
+          const routes=['chinh-sach-quy-dinh-chung','chinh-sach-bao-mat','terms-and-conditions','privacy-policy'];
+          (async()=>{for(let i=0;i<70;i++){try{
+            const results=await Promise.all([...routes,'','home'].map(async r=>{const p=await fetch(base+'/'+r+'?policyqa='+Date.now(),{signal:AbortSignal.timeout(12000)});return [p.ok,await p.text()]}));
+            if(results.every(x=>x[0])&&results.slice(0,4).every(x=>x[1].includes('article-content-post')&&!x[1].includes('BẢN DỰ THẢO – Chờ'))&&results[4][1].includes('href="/'+routes[0]+'"')&&results[4][1].includes('href="/'+routes[1]+'"')&&results[5][1].includes('href="/'+routes[2]+'"')&&results[5][1].includes('href="/'+routes[3]+'"')){console.log('POLICY_PUBLIC_READY');return}
+          }catch{}await new Promise(r=>setTimeout(r,10000));}throw new Error('Timed out waiting for all four policy pages and localized footer');})().catch(e=>{console.error(e.message);process.exitCode=1});
+          JS
+      - name: Browser verify links, language, body, style and screenshots (no orders)
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
+          const base='https://muavang.ap.vn';
+          const routes=[['chinh-sach-quy-dinh-chung','vi','Quy định chung',6,'','terms-and-conditions'],['chinh-sach-bao-mat','vi','Chính sách bảo mật',7,'','privacy-policy'],['terms-and-conditions','en','General terms',6,'home','chinh-sach-quy-dinh-chung'],['privacy-policy','en','Privacy policy',7,'home','chinh-sach-bao-mat']];
+          (async()=>{const b=await chromium.launch({headless:true});try{for(const [slug,lang,title,n,home,peer] of routes)for(const width of [1440,390]){const p=await b.newPage({viewport:{width,height:900}});let res=await p.goto(base+'/'+home,{waitUntil:'domcontentloaded',timeout:45000});assert.equal(res.status(),200);const anchor=p.locator('footer a[href="/'+slug+'"]');assert.equal(await anchor.count(),1,'footer '+slug);await anchor.scrollIntoViewIfNeeded();await anchor.click();await p.waitForURL(u=>u.pathname.replace(/\/$/,'')==='/'+slug);assert.equal(await p.locator('html').getAttribute('lang'),lang);const main=p.locator('main');assert.equal(await main.locator('h1').count(),1);assert.equal((await main.locator('h1').innerText()).trim(),title);
+          const body=main.locator('.article-content-post');assert.equal(await body.count(),1);assert.equal(await body.locator('h2').count(),n);assert.equal(await body.locator('p').count(),n);assert.ok(!/BẢN DỰ THẢO|DRAFT/.test(await body.innerText()));assert.ok(await body.locator('a[href="'+(lang==='vi'?'/lien-he':'/contact')+'"]').count());const style=await body.evaluate(e=>{const h=e.querySelector('h2'),p=e.querySelector('p');return {w:e.getBoundingClientRect().width,h2:getComputedStyle(h).fontSize,p:getComputedStyle(p).fontSize,color:getComputedStyle(h).color,overflow:document.documentElement.scrollWidth>innerWidth+1}});assert.equal(style.overflow,false);assert.ok(parseFloat(style.h2)>=parseFloat(style.p),'visual hierarchy');assert.ok(style.w<=Math.min(width,900),'legal reading width');const language=p.locator('[data-language="'+(lang==='vi'?'en':'vi')+'"][data-language-href]');if(await language.count())assert.equal(await language.first().getAttribute('data-language-href'),'/'+peer);await p.screenshot({path:'evidence/'+slug+'-'+width+'.png',fullPage:true,animations:'disabled'});console.log('POLICY_PUBLIC_PASS '+slug+' '+width+' '+JSON.stringify(style));await p.close();}
+          }finally{await b.close()}})().catch(e=>{console.error(e.message);process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: approved-policy-release-evidence
+          path: evidence/
+          retention-days: 14
