@@ -34,6 +34,9 @@ jobs:
         run: |
           set -euo pipefail
           echo "MUAVANG_RELEASED_PHP_SOURCE=$(git -C source-php rev-parse HEAD)"
+          for f in storefront-proof account-login lostpass; do php -l "source-php/wp-content/themes/vibe-code-theme/inc/user/$f.php"; done
+          php -l source-php/wp-content/themes/vibe-code-theme/inc/checkout/checkout_endpoint.php
+          php source-php/tests/storefront-proof-fixture.php
           php -l source-php/muavang-image-delta.php
           php -l source-php/muavang-unzip.php
           php source-php/tests/muavang-image-delta.php
