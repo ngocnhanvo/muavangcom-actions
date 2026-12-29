@@ -1,0 +1,23 @@
+name: Inspect actual public recruitment post routes after full build
+on:
+  push:
+    branches: [qa/news-farming-20261229]
+    paths: ['.github/workflows/mv-recruitment-post-live-read.yml']
+permissions:
+  contents: read
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: |
+          python3 - <<'PY'
+          import urllib.request,re,html,time
+          for s in ['tuyen-dung','careers','chung-toi-luon-trai-tham-va-don-nhan-tai','always-welcome-all-of-excellent-candidates-to-our-company']:
+            u='https://muavang.ap.vn/'+s+'?qa='+str(time.time())
+            try:
+              with urllib.request.urlopen(u,timeout=20) as r:
+                t=r.read().decode('utf8','replace')
+                print('PUBLIC_ROUTE',s,r.status,r.geturl(),'h1=',re.findall(r'<h1[^>]*>(.*?)</h1>',t,re.S)[:2],'cards=',re.findall(r'data-mv-post-card="([^"]*)"',t),'total=',re.findall(r'data-mv-post-total="([^"]*)"',t),'intro=',t.count('data-mv-editorial-intro'),'title=',re.findall(r'<title>(.*?)</title>',t,re.S)[:1])
+            except Exception as e:print('PUBLIC_ERROR',s,str(e))
+          PY
