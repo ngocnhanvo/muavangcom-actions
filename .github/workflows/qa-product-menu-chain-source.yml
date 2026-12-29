@@ -1,0 +1,39 @@
+name: Product taxonomy active-chain source gate
+on:
+  push:
+    branches: [qa/news-farming-20261229]
+    paths: [.github/workflows/qa-product-menu-chain-source.yml]
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: bbc4b40d7c399351072817dd55e71a4d19bbdf6a
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: |
+          test "$(git rev-parse HEAD)" = bbc4b40d7c399351072817dd55e71a4d19bbdf6a
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';import assert from 'node:assert/strict';import {createRequire} from 'node:module';
+          const {transform}=await import(createRequire(import.meta.resolve('astro/package.json')).resolve('@astrojs/compiler'));
+          for(const f of ['src/astro/components/MuaVangReference/Section.astro','src/astro/components/MuaVangReference/ReferenceMenu.astro','src/pages/ssr/products/[slug]/detail.astro']){const s=readFileSync(f,'utf8');const t=await transform(s,{filename:f});assert.equal(t.diagnostics.filter(d=>d.severity===1).length,0,JSON.stringify(t.diagnostics))}
+          const detail=readFileSync('src/pages/ssr/products/[slug]/detail.astro','utf8'),section=readFileSync('src/astro/components/MuaVangReference/Section.astro','utf8'),menu=readFileSync('src/astro/components/MuaVangReference/ReferenceMenu.astro','utf8');
+          assert.match(detail,/findCategoryMenuSlug\(menus, categorySlug\)/);
+          assert.match(detail,/node\?\.href \|\| node\?\.slug/);
+          assert.match(section,/page\.slugSSR\|\|page\.slug/);
+          assert.match(section,/slug=\{menuPageSlug\}/);
+          assert.match(menu,/children.some\(hasCurrent\)/);
+          console.log('PRODUCT_MENU_NATIVE_ANCESTRY_SOURCE_PASS');
+          NODE
+          pnpm exec vitest run --exclude src/lib/wordpress/builderInfoBindings.test.mjs --exclude 'tests/*.node.test.mjs'
+          node --test src/lib/wordpress/builderInfoBindings.test.mjs tests/*.node.test.mjs
+          node scripts/esc-table-style-contract.mjs
