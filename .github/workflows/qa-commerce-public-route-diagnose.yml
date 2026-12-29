@@ -1,0 +1,38 @@
+name: Diagnose commerce live public route mapping only
+on:
+  push:
+    branches: ['qa/news-farming-20261229']
+    paths: ['.github/workflows/qa-commerce-public-route-diagnose.yml']
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          python3 - <<'PY'
+          import urllib.request,urllib.error,json,concurrent.futures
+          base='https://muavang.ap.vn'
+          paths=['/','/gio-hang','/cart','/thanh-toan','/checkout','/dat-hang-thanh-cong','/order-complete','/tai-khoan','/account','/don-hang-cua-toi','/my-orders','/quen-mat-khau','/forgot-password','/dat-lai-mat-khau','/reset-password','/ssr/cart/gio-hang?curUrl=%2Fgio-hang','/ssr/cart/checkout?curUrl=%2Fcheckout','/data/page-gio-hang.json','/data/cms-common.json']
+          def check(path):
+              try:
+                  with urllib.request.urlopen(base+path,timeout=30) as r:
+                      d=r.read()
+                      labels={}
+                      if path=='/data/page-gio-hang.json':
+                          q=json.loads(d);labels={k:q.get(k) for k in ('id','slug','key','action','lang','ssr')}
+                      if path=='/data/cms-common.json':
+                          q=json.loads(d);labels={'commerceRoutes':[{k:p.get(k) for k in ('id','slug','key','action','lang','ssr')} for p in q.get('pages',[]) if p.get('slug','') in [x.strip('/') for x in paths[1:15]]]}
+                      return path,r.status,r.geturl(),len(d),labels
+              except urllib.error.HTTPError as e:return path,e.code,e.geturl(),len(e.read(8192)),{}
+              except Exception as e:return path,type(e).__name__,'',0,{}
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
+              for r in ex.map(check,paths):print('ROUTE_DIAGNOSTIC',json.dumps(r))
+          PY
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: 767940f88f30676d8c1cfd042201107590b523be
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - run: |
+          git grep -n -E 'ssr-cart|ssr-checkoutdone|ssr/checkout|ssr/cart' -- scripts src | grep -E 'htaccess|rewrite|RewriteRule|Route|routing' | head -100 || true
+          git ls-files | grep -Ei '(htaccess|rewrite|routing)' | head -100
