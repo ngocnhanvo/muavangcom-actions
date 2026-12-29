@@ -10,18 +10,63 @@ concurrency:
   group: muavang-home-contrast-qa
   cancel-in-progress: false
 jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: 78637827a8501d976d93ed21c4809410bdfcefe0
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: pnpm install --frozen-lockfile
+      - name: Verify contrast, motion and shared style contracts
+        run: |
+          pnpm exec vitest run tests/mv-reference-motion.test.ts
+          node --test tests/style-contract.node.mjs tests/muavang-header-menu.node.test.mjs
+          node scripts/esc-table-style-contract.mjs
   lighthouse:
+    needs: source
     runs-on: ubuntu-latest
     container: mcr.microsoft.com/playwright:v1.64.0-noble
-    timeout-minutes: 15
+    timeout-minutes: 27
     steps:
       - uses: actions/checkout@v4
       - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund lighthouse@13.9.1 playwright@1.64.0 axe-core@4.14.1
-      - name: Lighthouse baseline or release
+      - name: Trigger existing production Build Website
+        if: github.run_attempt == 1
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/muavang-subpage-trigger-build.cjs
+      - name: Wait for both locales to serve the new contrast palette
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright');
+          (async()=>{const b=await chromium.launch({headless:true});try{
+          for(let i=0;i<48;i++){let ok=true;
+          for(const route of ['/','/home']){const p=await b.newPage({viewport:{width:1440,height:900}});try{
+          await p.goto('https://muavang.ap.vn'+route+'?contrastqa='+Date.now(),{waitUntil:'domcontentloaded',timeout:20000});
+          const colors=await p.evaluate(()=>[getComputedStyle(document.querySelector('#dichvu .kicker')).color,getComputedStyle(document.querySelector('#lienhe .rich p')).color]);
+          console.log(route,colors);if(colors[0]!=='rgb(66, 101, 74)'||colors[1]!=='rgb(54, 81, 61)')ok=false;
+          }catch(e){ok=false;console.log(String(e.message).slice(0,100));}finally{await p.close()}}
+          if(ok){console.log('CONTRAST_PALETTE_LIVE');return;}
+          await new Promise(r=>setTimeout(r,10000));}
+          throw Error('Timed out waiting for production palette');
+          }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+      - name: Lighthouse release
         run: |
           mkdir -p evidence/contrast
           export CHROME_PATH=$(node -e "console.log(require('playwright').chromium.executablePath())")
-          for pair in 'vi /' 'en /home'; do
+          for pair in 'vi /' 'vi-alias /trang-chu' 'en /home'; do
             set -- $pair
             for mode in mobile desktop; do
               preset=""
@@ -30,18 +75,20 @@ jobs:
             done
           done
           node - <<'JS'
-          const fs=require('node:fs');
+          const fs=require('node:fs');let bad=0,count=0;
           for(const file of fs.readdirSync('evidence/contrast')){
             if(!file.endsWith('.json'))continue;
-            const r=JSON.parse(fs.readFileSync('evidence/contrast/'+file));const a=r.audits['color-contrast'];
+            const r=JSON.parse(fs.readFileSync('evidence/contrast/'+file));const a=r.audits['color-contrast'];count++;if(a?.score!==1||a.details?.items?.length)bad++;
             console.log(JSON.stringify({file,url:r.finalDisplayedUrl,form:r.configSettings.formFactor,score:r.categories.accessibility.score,contrast:a.score,nodes:a.details?.items?.map(i=>({selector:i.node.selector,summary:i.node.explanation}))}));
           }
+          if(count!==6||bad)process.exitCode=1;
           JS
       - name: Inspect current scroll and contrast
+        if: always()
         run: |
           node <<'JS'
           const {chromium}=require('playwright');const fs=require('fs');
-          (async()=>{const b=await chromium.launch({headless:true});try{
+          (async()=>{const b=await chromium.launch({headless:true});let bad=0;try{
           for(const [lang,route] of [['vi','/'],['en','/home']]){
           for(const width of [1440,768,390,320]){
           const p=await b.newPage({viewport:{width,height:width>=768?900:844}});
@@ -56,9 +103,11 @@ jobs:
           const compact=a=>a.map(x=>({id:x.id,nodes:x.nodes.map(n=>({target:n.target,summary:n.failureSummary,any:n.any.map(q=>q.data)}))}));
           console.log(JSON.stringify({lang,width,before,frames,violations:compact(axe.violations),incomplete:compact(axe.incomplete)}));
           fs.writeFileSync('evidence/contrast/'+lang+'-'+width+'-interaction.json',JSON.stringify({lang,width,before,frames,axe},null,2));
+          if(frames.some(f=>f.length)||axe.violations.length)bad++;
           await p.close();
           }
           }
+          if(bad)throw Error('Contrast or motion-opacity violations: '+bad);
           }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1})
           JS
       - uses: actions/upload-artifact@v4
