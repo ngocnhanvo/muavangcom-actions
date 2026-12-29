@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
       - name: Remove exactly the News intro mount, preserving both tables and all other records
-        if: github.run_attempt == 1
+        if: false
         env:
           WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
           WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
@@ -60,7 +60,7 @@ jobs:
           }finally{await b.close()}})().catch(e=>{console.error(String(e.message).split('\n')[0]);process.exitCode=1});
           JS
       - name: Existing native production Build Website
-        if: github.run_attempt == 1
+        if: false
         env:
           WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
           WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
@@ -123,7 +123,7 @@ jobs:
            console.log('NATIVE_EDITOR_PASS',id,locale,table);
            const link=edit.getByRole('link',{name:'ESC Visual Builder',exact:true});await link.waitFor({state:'visible',timeout:45000});const target=await link.getAttribute('href');assert.ok(target);const b=await ctx.newPage();await b.goto(new URL(target,origin).href,{waitUntil:'domcontentloaded',timeout:45000});
            let frame;for(let i=0;i<120&&!frame;i++){for(const f of b.frames())if(await f.locator('[data-mv-editorial-listing]').count().catch(()=>0)){frame=f;break}if(!frame)await b.waitForTimeout(500)}
-           assert.ok(frame,'Editorial preview not loaded '+table);const layout=frame.locator('[data-mv-editorial-intro]');if(table.includes('news')){assert.equal(await layout.count(),0);assert.equal(await frame.locator('[data-mv-post-card]').count(),5);console.log('NEWS_BUILDER_RETAINED',table);await b.close();await edit.close();continue;}const fields=['eyebrow','title','description',...(table.includes('knowledge')?['button_text','link']:[])];
+           assert.ok(frame,'Editorial preview not loaded '+table);const layout=frame.locator('[data-mv-editorial-intro]');if(table.includes('news')){const candidates=[];for(let i=0;i<60;i++){const fList=[];for(const f of b.frames()){if(await f.locator('[data-mv-editorial-listing]').count().catch(()=>0)){const info={pathname:new URL(f.url()).pathname,lang:await f.locator('html').getAttribute('lang'),intro:await f.locator('[data-mv-editorial-intro]').count(),cards:await f.locator('[data-mv-post-card]').count()};fList.push(info);if(info.lang===locale&&info.intro===0&&info.cards===5){frame=f;break}}}candidates.splice(0,candidates.length,...fList);if(await frame.locator('html').getAttribute('lang')===locale&&await frame.locator('[data-mv-post-card]').count()===5&&await frame.locator('[data-mv-editorial-intro]').count()===0)break;await b.waitForTimeout(500);}console.log('NEWS_BUILDER_OBSERVATION',table,JSON.stringify(candidates));assert.equal(await frame.locator('html').getAttribute('lang'),locale,'Builder locale '+table);assert.equal(await frame.locator('[data-mv-editorial-intro]').count(),0,'Builder intro '+table);assert.equal(await frame.locator('[data-mv-post-card]').count(),5,'Builder cards '+table);console.log('NEWS_BUILDER_RETAINED',table);await b.close();await edit.close();continue;}const fields=['eyebrow','title','description',...(table.includes('knowledge')?['button_text','link']:[])];
            for(const field of fields){const cell=layout.locator('[data-esc-builder-cell-field="'+field+'"]');assert.equal(await cell.count(),1,table+'/'+field);await cell.scrollIntoViewIfNeeded();if(field==='link')await cell.locator('svg').click({force:true});else await cell.click({force:true});await b.waitForTimeout(250);const marked=await cell.evaluate(e=>{let els=[e,...e.querySelectorAll('*')];for(let p=e.parentElement;p&&p!==document.body;p=p.parentElement)els.push(p);return els.some(x=>{const s=getComputedStyle(x);return x.hasAttribute('data-esc-builder-selected')||/selected|highlight|marked/i.test(typeof x.className==='string'?x.className:'')||x.getAttribute('aria-selected')==='true'||parseFloat(s.outlineWidth)>0})});assert.ok(marked,'No selection highlight '+table+'/'+field);console.log('EDITORIAL_BUILDER_SELECTION_PASS',table,field);}
            await b.screenshot({path:'evidence/builder/'+table+'.png'});await b.close();await edit.close();
           }
