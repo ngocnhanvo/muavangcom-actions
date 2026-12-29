@@ -1,0 +1,46 @@
+name: Read-only Speed Index follow-up
+on:
+  push:
+    branches: ['qa/speed-index-20261229']
+    paths: ['.github/workflows/speed-index-followup.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 10
+    steps:
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0 lighthouse@13.9.1
+      - name: About desktop retest
+        run: |
+          mkdir -p evidence
+          export CHROME_PATH=$(node -e "console.log(require('playwright').chromium.executablePath())")
+          for n in 1 2 3; do
+            file="evidence/about-desktop-$n.json"
+            for attempt in 1 2 3; do
+              if npx --no-install lighthouse https://muavang.ap.vn/gioi-thieu --only-categories=performance --preset=desktop --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" --output=json --output-path="$file" --quiet; then break; fi
+            done
+            node - "$file" <<'JS'
+          const r=require('./'+process.argv[2]);const a=r.audits;console.log('ABOUT_DESKTOP',JSON.stringify({score:r.categories.performance.score,si:a['speed-index'].numericValue,fcp:a['first-contentful-paint'].numericValue,lcp:a['largest-contentful-paint'].numericValue,tbt:a['total-blocking-time'].numericValue,server:a['server-response-time'].numericValue,observed:a.metrics.details.items[0].observedSpeedIndex}))
+          JS
+          done
+      - name: Browser cold and reduced motion comparison
+        if: always()
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright');const fs=require('fs');
+          (async()=>{const b=await chromium.launch({args:['--no-sandbox']});
+          for(const route of ['/','/gioi-thieu'])for(const motion of ['no-preference','reduce']){
+            const p=await b.newPage({viewport:{width:390,height:844},reducedMotion:motion});
+            await p.addInitScript(()=>{window.samples=[];window.paints=[];new PerformanceObserver(l=>window.paints.push(...l.getEntries().map(e=>({name:e.name,t:e.startTime})))).observe({type:'paint',buffered:true});document.addEventListener('DOMContentLoaded',()=>{let i=0;const capture=()=>{let t=performance.now();const h=document.querySelector('h1');let anc=[];for(let el=h;el;el=el.parentElement){const s=getComputedStyle(el);anc.push({tag:el.tagName,opacity:s.opacity,visibility:s.visibility})}window.samples.push({t:Math.round(t),h:anc,animations:document.getAnimations().map(a=>({name:a.animationName??a.transitionProperty,duration:a.effect?.getTiming().duration,target:a.effect?.target?.className?.baseVal??a.effect?.target?.className??''})).filter(a=>a.name).slice(0,12)});if(++i<12)setTimeout(capture,200)};capture()},{once:true})});
+            await p.goto('https://muavang.ap.vn'+route,{waitUntil:'load',timeout:45000});await p.waitForTimeout(2700);
+            const r=await p.evaluate(()=>({nav:performance.getEntriesByType('navigation')[0]?.toJSON(),paint:window.paints,samples:window.samples,resources:performance.getEntriesByType('resource').map(e=>({url:e.name,type:e.initiatorType,start:Math.round(e.startTime),response:Math.round(e.responseStart),end:Math.round(e.responseEnd),bytes:e.transferSize})).filter(e=>['css','link','img','script'].includes(e.type)).sort((a,b)=>b.end-a.end).slice(0,25)}));
+            const name=(route==='/'?'home':'about')+'-'+motion;fs.writeFileSync('evidence/'+name+'.json',JSON.stringify(r));console.log('BROWSER',name,JSON.stringify({ttfb:r.nav.responseStart,wait:r.nav.responseStart-r.nav.requestStart,dom:r.nav.domContentLoadedEventEnd,load:r.nav.loadEventEnd,paint:r.paint,resources:r.resources,samples:r.samples.filter((x,i,a)=>i===0||JSON.stringify(x.animations)!==JSON.stringify(a[i-1].animations))}));await p.close()
+          }await b.close()})().catch(e=>{console.error(e);process.exitCode=1})
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: speed-index-followup
+          path: evidence/
