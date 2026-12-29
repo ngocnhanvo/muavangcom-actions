@@ -18,6 +18,11 @@ from urllib.parse import urlsplit
 
 SOURCE = Path("source-php")
 FILES = (
+    # Storefront proof first; then checkout/account/recovery endpoints, no private runtime settings.
+    "wp-content/themes/vibe-code-theme/inc/user/storefront-proof.php",
+    "wp-content/themes/vibe-code-theme/inc/user/account-login.php",
+    "wp-content/themes/vibe-code-theme/inc/user/lostpass.php",
+    "wp-content/themes/vibe-code-theme/inc/checkout/checkout_endpoint.php",
     # Native transport and vault must exist before the manager/public hooks activate.
     "wp-content/mu-plugins/muavang-ai-native-transport.php",
     "wp-content/mu-plugins/muavang-ai-vault.php",
