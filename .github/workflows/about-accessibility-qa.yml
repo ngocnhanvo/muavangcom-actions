@@ -1,0 +1,36 @@
+name: Mua Vang About accessibility audit
+on:
+  push:
+    branches: [qa/about-accessibility-20261229]
+    paths: ['.github/workflows/about-accessibility-qa.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0 lighthouse@13.9.1
+      - name: Audit both About locales
+        run: |
+          mkdir -p evidence
+          export CHROME_PATH=$(node -e "console.log(require('playwright').chromium.executablePath())")
+          for lang in vi en; do
+            route=/gioi-thieu
+            [ "$lang" = en ] && route=/about-us
+            for mode in mobile desktop; do
+              preset=""
+              [ "$mode" = desktop ] && preset="--preset=desktop"
+              npx --no-install lighthouse "https://muavang.ap.vn$route" --only-categories=accessibility $preset --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" --output=json --output-path="evidence/$lang-$mode.json" --quiet
+            done
+          done
+          node - <<'JS'
+          const fs=require('fs');for(const f of fs.readdirSync('evidence')){const r=JSON.parse(fs.readFileSync('evidence/'+f));const refs=r.categories.accessibility.auditRefs; console.log('AUDIT',f,JSON.stringify({url:r.finalDisplayedUrl,score:r.categories.accessibility.score,failures:refs.filter(x=>r.audits[x.id].score!==null&&r.audits[x.id].score<1).map(x=>({id:x.id,title:r.audits[x.id].title,items:r.audits[x.id].details?.items}))}))}
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: about-accessibility-audit
+          path: evidence/
