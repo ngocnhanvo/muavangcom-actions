@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "id": "news-refinement-20261229",
+  "status": "done",
+  "goal": "Remove redundant News intro and reuse shared DateHelper for publication age; retain localized Builder and actual content.",
+  "scope": "Native detach only News Page IDs 82694/82697; all 4 ESC Tables and all 10 Posts preserved; frontend PostsPage/date badge and shared Builder SSR query locale contract; no PHP/menu changes.",
+  "repositories": {
+    "ngocnhanvo/muavangcom-astro": {
+      "branch": "main",
+      "sha": "f092428da5bd6fe7016cc5a087fef9e788187e93"
+    }
+  },
+  "decisions": [
+    {
+      "decision": "Native exact intro detach; preserve table data",
+      "reason": "CMS and public readback #52493086795; native deployed #52493328584."
+    },
+    {
+      "decision": "Use existing DateHelper.format(style:relative); do not introduce competing relative helper",
+      "reason": "Shared identical dateHelper.ts verified in MuaVang, ESC and Template; final compare shows no DateHelper or extra age module changes."
+    },
+    {
+      "decision": "Use page.slug in Builder post adapter just like public route",
+      "reason": "EN Builder diagnostic #52494888075 exposed correct EN page with zero cards while production had 5, because parent slug was used; exact RED→GREEN and live check."
+    }
+  ],
+  "checks": {
+    "source": {
+      "status": "pass",
+      "url": "https://github.com/ngocnhanvo/muavangcom-actions/actions/runs/52496683282",
+      "summary": "411 Vitest and Node source regression including shared DateHelper use, localized query RED→GREEN.",
+      "shas": {
+        "ngocnhanvo/muavangcom-astro": "f092428da5bd6fe7016cc5a087fef9e788187e93"
+      }
+    },
+    "staging": {
+      "status": "pass",
+      "url": "https://github.com/ngocnhanvo/muavangcom-actions/actions/runs/52496683282",
+      "summary": "Actual CMS build-only candidate, 16 localized responsive viewports, date badges and absolute semantic time.",
+      "shas": {
+        "ngocnhanvo/muavangcom-astro": "f092428da5bd6fe7016cc5a087fef9e788187e93"
+      }
+    },
+    "deployment": {
+      "status": "pass",
+      "url": "https://github.com/ngocnhanvo/muavangcom-actions/actions/runs/52497285718",
+      "summary": "Native WordPress Build Website release success.",
+      "shas": {
+        "ngocnhanvo/muavangcom-astro": "f092428da5bd6fe7016cc5a087fef9e788187e93"
+      }
+    },
+    "live": {
+      "status": "pass",
+      "url": "https://github.com/ngocnhanvo/muavangcom-actions/actions/runs/52497145300",
+      "summary": "16 public checks, actual search/category, 10 detail links, 2 farming CTA, four native editors; both News private previews 5 cards, 0 intro; evidence artifact 18133024188.",
+      "shas": {
+        "ngocnhanvo/muavangcom-astro": "f092428da5bd6fe7016cc5a087fef9e788187e93"
+      }
+    }
+  },
+  "blockers": [],
+  "next_step": null
+}
