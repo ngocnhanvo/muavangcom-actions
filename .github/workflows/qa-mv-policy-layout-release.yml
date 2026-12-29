@@ -1,4 +1,4 @@
-name: Correct policy alignment and short WordPress descriptions
+name: Correct policy alignment and short WordPress descriptions (transport retry)
 on:
   push:
     branches: [qa/news-farming-20261229]
