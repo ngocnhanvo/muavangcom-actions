@@ -1,0 +1,75 @@
+name: Verify final editorial candidate against native CMS
+on:
+  push:
+    branches: [qa/news-farming-20261229]
+    paths: ['.github/workflows/mv-news-farming-final-candidate.yml']
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: 9cacab4d6b428ac6e4def2287cab9759efda4e15
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: pnpm install --frozen-lockfile
+      - run: npm install --prefix /tmp/editorial-browser --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Build only from actual CMS
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os,re
+          from pathlib import Path
+          data=os.environ['ENV_FILE']
+          assert re.search(r'(?m)^WC_URL\s*=\s*["\']?https://admin\.muavang\.ap\.vn/?["\']?\s*$',data)
+          assert re.search(r'(?m)^WC_URL_CLIENT\s*=\s*["\']?https://muavang\.ap\.vn/?["\']?\s*$',data)
+          data=re.sub(r'(?m)^cacheAll\s*=.*$', '', data)+'\ncacheAll=false\n'
+          Path('.env').write_text(data,encoding='utf-8')
+          PY
+          pnpm run build-git
+          HOST=127.0.0.1 PORT=4321 rootDir=dist/ node --env-file=.env dist/server/entry.mjs > /tmp/editorial-local-node.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; rm -f .env' EXIT
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:4321/ >/dev/null && break; sleep 1; done
+          node --input-type=commonjs <<'JS'
+          const {chromium}=require('/tmp/editorial-browser/node_modules/playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
+          const base='http://127.0.0.1:4321',routes=[['tin-tuc','vi','news',5],['news','en','tin-tuc',5],['kien-thuc-nha-nong','vi','farming-knowledge',0],['farming-knowledge','en','kien-thuc-nha-nong',0]];
+          (async()=>{fs.mkdirSync('evidence',{recursive:true});const b=await chromium.launch({args:['--no-sandbox']});try{
+          for(const [slug,lang,peer,count] of routes)for(const width of [1440,768,390,320]){
+           const p=await b.newPage({viewport:{width,height:900}}),errors=[];p.on('pageerror',e=>errors.push(e.message));
+           let r=await p.goto(base+'/'+slug,{waitUntil:'domcontentloaded',timeout:60000});
+           if(r.status()!==200||!await p.locator('[data-mv-editorial-listing]').count()){
+            const qs=new URLSearchParams({basename:'/',curUrl:'/'+slug});
+            r=await p.goto(base+'/ssr/posts/'+slug+'/1?'+qs,{waitUntil:'domcontentloaded',timeout:60000});console.log('LOCAL_DIRECT_SSR_QA',slug);
+           }
+           assert.equal(r.status(),200,slug);await p.locator('[data-mv-editorial-listing]').waitFor({timeout:15000});
+           assert.equal(await p.locator('html').getAttribute('lang'),lang);assert.equal(await p.locator('main h1').count(),1);assert.equal(await p.locator('[data-mv-editorial-intro]').count(),1);
+           assert.equal(await p.locator('[data-mv-post-card]').count(),count);assert.equal(Number(await p.locator('[data-mv-post-total]').getAttribute('data-mv-post-total')),count);
+           assert.equal(await p.locator('[data-mv-post-empty]').count(),count?0:1);assert.equal(await p.locator('[data-language="'+(lang==='vi'?'en':'vi')+'"]').getAttribute('data-language-href'),'/'+peer);
+           const images=await p.locator('[data-mv-post-card] img').all();
+           for(let i=0;i<images.length;i++){assert.equal(await images[i].getAttribute('loading'),i===0?'eager':'lazy');assert.equal(await images[i].getAttribute('fetchpriority'),i===0?'high':'auto');await images[i].scrollIntoViewIfNeeded();assert.ok(await images[i].evaluate(async e=>{for(let j=0;j<100&&(!e.complete||!e.naturalWidth);j++)await new Promise(r=>setTimeout(r,100));return e.naturalWidth>0;}),'article image missing '+slug);}
+           assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,slug+' overflow at '+width);
+           assert.deepEqual(errors,[],slug+' browser error');await p.evaluate(()=>scrollTo(0,0));await p.screenshot({path:'evidence/'+slug+'-'+width+'.png',fullPage:true,animations:'disabled'});console.log('CANDIDATE_EDITORIAL_PASS',slug,width,count);
+           await p.close();
+          }
+          }finally{await b.close()}})().catch(e=>{console.error(String(e.message).split('\n')[0]);process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: editorial-final-candidate-evidence
+          path: evidence/
