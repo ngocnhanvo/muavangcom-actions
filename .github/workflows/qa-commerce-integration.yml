@@ -1,0 +1,65 @@
+name: Commerce integration source gate
+on:
+  push:
+    branches: ['qa/news-farming-20261229']
+    paths: ['.github/workflows/qa-commerce-integration.yml']
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: feature/mv-commerce-integration-20261229
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          fetch-depth: 0
+          path: astro
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-php
+          ref: feature/mv-commerce-integration-20261229
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          fetch-depth: 0
+          path: php
+      - name: Merge pinned isolated candidates
+        shell: bash
+        run: |
+          set -eu
+          git config --global user.name 'Commerce Integration'
+          git config --global user.email 'actions@users.noreply.github.com'
+          cd astro
+          test "$(git rev-parse HEAD)" = d1a9972e232188bd52b64900ca6fe89626202e30
+          git merge --no-ff --no-edit 42aa5c90a4e80c35c257a2c57e1d5811d185ee85
+          git merge --no-ff --no-edit 550efb80ddb5e652c795b9fce4ad37cfee2b7f91
+          git merge --no-ff --no-edit a615ab78bb81128759aa8032f70e2e43235a7076
+          git diff --stat d1a9972e232188bd52b64900ca6fe89626202e30 HEAD
+          cd ../php
+          test "$(git rev-parse HEAD)" = f17bb4568ec517e2806037940af60296a1c6536d
+          git merge --no-ff --no-edit cdaaf36620ccc4f388d0ffa95c25c091c4b1f9a6
+          git merge --no-ff --no-edit 6b07e9381d33d7a084cfb5878433cc4ef8409379
+          git diff --stat f17bb4568ec517e2806037940af60296a1c6536d HEAD
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Astro source regression
+        working-directory: astro
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec vitest run --exclude src/lib/wordpress/builderInfoBindings.test.mjs --exclude 'tests/*.node.test.mjs'
+          node --test src/lib/wordpress/builderInfoBindings.test.mjs tests/*.node.test.mjs
+          node scripts/esc-table-style-contract.mjs
+      - name: PHP lint and proof fixture
+        working-directory: php
+        run: |
+          git diff --name-only f17bb4568ec517e2806037940af60296a1c6536d HEAD | grep '\.php$' | xargs -n1 php -l
+          php tests/storefront-proof-fixture.php
+      - name: Push verified integration branches only
+        run: |
+          git -C astro rev-parse HEAD
+          git -C php rev-parse HEAD
+          git -C astro push origin HEAD:refs/heads/feature/mv-commerce-integration-20261229
+          git -C php push origin HEAD:refs/heads/feature/mv-commerce-integration-20261229
