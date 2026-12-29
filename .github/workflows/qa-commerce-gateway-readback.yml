@@ -1,0 +1,32 @@
+name: Verify actual configured target payment method IDs only
+on:
+  push:
+    branches: ['qa/news-farming-20261229']
+    paths: ['.github/workflows/qa-commerce-gateway-readback.yml']
+jobs:
+  gateway:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Native Woo gateway and public sanitized API comparison
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        run: |
+          python3 - <<'PY'
+          import os,re,base64,urllib.request,json
+          values={}
+          for line in os.environ['ENV_FILE'].splitlines():
+              m=re.match(r'\s*(WC_URL|WOO_KEY|WOO_SECRET)\s*=\s*(.*?)\s*$',line)
+              if m:
+                  k,v=m.groups();assert k not in values;values[k]=v.strip('"').strip("'")
+          assert values['WC_URL'].rstrip('/')=='https://admin.muavang.ap.vn'
+          token=base64.b64encode((values['WOO_KEY']+':'+values['WOO_SECRET']).encode()).decode()
+          req=urllib.request.Request('https://admin.muavang.ap.vn/wp-json/wc/v3/payment_gateways?_fields=id,enabled,title',headers={'Authorization':'Basic '+token,'Accept':'application/json'})
+          with urllib.request.urlopen(req,timeout=45) as r: native=json.load(r)
+          with urllib.request.urlopen('https://muavang.ap.vn/api/cart/payment-methods',timeout=45) as r: public=json.load(r)
+          enabled=sorted(x['id'] for x in native if x.get('enabled') is True and x.get('id') in ['bacs','cod'] and str(x.get('title','')).strip())
+          exposed=sorted(x['id'] for x in public['gateways'])
+          assert enabled==exposed and all(set(x.keys())=={'id','title','order'} for x in public['gateways'])
+          print('TARGET_NATIVE_ENABLED_SUPPORTED_GATEWAY_IDS',enabled)
+          print('TARGET_PUBLIC_SANITIZED_GATEWAY_IDS',exposed)
+          print('TARGET_GATEWAYS_AUTHORITATIVE_MATCH_PASS_NO_SETTINGS_OR_TRANSACTIONS')
+          PY
