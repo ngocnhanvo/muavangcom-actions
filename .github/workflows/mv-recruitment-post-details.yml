@@ -1,0 +1,48 @@
+name: Apply existing native PostDetails action to two recruitment posts
+on:
+  push:
+    branches: [qa/news-farming-20261229]
+    paths: ['.github/workflows/mv-recruitment-post-details.yml']
+permissions:
+  contents: read
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Verify exact existing News action and update only recruitment ACF action
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),crypto=require('node:crypto');
+          const origin='https://admin.muavang.ap.vn',specs=[[82846,82725,'vi','chung-toi-luon-trai-tham-va-don-nhan-tai',1797],[82847,82734,'en','always-welcome-all-of-excellent-candidates-to-our-company',1798]];
+          const stable=x=>{const acf={...x.acf};delete acf.action;return crypto.createHash('sha256').update(JSON.stringify({id:x.id,slug:x.slug,status:x.status,title:x.title.raw,content:x.content.raw,excerpt:x.excerpt.raw,date:x.date,date_gmt:x.date_gmt,categories:x.categories,featured_media:x.featured_media,acf})).digest('hex')};
+          (async()=>{const b=await chromium.launch({headless:true});try{const ctx=await b.newContext(),p=await ctx.newPage();fs.mkdirSync('evidence',{recursive:true});await p.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded'});await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);await p.locator('#wp-submit').click();await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:45000});
+          const nonce=(await(await ctx.request.get(origin+'/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();const headers={'X-WP-Nonce':nonce};async function api(method,path,data){const r=await ctx.request.fetch(origin+'/wp-json/'+path,{method,headers,...(data?{data}:{}),timeout:45000});assert.equal(r.status(),200,path);return r.json();}
+          const rows=[];for(const [id,sample,lang,slug,cat] of specs){const old=await api('GET','wp/v2/posts/'+id+'?context=edit'),ref=await api('GET','wp/v2/posts/'+sample+'?context=edit');assert.equal(old.id,id);assert.equal(old.slug,slug);assert.equal(old.status,'publish');assert.equal(old.acf.product_lang.value??old.acf.product_lang,lang);assert.deepEqual(old.categories,[cat]);assert.equal(old.featured_media,82845);assert.equal(ref.acf.action,'PostDetails');assert.equal(ref.acf.key,'');assert.ok(['','PostDetails'].includes(old.acf.action));assert.equal(old.acf.key,'');rows.push({id,slug,old,hash:stable(old)});}
+          const start=Date.now();for(const x of rows){if(!x.old.acf.action)await api('POST','wp/v2/posts/'+x.id,{acf:{action:'PostDetails'}});const after=await api('GET','wp/v2/posts/'+x.id+'?context=edit');assert.equal(after.acf.action,'PostDetails');assert.equal(stable(after),x.hash,'non-action Post data changed');console.log('NATIVE_POSTDETAILS_PASS',x.id,x.slug,after.date);}
+          fs.writeFileSync('evidence/postdetails-readback.json',JSON.stringify({start,rows:rows.map(x=>({id:x.id,slug:x.slug,title:x.old.title.raw,date:x.old.date,hash:x.hash}))},null,2));
+          }finally{await b.close()}})().catch(e=>{console.error(e.stack||e.message);process.exitCode=1});
+          JS
+      - name: Check whether native published data already rendered
+        id: live
+        run: |
+          node <<'JS'
+          const fs=require('fs');(async()=>{const start=Date.now();for(let n=0;n<5;n++){let ok=true;for(const slug of ['chung-toi-luon-trai-tham-va-don-nhan-tai','always-welcome-all-of-excellent-candidates-to-our-company']){try{const r=await fetch('https://muavang.ap.vn/'+slug+'?qa='+Date.now(),{signal:AbortSignal.timeout(10000)}),s=await r.text();ok&&=r.ok&&s.includes('<h1')&&s.includes('977 Kha')&&s.includes('muavangseed@gmail.com');}catch{ok=false}}if(ok){console.log('POSTDETAILS_NATIVE_PUBLIC_PASS_MS',Date.now()-start);fs.appendFileSync(process.env.GITHUB_OUTPUT,'ready=true\n');return;}await new Promise(r=>setTimeout(r,5000));}fs.appendFileSync(process.env.GITHUB_OUTPUT,'ready=false\n');console.log('POSTDETAILS_CACHED_SNAPSHOT_REQUIRES_FULL_BUILD');})().catch(e=>{console.error(e.message);process.exitCode=1});
+          JS
+      - name: Existing native Full Build only if cached detail route stale
+        if: steps.live.outputs.ready != 'true'
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/muavang-subpage-trigger-build.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recruitment-postdetails-native-readback
+          path: evidence/
