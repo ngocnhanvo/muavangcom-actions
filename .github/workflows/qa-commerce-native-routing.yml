@@ -1,0 +1,40 @@
+name: Native Mua Vang commerce rewrite
+on:
+  push:
+    branches: ['qa/news-farming-20261229']
+    paths: ['.github/workflows/qa-commerce-native-routing.yml']
+permissions:
+  contents: read
+concurrency:
+  group: muavang-subpage-routing
+  cancel-in-progress: false
+jobs:
+  configure:
+    if: github.repository == 'ngocnhanvo/muavangcom-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: 767940f88f30676d8c1cfd042201107590b523be
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+          path: astro-source
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - run: node --check scripts/muavang-commerce-native-routing.cjs
+      - name: Create only verified scoped rewrite
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+          APPLY_COMMERCE_ROUTE: 'yes'
+        run: node scripts/muavang-commerce-native-routing.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: commerce-native-route-readback
+          path: evidence/commerce-route.json
