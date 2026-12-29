@@ -1,0 +1,47 @@
+name: About accessibility source QA
+on:
+  push:
+    branches: [qa/about-accessibility-20261229]
+    paths: ['.github/workflows/about-accessibility-source.yml']
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: 1658d4cd0fc084543aee65203822371f6399f48b
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+          fetch-depth: 5
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Red and green on exact source commits
+        run: |
+          for name in AboutSection Section; do
+            path=src/astro/components/MuaVangReference/$name.astro
+            cp "$path" /tmp/$name.astro
+            git show fe347dbd51fc3142cec351551fa0734a1af79591:"$path" > "$path"
+          done
+          set +e
+          node --test --test-reporter=tap tests/muavang-about-a11y.node.mjs > /tmp/red.log 2>&1
+          red=$?
+          set -e
+          cat /tmp/red.log
+          test "$red" -ne 0
+          grep -q '# fail 3' /tmp/red.log
+          for name in AboutSection Section; do
+            cp /tmp/$name.astro src/astro/components/MuaVangReference/$name.astro
+          done
+          node --test --test-reporter=tap tests/muavang-about-a11y.node.mjs tests/muavang-lcp-images.node.test.mjs tests/muavang-font-contract.node.test.mjs tests/style-contract.node.mjs tests/muavang-header-menu.node.test.mjs
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/esc-table-style-contract.mjs
+      - run: pnpm exec vitest run --exclude tests/muavang-font-contract.node.test.mjs --exclude tests/muavang-header-menu.node.test.mjs --exclude tests/muavang-lcp-images.node.test.mjs --exclude src/lib/wordpress/builderInfoBindings.test.mjs
+      - run: node --test tests/muavang-live-build.test.mjs tests/muavang-seasonal-engine.node.test.mjs tests/muavang-image-retry.node.test.mjs tests/muavang-product-freshness.node.test.mjs tests/muavang-category-compile.node.test.mjs tests/muavang-product-preview.node.test.mjs src/lib/wordpress/builderInfoBindings.test.mjs
