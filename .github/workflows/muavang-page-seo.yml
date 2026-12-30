@@ -1,0 +1,58 @@
+name: Mua Vang Page SEO
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-page-seo.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: muavang-page-seo
+  cancel-in-progress: false
+jobs:
+  audit:
+    if: github.repository == 'ngocnhanvo/muavangcom-actions'
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Read published Page inventory and SEO editor contract
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
+          const origin='https://admin.muavang.ap.vn',site='https://muavang.ap.vn';
+          const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+          (async()=>{const b=await chromium.launch({headless:true}),ctx=await b.newContext(),p=await ctx.newPage();try{
+            await ctx.route('**/*',r=>['image','font','media','stylesheet'].includes(r.request().resourceType())?r.abort():r.continue());
+            await p.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded',timeout:60000});
+            await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);
+            await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);
+            await p.locator('#wp-submit').click();
+            await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:45000});
+            const nr=await ctx.request.get(origin+'/wp-admin/admin-ajax.php?action=rest-nonce');const nonce=(await nr.text()).trim();assert.match(nonce,/^[a-f0-9]{10}$/i);
+            async function read(url){let last;for(let a=0;a<3;a++){try{const r=await ctx.request.get(url,{headers:{'X-WP-Nonce':nonce},timeout:30000});assert.equal(r.status(),200);return r}catch(e){last=e;await sleep(1500*(a+1))}}throw last}
+            let rows=[],total=1;
+            for(let page=1;page<=total;page++){const r=await read(origin+'/wp-json/wp/v2/pages?status=publish&per_page=100&page='+page+'&_fields=id,slug,modified_gmt,title,acf,yoast_head_json,content,excerpt');total=Number(r.headers()['x-wp-totalpages']||1);rows.push(...await r.json())}
+            assert.ok(rows.length>0);assert.equal(new Set(rows.map(x=>x.id)).size,rows.length);
+            const strip=s=>String(s||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
+            const items=rows.map(x=>({id:x.id,slug:x.slug,lang:x.acf?.product_lang?.value||x.acf?.product_lang||'vi',key:x.acf?.key,action:x.acf?.action,title:strip(x.title?.rendered),seoTitle:x.yoast_head_json?.title,seoDesc:x.yoast_head_json?.description,robot:x.yoast_head_json?.robots,content:strip(x.content?.rendered).slice(0,400)}));
+            for(const x of items)console.log('PAGE',JSON.stringify(x));
+            fs.mkdirSync('evidence',{recursive:true});fs.writeFileSync('evidence/inventory.json',JSON.stringify(items,null,2));
+            const sample=rows.find(x=>x.acf?.key==='home')||rows[0];
+            await p.goto(origin+'/wp-admin/post.php?post='+sample.id+'&action=edit',{waitUntil:'domcontentloaded',timeout:60000});
+            await p.waitForTimeout(2500);
+            const fields=await p.locator('input,textarea,[contenteditable=true]').evaluateAll(xs=>xs.filter(x=>/yoast|wpseo|snippet/i.test([x.id,x.getAttribute('name'),x.getAttribute('aria-label')].join(' '))).map(x=>({id:x.id,name:x.getAttribute('name'),type:x.getAttribute('type'),tag:x.tagName,editable:x.getAttribute('contenteditable'),value:(/title|desc/i.test(x.id+' '+x.getAttribute('name'))?String(x.value??x.innerText).slice(0,300):undefined)})));
+            console.log('EDITOR_FIELDS',JSON.stringify(fields));
+            console.log('PAGE_COUNT',rows.length);
+          }finally{await b.close()}})().catch(e=>{console.error(e.message);process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: page-seo-inventory
+          path: evidence/
