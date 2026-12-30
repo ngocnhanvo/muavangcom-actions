@@ -1,0 +1,38 @@
+name: Read MuaVang Live journal safety markers
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-live-journal-read-20261230.yml']
+permissions:
+  contents: read
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict');
+          (async()=>{const a='https://admin.muavang.ap.vn',b=await chromium.launch({headless:true});try{
+            const p=await b.newPage();await p.goto(a+'/wp-login.php');
+            await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);
+            await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);
+            await p.locator('#wp-submit').click();
+            await p.waitForURL(u=>u.origin===a&&u.pathname.includes('/wp-admin/'),{timeout:45000});
+            await p.goto(a+'/wp-admin/options.php',{waitUntil:'domcontentloaded'});
+            for(const key of ['muavang_mini_journal_incomplete','vcs_mini_journal_incomplete','muavang_live_worker_state_v2','muavang_live_last_publication_v2','muavang_mini_event_logs','vcs_astro_event_logs']){
+              const el=p.locator('[name="'+key+'"]');
+              const n=await el.count();let timestamp=null;if(n===1&&key.endsWith('incomplete')){const v=await el.inputValue();if(/^\d{10}$/.test(v))timestamp=new Date(Number(v)*1000).toISOString();}
+              console.log(key+' present='+Number(n>0)+(timestamp?' since='+timestamp:''));
+            }
+            await p.goto(a+'/wp-admin/admin.php?page=vcs-build-trigger',{waitUntil:'domcontentloaded'});console.log('FULL_PENDING_COUNT='+await p.locator('#vcs-pending-count').innerText());
+          }finally{await b.close()}})().catch(e=>{console.error(String(e.message).slice(0,200));process.exitCode=1})
+          JS
