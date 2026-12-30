@@ -103,3 +103,5 @@ jobs:
           assert all(x in body for x in expected['hero'].split())
           print('LIVE_PAGE_PUBLISHED=PASS; NO_FULL_BUILD=1; CONTENT_UNCHANGED=1',flush=True)
           PY
+
+# Retry pre-save selector after native manifest verification.
