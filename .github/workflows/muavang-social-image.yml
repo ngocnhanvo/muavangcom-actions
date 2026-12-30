@@ -1,0 +1,84 @@
+name: Mua Vang Social Image
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-social-image.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: muavang-social-image
+  cancel-in-progress: false
+jobs:
+  apply:
+    if: github.repository == 'ngocnhanvo/muavangcom-actions'
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: 6f3297cc63cee07d04f41d1c3df30578e935df51
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: astro
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run source regression suite
+        working-directory: astro
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run test:run
+      - name: Native production build and public crawler image QA
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),crypto=require('node:crypto');
+          const origin='https://admin.muavang.ap.vn',site='https://muavang.ap.vn',repo='ngocnhanvo/muavangcom-actions';
+          const sleep=ms=>new Promise(r=>setTimeout(r,ms)),hash=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
+          const artifact=(n,x)=>fs.writeFileSync('evidence/'+n+'.json',JSON.stringify(x,null,2));
+          async function gh(endpoint){const r=await fetch('https://api.github.com/repos/'+repo+'/actions'+endpoint,{headers:{Authorization:'Bearer '+process.env.GITHUB_TOKEN,Accept:'application/vnd.github+json'},signal:AbortSignal.timeout(15000)});assert.ok(r.ok,'GitHub status '+r.status);return r.json()}
+          const runs=async()=>(await gh('/workflows/muavang-production-deploy.yml/runs?event=repository_dispatch&per_page=20')).workflow_runs;
+
+          (async()=>{fs.mkdirSync('evidence',{recursive:true});
+          const beforeBuild=await runs();assert.ok(!beforeBuild.some(r=>r.status!=='completed'),'Production build already running; do not duplicate');const previous=new Set(beforeBuild.map(r=>r.id)),start=Date.now();
+          require('node:child_process').execFileSync(process.execPath,['scripts/muavang-subpage-trigger-build.cjs'],{stdio:'inherit',timeout:120000});
+          let run;while(Date.now()-start<120000){const matches=(await runs()).filter(r=>!previous.has(r.id)&&Date.parse(r.created_at)>=start-5000&&r.head_branch==='main');assert.ok(matches.length<=1,'Ambiguous production run');if(matches.length===1){run=matches[0];break}await sleep(5000)}assert.ok(run,'Production run not found');const runId=run.id,attempt=run.run_attempt;console.log('BUILD_TRIGGERED',runId);artifact('build',{runId});
+          const deadline=Date.now()+15*60*1000;while(Date.now()<deadline){run=await gh('/runs/'+runId);assert.equal(run.run_attempt,attempt);console.log('BUILD',runId,run.status,run.conclusion||'');if(run.status==='completed'){assert.equal(run.conclusion,'success','BUILD_FAILED '+runId);break}await sleep(15000)}assert.equal(run.status,'completed','BUILD_TIMEOUT');
+
+          const browser=await chromium.launch({headless:true});const ctx=await browser.newContext();const page=await ctx.newPage();
+          await ctx.route('**/*',r=>['image','font','media','stylesheet','script'].includes(r.request().resourceType())?r.abort():r.continue());
+          const checkFetch=async url=>{for(let i=0;i<4;i++){try{const r=await ctx.request.get(url,{timeout:30000});assert.equal(r.status(),200);return r}catch(e){if(i===3)throw e;await sleep(1500*(i+1))}}};
+          try{
+            const posts=await (await checkFetch(origin+'/wp-json/wp/v2/posts?per_page=100&_fields=id,slug')).json();
+            const categories=await (await checkFetch(origin+'/wp-json/astro/v1/get-product-categories')).json();
+            assert.ok(Array.isArray(posts)&&posts.length>=12);assert.ok(Array.isArray(categories));
+            const urls=[...posts.map(x=>'/'+x.slug),'/','/san-pham','/products','/san-pham/bap-nep-lai-cam-tu-f1','/tin-tuc','/news','/gioi-thieu','/san-pham/hat-giong-bap-nep-lai','/products/waxy-corn-hybrid-seeds'];
+            const cases=[],images=new Map();
+            for(const path of urls){let got;try{
+              for(let i=0;i<4;i++){try{const r=await page.goto(site+path+'?ogqa='+Date.now(),{waitUntil:'domcontentloaded',timeout:30000});assert.equal(r.status(),200);break}catch(e){if(i===3)throw e;await sleep(1500*(i+1))}}
+              got=await page.evaluate(()=>({title:document.title,desc:document.querySelector('meta[name=description]')?.content,ogTitle:document.querySelector('meta[property="og:title"]')?.content,ogDesc:document.querySelector('meta[property="og:description"]')?.content,ogImage:document.querySelector('meta[property="og:image"]')?.content,twitter:document.querySelector('meta[name="twitter:image"]')?.content,canonical:document.querySelector('link[rel=canonical]')?.href}));
+              assert.ok(got.title&&got.ogImage);assert.equal(got.title,got.ogTitle);assert.equal(got.desc,got.ogDesc);assert.equal(got.ogImage,got.twitter);
+              const u=new URL(got.ogImage);assert.equal(u.origin,site);assert.ok(u.pathname!=='/'&&!/https?:\/\//i.test(u.pathname));
+              if(!images.has(u.href)){const r=await checkFetch(u.href);const mime=r.headers()['content-type'];assert.match(mime,/^image\//);const bytes=await r.body();assert.ok(bytes.length>0);images.set(u.href,{mime,bytes:bytes.length,sha:crypto.createHash('sha256').update(bytes).digest('hex')})}
+              if(path==='/giong-dua-hau-nhat-vang-f1'){assert.equal(u.href,site+'/wp-content/uploads/2026/12/jpg8328_445x365.jpeg');const original=await checkFetch(origin+u.pathname);assert.equal(crypto.createHash('sha256').update(await original.body()).digest('hex'),images.get(u.href).sha);assert.match(images.get(u.href).mime,/image\/jpeg/)}
+              cases.push({path,pass:true,...got,image:images.get(u.href)});console.log('PUBLIC_OG_PASS',path,got.ogImage,images.get(u.href).mime);
+            }catch(e){cases.push({path,pass:false,got,error:String(e.message).slice(0,200)});console.log('PUBLIC_OG_FAIL',path,String(e.message).slice(0,200))}artifact('public',cases)}
+            assert.ok(cases.every(x=>x.pass),'Public OG failures: '+cases.filter(x=>!x.pass).map(x=>x.path).join(','));console.log('ALL_PUBLIC_OG_PASS',cases.length);
+          }finally{await browser.close()}
+          })().catch(e=>{console.error(String(e.message).slice(0,400));process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: social-image-evidence
+          path: evidence/
