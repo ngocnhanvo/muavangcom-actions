@@ -47,6 +47,10 @@ if(!siteKey||!secret||/^[123]x0000000000/i.test(siteKey)||/^[123]x0000000000/i.t
  for(const [path,width] of [['/lien-he',1440],['/lien-he',390],[english,1440],[english,390]]){
    const page=await b.newPage({viewport:{width,height:900}});
    let formPosts=0;
+   const diagnostics=[];
+   page.on('pageerror',e=>diagnostics.push('PAGEERROR '+String(e.message).replaceAll(siteKey,'[key]').slice(0,180)));
+   page.on('console',m=>{const q=m.text();if(/turnstile|cloudflare/i.test(q)&&['warning','error'].includes(m.type()))diagnostics.push(m.type()+' '+q.replaceAll(siteKey,'[key]').slice(0,180))});
+   page.on('requestfailed',req=>{if(req.url().includes('challenges.cloudflare.com'))diagnostics.push('TURNSTILE_NETWORK '+req.failure()?.errorText)});
    page.on('request',req=>{if(req.method()==='POST'&&req.url().includes('/contact-form-7/'))formPosts++});
    await page.goto('https://muavang.ap.vn'+path,{waitUntil:'domcontentloaded'});
    const form=page.locator('form[data-mv-contact-form]');
@@ -55,8 +59,10 @@ if(!siteKey||!secret||/^[123]x0000000000/i.test(siteKey)||/^[123]x0000000000/i.t
    const widget=form.locator('[data-contact-turnstile]');
    await widget.scrollIntoViewIfNeeded();
    await page.waitForFunction(()=>Boolean(window.turnstile?.getResponse),{},{timeout:25000});
-   await page.waitForTimeout(2500);
-   assert(await widget.evaluate(el=>el.childElementCount>0),'Widget did not mount');
+   await page.waitForFunction(()=>{const el=document.querySelector('[data-contact-turnstile]');return el?.childElementCount>0||/unavailable|Chưa xác minh được/.test(document.querySelector('[data-contact-turnstile-status]')?.textContent||'')},{},{timeout:20000}).catch(()=>{});
+   const state=await widget.evaluate(el=>({children:el.childElementCount,height:el.getBoundingClientRect().height,formBound:el.closest('form').dataset.bound,hasAPI:!!window.turnstile?.render,shadow:!!el.shadowRoot}));
+   console.log('WIDGET_DIAGNOSTICS '+JSON.stringify({path,width,state,status:await form.locator('[data-contact-turnstile-status]').innerText(),diagnostics:diagnostics.slice(0,8)}));
+   assert(state.children>0,'Widget did not mount');
    const statusText=await form.locator('[data-contact-turnstile-status]').innerText();
    assert(!/unavailable|Chưa xác minh được/.test(statusText),'Widget failed: check project Cloudflare hostname');
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Horizontal overflow');
