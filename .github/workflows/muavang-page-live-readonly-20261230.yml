@@ -1,0 +1,56 @@
+name: MuaVang read-only Page Live Build check (one-shot)
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-page-live-readonly-20261230.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.repository == 'ngocnhanvo/muavangcom-actions' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Inspect native Live Build setting and compare current public Page with WordPress
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict');
+          (async()=>{const admin='https://admin.muavang.ap.vn',site='https://muavang.ap.vn',b=await chromium.launch({headless:true});try{
+          const p=await b.newPage();
+          await p.goto(admin+'/wp-login.php',{waitUntil:'domcontentloaded'});
+          await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);
+          await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);
+          await p.locator('#wp-submit').click();
+          await p.waitForURL(u=>u.origin===admin&&u.pathname.includes('/wp-admin/'),{timeout:45000});
+          await p.goto(admin+'/wp-admin/options-general.php?page=esc-live-build',{waitUntil:'domcontentloaded'});
+          const c=p.locator('input[type=checkbox][name=muavang_live_build_enabled]');
+          assert.equal(await c.count(),1,'Cannot find native Live Build setting');
+          console.log('LIVE_BUILD_ENABLED='+Number(await c.isChecked()));
+          const check=await p.request.get(admin+'/wp-json/wp/v2/pages/82706?_fields=id,slug,yoast_head_json,modified');
+          assert.equal(check.status(),200);
+          const w=await check.json();assert.equal(w.id,82706);assert.equal(w.slug,'lien-he');
+          const pub=await b.newPage();await pub.goto(site+'/lien-he',{waitUntil:'domcontentloaded'});
+          const publicMeta=await pub.evaluate(()=>({title:document.title,description:document.querySelector('meta[name=description]')?.content||''}));
+          const normalize=s=>(s||'').trim().replace(/\s+/g,' ');
+          console.log('CONTACT_SEO_TITLE_MATCH='+Number(normalize(publicMeta.title)===normalize(w.yoast_head_json?.title)));
+          console.log('CONTACT_SEO_DESC_MATCH='+Number(normalize(publicMeta.description)===normalize(w.yoast_head_json?.description)));
+          console.log('CONTACT_LAST_MODIFIED='+w.modified);
+          await p.goto(admin+'/wp-admin/admin.php?page=vcs-build-trigger',{waitUntil:'domcontentloaded'});
+          await p.locator('#vcs-pending-count').waitFor({state:'visible'});
+          const pending=(await p.locator('#vcs-pending-count').innerText()).trim();
+          if(/^\d+$/.test(pending))console.log('FULL_PENDING_COUNT='+pending);
+          console.log('READ_ONLY_CHECK_DONE');
+          }finally{await b.close()}})().catch(e=>{console.error(String(e.message).replace(/https?:\/\/\S+/g,'[url]').slice(0,200));process.exitCode=1});
+          JS
