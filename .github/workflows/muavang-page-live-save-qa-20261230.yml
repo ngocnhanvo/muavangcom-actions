@@ -30,7 +30,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import json,os,time,urllib.request
-          url='https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/runs/52763874382'
+          url='https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/runs/52765104325'
           for i in range(160):
               with urllib.request.urlopen(urllib.request.Request(url,headers={'Authorization':'Bearer '+os.environ['GH_TOKEN']}),timeout=20) as f:d=json.load(f)
               if d['status']=='completed':
@@ -105,3 +105,5 @@ jobs:
           PY
 
 # Retry pre-save selector after native manifest verification.
+
+# Post-reconciliation verification only; no additional Full Build.
