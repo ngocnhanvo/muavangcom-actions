@@ -14,19 +14,19 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/muavangcom-astro
-          ref: fe088533fc9efa6c34ccefdf2efa90322559fdb1
+          ref: 09f94b38ef95eaa6d6dad2f689f0329c4087a250
           fetch-depth: 0
           token: ${{ secrets.SOURCE_REPO_PAT }}
           persist-credentials: false
       - name: Verify regression failed before implementation
         run: |
-          git worktree add --detach /tmp/mv-contact-red 1e17f7273cc2d44814b8b901006d894a19f0115a
+          git worktree add --detach /tmp/mv-contact-red ddc86d78bc2ade99f0d5a216136d2d31bd5f5634
           set +e
           (cd /tmp/mv-contact-red && node --test tests/muavang-contact-turnstile.node.test.mjs) >/tmp/mv-contact-red.log 2>&1
           status=$?
           set -e
           test "$status" -ne 0
-          grep -q 'wide forms must never stretch the widget' /tmp/mv-contact-red.log
+          grep -q 'small phones need enough horizontal room for 300px Turnstile' /tmp/mv-contact-red.log
           echo TURNSTILE_RED_CONFIRMED
       - uses: pnpm/action-setup@v4
         with:
@@ -90,7 +90,7 @@ jobs:
               time.sleep(6)
           else:raise RuntimeError('Production deploy timeout')
           PY
-      - name: Check fixed challenge geometry across 24 live viewport transitions
+      - name: Check 26 viewport transitions and 6 fresh mobile sessions at DPR2
         run: node scripts/muavang-turnstile-responsive-qa.cjs
       - uses: actions/upload-artifact@v4
         if: always()
