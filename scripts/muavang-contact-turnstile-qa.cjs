@@ -60,6 +60,8 @@ if(!siteKey||!secret||/^[123]x0000000000/i.test(siteKey)||/^[123]x0000000000/i.t
    await widget.scrollIntoViewIfNeeded();
    await page.waitForFunction(()=>Boolean(window.turnstile?.getResponse),{},{timeout:25000});
    await page.waitForFunction(()=>{const el=document.querySelector('[data-contact-turnstile]');return el?.childElementCount>0||/unavailable|Chưa xác minh được/.test(document.querySelector('[data-contact-turnstile-status]')?.textContent||'')},{},{timeout:20000}).catch(()=>{});
+   // Wait for a genuine provider callback, not merely the placeholder DOM.
+   await page.waitForFunction(()=>{try{return Boolean(window.turnstile?.getResponse())||/unavailable|Chưa xác minh được/.test(document.querySelector('[data-contact-turnstile-status]')?.textContent||'')}catch{return false}},{},{timeout:12000}).catch(()=>{});
    const state=await widget.evaluate(el=>({children:el.childElementCount,height:el.getBoundingClientRect().height,formBound:el.closest('form').dataset.bound,hasAPI:!!window.turnstile?.render,shadow:!!el.shadowRoot}));
    console.log('WIDGET_DIAGNOSTICS '+JSON.stringify({path,width,state,status:await form.locator('[data-contact-turnstile-status]').innerText(),diagnostics:diagnostics.slice(0,8)}));
    assert(state.children>0,'Widget did not mount');
