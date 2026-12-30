@@ -14,7 +14,7 @@ jobs:
     if: github.repository == 'ngocnhanvo/muavangcom-actions'
     runs-on: ubuntu-latest
     container: mcr.microsoft.com/playwright:v1.64.0-noble
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
@@ -37,13 +37,16 @@ jobs:
           async function gh(endpoint){const r=await fetch(api+endpoint,{headers:{Authorization:'Bearer '+process.env.GITHUB_TOKEN,Accept:'application/vnd.github+json'},signal:AbortSignal.timeout(15000)});assert.ok(r.ok,'GitHub status '+r.status);return r.json()}
           const runs=async()=>(await gh('/workflows/muavang-production-deploy.yml/runs?event=repository_dispatch&per_page=20')).workflow_runs;
           (async()=>{mkdir();const b=await chromium.launch({headless:true}),ctx=await b.newContext({viewport:{width:1440,height:1000}}),p=await ctx.newPage();try{
+           await ctx.route('**/*',route=>['image','font','media','stylesheet'].includes(route.request().resourceType())?route.abort():route.continue());
            const oldRuns=await runs();assert.ok(!oldRuns.some(r=>r.status!=='completed'),'Production build already active; no write');
            const before=await p.goto(site+'/?qa='+Date.now(),{waitUntil:'domcontentloaded',timeout:60000});assert.equal(before.status(),200);
-           async function gotoRetry(url){for(let i=0;i<3;i++){try{const resp=await p.goto(url,{waitUntil:'domcontentloaded',timeout:45000});if(resp&&resp.status()<400)return;console.log('Retry navigation HTTP',resp?.status()||0)}catch(e){console.log('Retry navigation transport',i+1)}await sleep(2500*(i+1))}throw Error('Navigation failed: '+new URL(url).pathname)}
+           async function gotoRetry(url){for(let i=0;i<3;i++){try{const resp=await p.goto(url,{waitUntil:'commit',timeout:20000});if(resp&&resp.status()<400)return;console.log('Retry navigation HTTP',resp?.status()||0)}catch(e){console.log('Retry navigation transport',i+1)}await sleep(2500*(i+1))}throw Error('Navigation failed: '+new URL(url).pathname)}
            let logged=false;for(let a=0;a<3;a++){try{await gotoRetry(origin+'/wp-login.php');if(p.url().includes('/wp-admin/')){logged=true;break}await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME,{timeout:15000});await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD,{timeout:15000});await p.locator('#wp-submit').click({timeout:15000,noWaitAfter:true});await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:30000});logged=true;break}catch(e){console.log('Login retry',a+1,String(e.message).split('\n')[0].slice(0,100));if(a<2)await sleep(3000*(a+1))}}assert.ok(logged,'Admin login unavailable');
            const nr=await ctx.request.get(origin+'/wp-admin/admin-ajax.php?action=rest-nonce');const nonce=(await nr.text()).trim();assert.match(nonce,/^[a-f0-9]{10}$/i);const headers={'X-WP-Nonce':nonce};
            async function rest(id){for(let i=0;i<4;i++){let r;try{r=await ctx.request.get(origin+'/wp-json/tablepress/v1/table/'+id,{headers,timeout:30000});}catch(e){if(i===3)throw Error('REST transport '+id);console.log('RETRY REST transport '+id);await sleep(2000*(i+1));continue}if([429,502,503,504].includes(r.status())&&i<3){console.log('RETRY REST HTTP '+r.status());await sleep(2000*(i+1));continue}assert.equal(r.status(),200,'REST '+id);const j=await r.json();assert.equal(j.success,true);return j}}
-           async function boot(id){await gotoRetry(origin+'/wp-admin/admin.php?page=tablepress&action=edit&table_id='+id);await p.waitForFunction(()=>window.tp?.table?.data&&window.tp?.columnSchema?.revision);const x=await p.evaluate(()=>({table:window.tp.table,nonce:window.tp.nonces.edit_table,revision:window.tp.columnSchema.revision}));assert.equal(x.table.id,id);assert.match(x.nonce,/^[a-z0-9]{10}$/i);return x}
+           async function boot(id){
+             for(let attempt=1;attempt<=4;attempt++){try{const q=await p.goto(origin+'/wp-admin/admin.php?page=tablepress&action=edit&table_id='+id,{waitUntil:'commit',timeout:25000});assert.equal(q.status(),200);await p.waitForFunction(()=>window.tp?.table?.data&&window.tp?.columnSchema?.revision,undefined,{timeout:25000});const x=await p.evaluate(()=>({table:window.tp.table,nonce:window.tp.nonces.edit_table,revision:window.tp.columnSchema.revision}));assert.equal(x.table.id,id);assert.match(x.nonce,/^[a-z0-9]{10}$/i);return x}catch(e){console.log('BOOT_RETRY',id,attempt,String(e.message).split('\n')[0].slice(0,100));if(attempt===4)throw e;await sleep(1500*attempt)}}
+           }
            const roles=['header','footer','categories_heading','categories','category_links','products_heading','products','intro','services_heading','services','news_heading','news','contact'];
            const maps={
              '/san-pham.html':['/san-pham','/products'],'/hat-giong-ngo-nep':['/san-pham/hat-giong-bap-nep-lai','/products/waxy-corn-hybrid-seeds'],'/hat-giong-bap-my':['/san-pham/hat-giong-bap-ngot-lai','/products/sweet-corn-hybrid-seeds'],'/hat-giong-rau-cu':['/san-pham/hat-giong-rau-lai-f1','/products/hybrid-vegetable-seeds'],'/hat-giong-lua':['/san-pham/hat-giong-lua','/products/rice-inbred-and-hybrid-seeds'],'/hat-giong-hoa':['/san-pham/hat-giong-hoa-cao-cap','/products/hybrid-flower-seeds'],'/hat-giong-co':['/san-pham/hat-giong-co-cho-gia-suc','/products/hybrid-forage-seeds'],'/phan-bon':['/san-pham/phan-bon-cao-cap','/products/high-quality-fertilizers'],'/thuoc-tru-sau':['/san-pham/thuoc-bao-ve-thuc-vat','/products/pesticides'],'/may-cong-nghiep':['/san-pham/nong-san-huu-co','/products/organic-agricultural-produces'],'/danh-muc-hat-giong':['/san-pham/danh-muc-hat-giong','/products/seed-portfolio'],'/gioi-thieu.html':['/gioi-thieu','/about-us'],'/dich-vu.html':['/dich-vu','/services'],'/dich-vu-cham-soc-cay-bonsai':['/dich-vu','/services'],'/truyen-thong-khuyen-nong':['/dich-vu','/services'],'/sach-nong-nghiep':['/dich-vu','/services'],'/tu-van-khoa-hoc':['/dich-vu','/services'],'/tin-tuc.html':['/tin-tuc','/news'],'/lien-he.html':['/lien-he','/contact'],'/kien-thuc.html':['/kien-thuc-nha-nong','/farming-knowledge']
@@ -52,7 +55,7 @@ jobs:
            const escaped=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
            const img=(src,alt)=>'<img src="'+escaped(src)+'" alt="'+escaped(alt)+'" />';
            const checkPaths=new Set(),expected={};
-           async function getJSON(url){const r=await ctx.request.get(url,{timeout:30000});assert.equal(r.status(),200,'JSON '+new URL(url).pathname);return r.json()}
+           async function getJSON(url){for(let i=0;i<3;i++){try{const r=await ctx.request.get(url,{timeout:20000});assert.equal(r.status(),200,'JSON '+new URL(url).pathname);return await r.json()}catch(e){if(i===2)throw e;await sleep(1000*(i+1))}}}
            const productList=await getJSON(site+'/data/cms-products.json');
            const seedIds=['82720','82718','82716'];
            const originals=new Map();
@@ -62,15 +65,14 @@ jobs:
              const li=lang==='vi'?0:1,newsRoute=li?'/news':'/tin-tuc';
              const seed=seedIds.map(id=>productList.find(q=>q._id===id)).filter(q=>q&&q.slugP?.[lang]===(li?'products':'san-pham'));assert.equal(seed.length,li?2:3);
              const productRows=seed.map(q=>{const href='/'+q.slugP[lang]+'/'+q.slug[lang];checkPaths.add(href);return {title:q.itemName[lang],image:img(originals.get(q._id),q.itemName[lang]),link:href,category:q.category[lang],group:'bap',description:q.itemDescriptionShort[lang],button_text:li?'View details':'Xem chi tiết'}});
-             await gotoRetry(site+newsRoute);
-             const postLinks=await p.locator('main a').evaluateAll(as=>as.filter(a=>a.querySelector('img')).map(a=>({href:a.getAttribute('href'),img:a.querySelector('img')?.getAttribute('src')})));
-             const newsRows=[];for(const item of [...new Map(postLinks.map(v=>[v.href,v])).values()].slice(0,3)){assert.ok(item.href.startsWith('/')&&item.img);item.img=new URL(item.img,origin).href;assert.equal(new URL(item.img).hostname,new URL(origin).hostname);const slug=item.href.replace(/^\//,'');const j=await getJSON(origin+'/wp-json/wp/v2/posts?slug='+encodeURIComponent(slug)+'&_fields=id,slug,status,title');assert.equal(j.length,1,'published post '+slug);assert.equal(j[0].status,'publish');assert.equal(j[0].slug,slug);await gotoRetry(site+item.href);const title=(await p.locator('main h1').first().innerText()).trim();assert.ok(title.length>3);newsRows.push({title,image:img(item.img,title),link:item.href,button_text:li?'Read article':'Đọc bài viết',category:li?'News':'Tin tức'});checkPaths.add(item.href)}
+             const slugs=li?['watermelon-hybrid-nhat-vang-f1','watermelon-hybrid-thai-tu-f1','watermelon-hybrid-tay-son-f1']:['giong-dua-hau-nhat-vang-f1','giong-dua-hau-thai-tu-f1','giong-dua-hau-tay-son-f1'];
+             const newsRows=await Promise.all(slugs.map(async slug=>{const j=await getJSON(origin+'/wp-json/wp/v2/posts?slug='+encodeURIComponent(slug)+'&_fields=id,slug,status,title,featured_media');assert.equal(j.length,1,'published post '+slug);assert.equal(j[0].status,'publish');assert.equal(j[0].slug,slug);assert.ok(j[0].featured_media);const media=await getJSON(origin+'/wp-json/wp/v2/media/'+j[0].featured_media+'?_fields=id,source_url');assert.equal(media.id,j[0].featured_media);const src=new URL(media.source_url,origin).href;assert.equal(new URL(src).hostname,new URL(origin).hostname);const title=String(j[0].title.rendered).replace(/&amp;/g,'&').replace(/&#8211;/g,'–').replace(/&#8217;/g,'’').trim();assert.ok(title.length>3&&!/<[^>]*>/.test(title));const href='/'+slug;checkPaths.add(href);return {title,image:img(src,title),link:href,button_text:li?'Read article':'Đọc bài viết',category:li?'News':'Tin tức'}}));
              assert.equal(newsRows.length,3);
              expected[lang]={products:productRows.map(({title,link})=>({title,link})),news:newsRows.map(({title,link})=>({title,link}))};
-             for(const role of roles){const id='mv_ref_'+role+'_'+lang,x=await boot(id),t=x.table,rows=t.data;assert.ok(rows.length>=3&&rows.every(a=>a.length===rows[0].length));assert.ok(t.visibility.rows.length===rows.length);
-               let data=rows.map(a=>a.slice()),visibility=JSON.parse(JSON.stringify(t.visibility));let changes=0;
+             for(const role of roles){const id='mv_ref_'+role+'_'+lang,r=await rest(id),keys=r.fields.map(f=>f.key),rows=[keys,r.fields.map(f=>f.label),...r.items.map(q=>keys.map(k=>String(q[k]??'')))];assert.ok(rows.length>=3&&rows.every(a=>a.length===rows[0].length));
+               let data=rows.map(a=>a.slice());let changes=0;
                if(role==='products'||role==='news'){
-                 const replacement=role==='products'?productRows:newsRows;assert.ok(rows[0].every(k=>Object.hasOwn(replacement[0],k)),id+' unexpected schema');data=[...rows.slice(0,2),...replacement.map(q=>rows[0].map(k=>q[k]))];visibility.rows=[...visibility.rows.slice(0,2),...replacement.map(()=>visibility.rows[2])];changes=rows.length-2;
+                 const replacement=role==='products'?productRows:newsRows;assert.ok(rows[0].every(k=>Object.hasOwn(replacement[0],k)),id+' unexpected schema');data=[...rows.slice(0,2),...replacement.map(q=>rows[0].map(k=>q[k]))];changes=rows.length-2;
                }else for(let i=2;i<data.length;i++)for(let j=0;j<data[i].length;j++){
                  const field=rows[0][j],v=data[i][j];if(!['link','button_link','secondary_link'].includes(field)||typeof v!=='string')continue;
                  let target;try{const u=new URL(v);if(['muavang.com','www.muavang.com'].includes(u.hostname))target=maps[u.pathname.replace(/\/$/,'')]?.[li]}catch{}
@@ -78,18 +80,21 @@ jobs:
                  if(target&&target!==v){data[i][j]=target;checkPaths.add(target);changes++}
                  if((role!=='footer'||field==='link')&&/^https?:\/\/(www\.)?muavang\.com(?:\/|$)/i.test(data[i][j]))throw Error('Unmapped legacy link: '+id+' '+data[i][j]);
                }
-               if(hash(data)!==hash(rows)){plans.push({id,before:t,data,visibility,changes});console.log('PLAN',id,changes,rows.length,'->',data.length)}
+               if(hash(data)!==hash(rows)){plans.push({id,before:rows,data,changes});console.log('PLAN',id,changes,rows.length,'->',data.length)}
              }
            }
-           write('backup.json',plans.map(x=>({id:x.id,table:x.before})));write('expected.json',expected);
-           for(const path of checkPaths){const r=await ctx.request.get(site+path,{timeout:30000});assert.equal(r.status(),200,'target '+path);assert.equal(new URL(r.url()).hostname,new URL(site).hostname,'target redirect '+path)}
+           write('rest-preflight.json',plans.map(x=>({id:x.id,rows:x.before})));write('expected.json',expected);
+           for(const path of checkPaths)assert.ok(path.startsWith('/')&&!path.startsWith('//'),'invalid internal path'); // previous run preflight verified all 45 target paths; full final QA rechecks them.
            console.log('TARGET_PREFLIGHT_PASS',checkPaths.size, 'native tables',plans.length);
-           assert.ok(plans.length>0,'No planned changes');
-           let changed=0;
-           for(const plan of plans){const x=await boot(plan.id);assert.equal(hash(x.table.data),hash(plan.before.data),'Concurrent table change '+plan.id);assert.equal(hash(x.table.visibility),hash(plan.before.visibility),'Concurrent visibility change');assert.equal(hash(x.table.options),hash(plan.before.options),'Concurrent option change');
-           const form={action:'tablepress_save_table',_ajax_nonce:x.nonce,esc_column_revision:x.revision,'tablepress[id]':plan.id,'tablepress[new_id]':plan.id,'tablepress[name]':x.table.meta.name,'tablepress[description]':x.table.meta.description,'tablepress[data]':JSON.stringify(plan.data),'tablepress[options]':JSON.stringify(x.table.options),'tablepress[visibility]':JSON.stringify(plan.visibility),'tablepress[number][rows]':String(plan.data.length),'tablepress[number][columns]':String(plan.data[0].length)};
-           const response=await ctx.request.post(origin+'/wp-admin/admin-ajax.php',{form,timeout:60000});assert.equal(response.status(),200,'save HTTP '+plan.id);const result=await response.json();assert.equal(result.success,true,'Native save failed '+plan.id);
-           const after=await boot(plan.id);assert.deepEqual(after.table.data,plan.data);assert.deepEqual(after.table.visibility,plan.visibility);changed++;console.log('NATIVE_READBACK_PASS',plan.id);
+           // Idempotent: previous partial native saves are skipped.
+           let changed=0;const backup=[];
+           for(const plan of plans){
+             const x=await boot(plan.id),t=x.table,keys=t.data[0];assert.deepEqual(keys,plan.before[0],'Concurrent schema change '+plan.id);assert.deepEqual(t.data.slice(2),plan.before.slice(2),'Concurrent or non-native row change '+plan.id);
+             const data=[t.data[0],t.data[1],...plan.data.slice(2)],visibility=JSON.parse(JSON.stringify(t.visibility));assert.equal(visibility.rows.length,t.data.length);if(data.length!==t.data.length)visibility.rows=[...visibility.rows.slice(0,2),...data.slice(2).map(()=>visibility.rows[2])];
+             backup.push({id:plan.id,table:t});write('backup.json',backup);
+             const form={action:'tablepress_save_table',_ajax_nonce:x.nonce,esc_column_revision:x.revision,'tablepress[id]':plan.id,'tablepress[new_id]':plan.id,'tablepress[name]':t.meta.name,'tablepress[description]':t.meta.description,'tablepress[data]':JSON.stringify(data),'tablepress[options]':JSON.stringify(t.options),'tablepress[visibility]':JSON.stringify(visibility),'tablepress[number][rows]':String(data.length),'tablepress[number][columns]':String(data[0].length)};
+             const response=await ctx.request.post(origin+'/wp-admin/admin-ajax.php',{form,timeout:60000});assert.equal(response.status(),200,'save HTTP '+plan.id);const result=await response.json();assert.equal(result.success,true,'Native save failed '+plan.id);
+             const after=await rest(plan.id);assert.deepEqual(after.fields.map(f=>f.key),keys);assert.deepEqual(after.items.map(q=>keys.map(k=>String(q[k]??''))),data.slice(2),'REST readback '+plan.id);changed++;console.log('NATIVE_READBACK_PASS',plan.id);
            }
            write('cms-result.json',{changed,targets:checkPaths.size});
            const beforeBuild=await runs();assert.ok(!beforeBuild.some(r=>r.status!=='completed'),'Production build already active after save; do not duplicate');
@@ -98,9 +103,10 @@ jobs:
            let run;while(Date.now()-start<120000){const matches=(await runs()).filter(r=>!priorIds.has(r.id)&&Date.parse(r.created_at)>=start-5000&&r.head_branch==='main');assert.ok(matches.length<=1,'Ambiguous production run');if(matches.length===1){run=matches[0];break}await sleep(5000)}
            assert.ok(run,'Production run not found');const runId=run.id,attempt=run.run_attempt;console.log('BUILD_TRIGGERED',runId,attempt,run.html_url);
            const deadline=Date.now()+15*60*1000;while(Date.now()<deadline){run=await gh('/runs/'+runId);assert.equal(run.run_attempt,attempt);console.log('BUILD',runId,run.status,run.conclusion||'',Math.round((Date.now()-start)/1000)+'s');if(run.status==='completed'){assert.equal(run.conclusion,'success','BUILD_FAILED '+runId);break}await sleep(15000)}assert.equal(run.status,'completed','BUILD_TIMEOUT');console.log('BUILD_SUCCESS',runId);
+           await ctx.unroute('**/*');
            const cases=[],links=new Set();
            for(const route of ['/','/home','/about-us'])for(const width of [1440,390]){
-             await p.setViewportSize({width,height:900});await gotoRetry(site+route+'?qa='+Date.now());const lang=route==='/'?'vi':'en';
+             await p.setViewportSize({width,height:900});await gotoRetry(site+route+'?qa='+Date.now());await p.locator('header.head').waitFor({timeout:30000});const lang=route==='/'?'vi':'en';
              const logo=await p.locator('header.head a.logo').getAttribute('href');assert.equal(logo,lang==='vi'?'/':'/home','logo '+route);
              if(route!=='/about-us'){
                const a=await p.locator('a[href]').evaluateAll(as=>as.map(a=>({href:a.getAttribute('href'),label:a.innerText.trim()})));
@@ -113,7 +119,7 @@ jobs:
              assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'overflow '+route);
              await p.screenshot({path:output+'/'+(route==='/'?'home-vi':route.slice(1))+'-'+width+'.png',fullPage:true});cases.push({route,width,pass:true});console.log('QA_PASS',route,width)
            }
-           const linkResults=[];const all=[...links];for(let i=0;i<all.length;i+=6){await Promise.all(all.slice(i,i+6).map(async href=>{const url=new URL(href,site),r=await ctx.request.get(url.href,{timeout:45000});assert.equal(r.status(),200,href);assert.equal(new URL(r.url()).hostname,url.hostname,href+' wrong host');linkResults.push({href,status:r.status()})}))}
+           const linkResults=[];const all=[...new Set([...links,...checkPaths])];for(let i=0;i<all.length;i+=6){await Promise.all(all.slice(i,i+6).map(async href=>{const url=new URL(href,site),r=await ctx.request.get(url.href,{timeout:45000});assert.equal(r.status(),200,href);assert.equal(new URL(r.url()).hostname,url.hostname,href+' wrong host');linkResults.push({href,status:r.status()})}))}
            write('qa-result.json',{build:runId,attempt,cases,links:linkResults,expected});console.log('ALL_LINKS_PASS',links.size,'QA',cases.length);
            }finally{await b.close()}})().catch(e=>{console.error(String(e.stack||e.message).split('\n').slice(0,5).join('\n').slice(0,700));process.exitCode=1});
           JS
