@@ -1,0 +1,83 @@
+name: Mua Vang catalogue width and contact section QA
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-catalogue-width-qa.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: muavang-catalogue-width-qa
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Compare catalogue with existing news layout
+        env:
+          QA_MODE: baseline
+          GITHUB_TOKEN: ${{ github.token }}
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
+          const origin='https://muavang.ap.vn', output='evidence/catalogue-width';
+          fs.mkdirSync(output,{recursive:true});
+          const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+          const api='https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions';
+          async function gh(endpoint){const r=await fetch(api+endpoint,{headers:{Authorization:'Bearer '+process.env.GITHUB_TOKEN,Accept:'application/vnd.github+json'},signal:AbortSignal.timeout(15000)});assert.ok(r.ok,'GitHub HTTP '+r.status);return r.json()}
+          const runs=async()=>(await gh('/workflows/muavang-production-deploy.yml/runs?event=repository_dispatch&per_page=20')).workflow_runs;
+          async function build(){
+            const prior=await runs();assert.ok(!prior.some(r=>r.status!=='completed'),'Production build already active; no duplicate');
+            const priorIds=new Set(prior.map(r=>r.id)),start=Date.now();
+            require('node:child_process').execFileSync(process.execPath,['scripts/muavang-subpage-trigger-build.cjs'],{stdio:'inherit',timeout:120000});
+            let run;while(Date.now()-start<180000){const matches=(await runs()).filter(r=>!priorIds.has(r.id)&&Date.parse(r.created_at)>=start-5000&&r.head_branch==='main');assert.ok(matches.length<=1,'Ambiguous production run');if(matches.length===1){run=matches[0];break}await sleep(5000)}
+            assert.ok(run,'Production run not found');const runId=run.id,attempt=run.run_attempt;console.log('BUILD_TRIGGERED',runId,attempt,run.html_url);
+            const deadline=Date.now()+15*60*1000;while(Date.now()<deadline){run=await gh('/runs/'+runId);assert.equal(run.run_attempt,attempt);console.log('BUILD',runId,run.status,run.conclusion||'');if(run.status==='completed'){assert.equal(run.conclusion,'success','BUILD_FAILED '+runId);break}await sleep(15000)}assert.equal(run.status,'completed','BUILD_TIMEOUT');console.log('BUILD_SUCCESS',runId);return runId;
+          }
+          async function go(page,route){const r=await page.goto(origin+route+(route.includes('?')?'&':'?')+'qa='+Date.now(),{waitUntil:'domcontentloaded',timeout:45000});assert.equal(r.status(),200,route);await page.locator('main#main-content').waitFor();await page.evaluate(()=>document.fonts.ready)}
+          const close=(a,b)=>Math.abs(a-b)<=2;
+          async function box(l){const b=await l.boundingBox();assert.ok(b,'visible box');return {x:b.x,width:b.width,right:b.x+b.width}}
+          (async()=>{const b=await chromium.launch({headless:true});let buildId=null;try{
+          if(process.env.QA_MODE==='build')buildId=await build();
+          const p=await b.newPage({viewport:{width:1920,height:1000}}),results=[],errors=[];
+          const widths=process.env.QA_MODE==='baseline'?[1920]:[1920,1440,1024,768,390,320];
+          for(const lang of (process.env.QA_MODE==='baseline'?['vi']:['vi','en']))for(const width of widths){
+            const root=lang==='vi'?'/san-pham':'/products',news=lang==='vi'?'/tin-tuc':'/news';
+            await p.setViewportSize({width,height:1000});await go(p,news);
+            const expected=await box(p.locator('#posts-grid .wrap').first());
+            await go(p,root);
+            let routes=[root];
+            if(width===1920||width===390){const filter=p.locator('#dropdown-trigger');if(await filter.count()){await filter.click();const links=await p.locator('#dropdown-menu a').evaluateAll(a=>a.map(x=>new URL(x.href).pathname));await filter.click();const category=links.find(x=>x!==root&&x.startsWith(root+'/'));if(category)routes.push(category)}}
+            for(const route of routes){
+              if(route!==root)await go(p,route);
+              const main=p.locator('main#main-content'),section=main.locator(':scope > section').first();
+              const actual=await box(section),breadcrumb=await box(main.locator('nav[aria-label]').first()),grid=main.locator('[data-catalog-grid]'),gridBox=await grid.count()?await box(grid):null;
+              const cta=await main.getByRole('heading',{name:lang==='vi'?'Bạn cần thêm thông tin?':'Need more information?',exact:true}).count();
+              const productCount=await main.locator('[data-catalog-product]').count();
+              const overflow=await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2);
+              const search=await main.locator('#search-input').isVisible(),sort=await main.locator('#product-sort').isVisible();
+              const row={lang,width,route,expected,actual,breadcrumb,gridBox,cta,productCount,overflow,search,sort};
+              console.log('CATALOG_MEASURE',JSON.stringify(row));results.push(row);
+              await p.screenshot({path:output+'/'+lang+'-'+width+'-'+route.replaceAll('/','_')+'.png',fullPage:true});
+              if(!close(actual.x,expected.x)||!close(actual.right,expected.right)||!close(breadcrumb.x,expected.x)||(gridBox&&(!close(gridBox.x,expected.x)||!close(gridBox.right,expected.right))))errors.push({lang,width,route,error:'content width/gutters differ from News'});
+              if(cta!==0)errors.push({lang,width,route,error:'unwanted contact section present'});
+              if(overflow||!search||!sort)errors.push({lang,width,route,error:'catalog layout/control regression'});
+              const imgs=await main.locator('[data-catalog-product] img').evaluateAll(a=>a.map(x=>({loading:x.loading,priority:x.fetchPriority})));
+              if(imgs.some((x,i)=>i===0?x.loading!=='eager'||x.priority!=='high':x.loading!=='lazy'))errors.push({lang,width,route,error:'lazy-loading regression'});
+            }
+          }
+          fs.writeFileSync(output+'/qa.json',JSON.stringify({buildId,results,errors},null,2));
+          console.log('CATALOG_TOTAL',results.length,errors.length,JSON.stringify(errors));assert.equal(errors.length,0,'Catalogue width/contact acceptance');
+          }finally{await b.close()}})().catch(e=>{console.error(e.stack||e);process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: catalogue-width-evidence
+          path: evidence/catalogue-width/
