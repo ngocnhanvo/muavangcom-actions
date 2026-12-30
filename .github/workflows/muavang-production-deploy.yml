@@ -26,6 +26,7 @@ jobs:
       MUAVANG_PRODUCTION_SOURCE: main
       MUAVANG_DEPLOY_SOURCE_BRANCH: main
       MUAVANG_DEPLOY_REQUEST_DOMAIN: ${{ github.event.client_payload.site_domain }}
+      MUAVANG_LIVE_JOURNAL_RECOVERY: ${{ github.event.client_payload.live_journal_recovery == true }}
     steps:
       - name: Checkout immutable MUAVANG deploy scripts
         uses: actions/checkout@v4
@@ -228,6 +229,7 @@ jobs:
         run: |
           set -euo pipefail
           MUAVANG_FRESH_LIVE_SOURCES="$(python3 ../actions-hub/scripts/muavang-epoch-cache.py .muavang-live-epoch.json .cache/muavang-live-epoch.json)"
+          if [[ "$MUAVANG_LIVE_JOURNAL_RECOVERY" == "true" ]]; then MUAVANG_FRESH_LIVE_SOURCES=true; fi
           export MUAVANG_FRESH_LIVE_SOURCES
           python3 - <<'PY'
           import os,re
