@@ -36,6 +36,9 @@ jobs:
           mkdir -p artifacts/visual-builder-source
           php_sha="$(git -C source-php rev-parse HEAD)"
           printf 'php_sha=%s\n' "$php_sha" >> "$GITHUB_OUTPUT"
+          php -l source-php/wp-content/plugins/esc-visual-builder/includes/page-fields.php
+          php -l source-php/wp-content/plugins/esc-visual-builder/includes/page-fields-ui.php
+          php source-php/wp-content/plugins/esc-visual-builder/tests/page-fields.test.php
           PHP_SOURCE_SHA="$php_sha" php tests/muavang-visual-builder-save-readback.php > artifacts/visual-builder-source/readback.json
           php -r '$e=json_decode(file_get_contents("artifacts/visual-builder-source/readback.json"),true,512,JSON_THROW_ON_ERROR); if (($e["status"] ?? "") !== "PASS") exit(1); echo "MUAVANG_VB_CMS_SAVE_READBACK=PASS\n";'
       - uses: actions/upload-artifact@v4

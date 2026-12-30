@@ -55,6 +55,7 @@ body{font:16px/1.5 system-ui;margin:0;background:#f1f5f9;color:#0f172a}header,ma
 <form><button type="submit" data-esc-builder-preview-action id="submit">Submit</button></form>
 </section>
 <section id="unsupported">Unsupported public content</section>
+<section><h1 id="page-title" data-esc-vb-page-field="seo_title">Page SEO title</h1><p id="page-description" data-esc-vb-page-field="seo_description">Page SEO description</p></section>
 </main>
 <footer id="footer-contact">
 <p data-esc-vb-footer-field="sodienthoaihanoi">Phone: <a id="footer-phone" href="tel:0123456789"><span data-esc-vb-footer-value>0123456789</span></a></p>
@@ -115,6 +116,14 @@ try {
     assert.equal(await page.evaluate(() => window.__events.unknown + window.__events.submit), 0);
     await page.click('#slide', { modifiers: ['Alt'] });
     assert.equal(await page.evaluate(() => window.__events.ui), 3);
+    for(const [id,field] of [['page-title','seo_title'],['page-description','seo_description']]){
+      await page.click('#'+id);
+      assert.equal(await page.evaluate(()=>window.__events.messages.at(-1)?.type),'esc-vb-page-field-select');
+      assert.equal(await page.evaluate(()=>window.__events.messages.at(-1)?.field),field);
+      assert.equal(await page.getAttribute('#'+id,'data-esc-builder-selected'),'');
+    }
+    await page.hover('#unsupported');
+    assert.equal(await page.locator('#esc-vb-editability-hint').isVisible(),false);
     await page.hover('#footer-phone');
     assert.equal(await page.getAttribute('[data-esc-vb-footer-field]', 'data-esc-vb-region-state'), 'editable');
     await page.screenshot({ path: path.join(output, name + '-editable.png'), fullPage: true });
