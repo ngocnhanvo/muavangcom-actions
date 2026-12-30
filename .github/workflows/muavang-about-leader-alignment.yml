@@ -1,0 +1,63 @@
+name: Mua Vang About leader alignment
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-about-leader-alignment.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: muavang-about-leader-alignment
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: bfa985211443019b0cc24b9440b136bab0efa198
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: astro
+      - name: Verify candidate board grid utility
+        run: |
+          node -e 'const a=require("fs").readFileSync("astro/src/astro/components/MuaVangReference/AboutSection.astro","utf8");const c=a.match(/select\("leader"\)[\s\S]*?class="([^"]+)"/)[1];require("assert").ok(c.split(" ").includes("content-start"));console.log("SOURCE_CONTRACT_PASS")'
+      - name: Reproduce, build and verify real card geometry
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
+          const site='https://muavang.ap.vn',repo='ngocnhanvo/muavangcom-actions',sleep=ms=>new Promise(r=>setTimeout(r,ms));
+          fs.mkdirSync('evidence',{recursive:true});
+          async function gh(endpoint){const r=await fetch('https://api.github.com/repos/'+repo+'/actions'+endpoint,{headers:{Authorization:'Bearer '+process.env.GITHUB_TOKEN,Accept:'application/vnd.github+json'},signal:AbortSignal.timeout(15000)});assert.ok(r.ok,'GitHub '+r.status);return r.json()}
+          const runs=async()=>(await gh('/workflows/muavang-production-deploy.yml/runs?event=repository_dispatch&per_page=20')).workflow_runs;
+          async function measures(browser,route,width,tag){const p=await browser.newPage({viewport:{width,height:1000},reducedMotion:'reduce'});try{
+            for(let i=0;i<4;i++){try{const r=await p.goto(site+route+'?alignment='+Date.now(),{waitUntil:'domcontentloaded',timeout:40000});assert.equal(r.status(),200);break}catch(e){if(i===3)throw e;await sleep(1000*(i+1))}}
+            const board=p.locator('[data-mv-about-role="board"]');await board.waitFor();await board.scrollIntoViewIfNeeded();await p.evaluate(()=>document.fonts.ready);
+            const data=await board.evaluate(el=>Array.from(el.querySelectorAll('article')).map(card=>{const photo=card.firstElementChild;const bio=card.querySelector('.mv-about-copy');const c=card.getBoundingClientRect(),a=photo.getBoundingClientRect(),b=bio.getBoundingClientRect();const cs=getComputedStyle(card);return {cardTop:Math.round(c.top),cardHeight:Math.round(c.height),photoHeight:a.height,descTop:b.top,relativeGap:b.top-a.bottom,rowGap:parseFloat(cs.rowGap),alignContent:cs.alignContent,hasText:!!bio.textContent.trim()}}));
+            assert.ok(data.length>=4);assert.ok(data.every(a=>a.hasText));console.log(tag,route,width,JSON.stringify(data));await board.screenshot({path:'evidence/'+tag+'-'+route.slice(1)+'-'+width+'.png',timeout:30000});return data;
+          }finally{await p.close()}}
+          (async()=>{const browser=await chromium.launch({headless:true});try{
+           const pre=await measures(browser,'/gioi-thieu',1920,'BEFORE');assert.ok(pre.some(a=>Math.abs(a.relativeGap-a.rowGap)>2),'Expected misaligned production grid before build');console.log('RED_REPRODUCED');
+           const before=await runs();assert.ok(!before.some(r=>r.status!=='completed'),'Production build already running; no duplicate');const previous=new Set(before.map(x=>x.id)),start=Date.now();
+           require('node:child_process').execFileSync(process.execPath,['scripts/muavang-subpage-trigger-build.cjs'],{stdio:'inherit',timeout:120000});
+           let run;while(Date.now()-start<120000){const found=(await runs()).filter(r=>!previous.has(r.id)&&Date.parse(r.created_at)>=start-5000&&r.head_branch==='main');assert.ok(found.length<=1,'Ambiguous build');if(found.length){run=found[0];break}await sleep(5000)}assert.ok(run,'No build');const id=run.id;console.log('BUILD_TRIGGERED',id);
+           const deadline=Date.now()+15*60*1000;while(Date.now()<deadline){run=await gh('/runs/'+id);console.log('BUILD',id,run.status,run.conclusion||'');if(run.status==='completed'){assert.equal(run.conclusion,'success');break}await sleep(10000)}assert.equal(run.status,'completed');
+           const results=[];for(const route of ['/gioi-thieu','/about-us'])for(const width of [390,768,1440,1920]){
+             const a=await measures(browser,route,width,'AFTER');assert.ok(a.every(x=>x.alignContent==='start'&&Math.abs(x.relativeGap-x.rowGap)<=2), 'Biography top alignment mismatch '+route+' '+width);if(width>=1440)for(let i=0;i+1<a.length;i+=2){assert.ok(Math.abs(a[i].descTop-a[i+1].descTop)<=2,'Biography tops differ across row');assert.ok(Math.abs(a[i].cardHeight-a[i+1].cardHeight)<=2,'Card heights differ across row')};results.push({route,width,data:a});console.log('ALIGN_PASS',route,width)
+           }
+           fs.writeFileSync('evidence/results.json',JSON.stringify({build:id,pre,results},null,2));console.log('ALL_ALIGN_PASS',results.length)
+          }finally{await browser.close()}})().catch(e=>{console.error(e.message);process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: about-leader-alignment
+          path: evidence/
