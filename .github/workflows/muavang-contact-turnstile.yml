@@ -1,0 +1,58 @@
+name: Mua Vang contact Turnstile readiness and QA
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-contact-turnstile.yml']
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Check project-owned credentials and native integration (read only)
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright');
+          const env={};
+          for(const line of String(process.env.ENV_FILE||'').split(/\r?\n/)){
+            const m=line.match(/^\s*(?:export\s+)?([A-Za-z_][A-Za-z_0-9]*)\s*=\s*(.*?)\s*$/);
+            if(m)env[m[1]]=m[2].replace(/^(['"])(.*)\1$/,'$2');
+          }
+          const present=k=>Boolean(env[k]&&env[k].length>10&&!/^(?:your|replace|change|test|<|\{)/i.test(env[k]));
+          console.log('PROJECT_TURNSTILE_SITE_KEY_PRESENT='+present('PUBLIC_CLOUDFLARE_TURNSTILE_SITE_KEY'));
+          console.log('PROJECT_TURNSTILE_SECRET_PRESENT='+present('CLOUDFLARE_TURNSTILE_SECRET_KEY'));
+          (async()=>{const b=await chromium.launch();try{
+            const page=await b.newPage();
+            const target='https://admin.muavang.ap.vn';
+            await page.goto(target+'/wp-login.php',{waitUntil:'domcontentloaded'});
+            await page.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);
+            await page.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);
+            await page.locator('#wp-submit').click();
+            await page.waitForURL(u=>u.origin===target&&u.pathname.includes('/wp-admin/'),{timeout:45000});
+            await page.goto(target+'/wp-admin/admin.php?page=wpcf7-integration&service=turnstile&action=setup',{waitUntil:'domcontentloaded'});
+            const site=page.locator('input[name="sitekey"]'),secret=page.locator('input[name="secret"]');
+            console.log('NATIVE_TURNSTILE_FIELDS='+Boolean(await site.count()&&await secret.count()));
+            if(await site.count()&&await secret.count()){
+              console.log('NATIVE_TURNSTILE_SITE_CONFIGURED='+Boolean(await site.inputValue()));
+              console.log('NATIVE_TURNSTILE_SECRET_CONFIGURED='+Boolean(await secret.inputValue()));
+              console.log('NATIVE_TURNSTILE_SITE_MATCH='+Boolean(env.PUBLIC_CLOUDFLARE_TURNSTILE_SITE_KEY&&await site.inputValue()===env.PUBLIC_CLOUDFLARE_TURNSTILE_SITE_KEY));
+            }
+            await page.goto('https://muavang.ap.vn/lien-he',{waitUntil:'domcontentloaded'});
+            console.log('PUBLIC_CONTACT_FORM='+Boolean(await page.locator('form[data-mv-contact-form]').count()));
+            console.log('PUBLIC_CONTACT_WIDGET='+Boolean(await page.locator('.cf-turnstile,[data-contact-turnstile]').count()));
+          }finally{await b.close()}})().catch(e=>{console.error('Read-only native integration inspection failed: '+e.name);process.exitCode=1});
+          JS
