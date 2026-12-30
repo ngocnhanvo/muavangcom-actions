@@ -36,7 +36,7 @@ jobs:
           def get(path):
               req=urllib.request.Request(root+path,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
               with urllib.request.urlopen(req,timeout=20) as r: return json.load(r)
-          for run in (52755657058,52755714350):
+          for run in (52755714350,52757576263,52757862145):
               for i in range(100):
                   d=get("runs/"+str(run))
                   if d["status"]=="completed":
