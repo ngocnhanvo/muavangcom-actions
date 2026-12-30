@@ -13,7 +13,7 @@ jobs:
         with:
           repository: ngocnhanvo/muavangcom-astro
           token: ${{ secrets.SOURCE_REPO_PAT }}
-          ref: cb9d534b12dc59fb6d678ef272940263a1080b3c
+          ref: ce4781c8e8988e6dec63a84bb072ccebf4d58a61
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
