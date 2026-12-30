@@ -1,0 +1,49 @@
+name: Mua Vang homepage link preflight
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-home-link-preflight.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: muavang-home-link-preflight
+  cancel-in-progress: false
+jobs:
+  scoped-cms-and-qa:
+    if: github.repository == 'ngocnhanvo/muavangcom-actions'
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Inspect source rows and canonical content
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict'),fs=require('node:fs'),crypto=require('node:crypto');
+          const origin='https://admin.muavang.ap.vn', site='https://muavang.ap.vn';
+          const ids=['mv_ref_header_vi','mv_ref_header_en'], output='evidence/home-link-preflight';
+          const mkdir=()=>fs.mkdirSync(output,{recursive:true});
+          const write=(name,value)=>fs.writeFileSync(output+'/'+name,JSON.stringify(value,null,2));
+          const hash=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
+          const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+          const api='https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions';
+          async function gh(endpoint){const r=await fetch(api+endpoint,{headers:{Authorization:'Bearer '+process.env.GITHUB_TOKEN,Accept:'application/vnd.github+json'},signal:AbortSignal.timeout(15000)});assert.ok(r.ok,'GitHub status '+r.status);return r.json()}
+          const runs=async()=>(await gh('/workflows/muavang-production-deploy.yml/runs?event=repository_dispatch&per_page=20')).workflow_runs;
+          (async()=>{mkdir();const b=await chromium.launch({headless:true}),ctx=await b.newContext({viewport:{width:1440,height:1000}}),p=await ctx.newPage();try{
+           async function gotoRetry(url){for(let i=0;i<3;i++){try{const resp=await p.goto(url,{waitUntil:'domcontentloaded',timeout:45000});if(resp&&resp.status()<400)return;console.log('Retry navigation HTTP',resp?.status()||0)}catch(e){console.log('Retry navigation transport',i+1)}await sleep(2500*(i+1))}throw Error('Navigation failed: '+new URL(url).pathname)}
+           let logged=false;for(let a=0;a<3;a++){try{await gotoRetry(origin+'/wp-login.php');if(p.url().includes('/wp-admin/')){logged=true;break}await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME,{timeout:15000});await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD,{timeout:15000});await p.locator('#wp-submit').click({timeout:15000,noWaitAfter:true});await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:30000});logged=true;break}catch(e){console.log('Login retry',a+1,String(e.message).split('\n')[0].slice(0,100));if(a<2)await sleep(3000*(a+1))}}assert.ok(logged,'Admin login unavailable');
+           const nr=await ctx.request.get(origin+'/wp-admin/admin-ajax.php?action=rest-nonce');const nonce=(await nr.text()).trim();assert.match(nonce,/^[a-f0-9]{10}$/i);const headers={'X-WP-Nonce':nonce};
+           async function rest(id){for(let i=0;i<4;i++){let r;try{r=await ctx.request.get(origin+'/wp-json/tablepress/v1/table/'+id,{headers,timeout:30000});}catch(e){if(i===3)throw Error('REST transport '+id);console.log('RETRY REST transport '+id);await sleep(2000*(i+1));continue}if([429,502,503,504].includes(r.status())&&i<3){console.log('RETRY REST HTTP '+r.status());await sleep(2000*(i+1));continue}assert.equal(r.status(),200,'REST '+id);const j=await r.json();assert.equal(j.success,true);return j}}
+           async function boot(id){await gotoRetry(origin+'/wp-admin/admin.php?page=tablepress&action=edit&table_id='+id);await p.waitForFunction(()=>window.tp?.table?.data&&window.tp?.columnSchema?.revision);const x=await p.evaluate(()=>({table:window.tp.table,nonce:window.tp.nonces.edit_table,revision:window.tp.columnSchema.revision}));assert.equal(x.table.id,id);assert.match(x.nonce,/^[a-z0-9]{10}$/i);return x}
+           const roles=['header','categories_heading','categories','category_links','products_heading','products','intro','services_heading','services','news_heading','news','contact','filters'];
+           for(const lang of ['vi','en'])for(const role of roles){const id='mv_ref_'+role+'_'+lang,x=await boot(id),t=x.table;console.log('TABLE',id,JSON.stringify({meta:t.meta,options:Object.keys(t.options),data:t.data.map(row=>row.map(v=>String(v).replace(/<img[^>]*>/gi,'[image]').slice(0,180)))}));}
+           for(const route of ['/data/cms-products.json','/tin-tuc','/news']){const r=await ctx.request.get(site+route);assert.equal(r.status(),200);if(route.endsWith('.json')){const j=await r.json();console.log('PRODUCTS_SHAPE',JSON.stringify(j).slice(0,18000));}else{await p.goto(site+route);console.log('POSTS',route,JSON.stringify(await p.locator('main a').evaluateAll(as=>as.filter(a=>a.querySelector('img')).map(a=>({href:a.getAttribute('href'),title:a.innerText,img:a.querySelector('img')?.getAttribute('src')})))).slice(0,12000));}}
+           }finally{await b.close()}})().catch(e=>{console.error(String(e.message).split('\n')[0].slice(0,250));process.exitCode=1});
+          JS
