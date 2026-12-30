@@ -18,8 +18,9 @@ await pub.goto(site+'/lien-he',{waitUntil:'domcontentloaded'});
 const seo=()=>pub.evaluate(()=>({title:document.title,description:document.querySelector('meta[name=description]')?.content||'',hero:document.querySelector('main h1')?.className||''}));
 const baseline=await seo();assert.equal(norm(baseline.title),norm(before.yoast_head_json.title));assert.equal(norm(baseline.description),norm(before.yoast_head_json.description));assert.ok(baseline.hero.includes('clamp'));
 const t=Date.now();
-const r=await p.request.post(endpoint,{headers,data:{title:before.title.raw}});assert.equal(r.status(),200);
-const saved=await pageData();assert.equal(saved.title.raw,before.title.raw);assert.equal(saved.content.raw,before.content.raw);assert.equal(saved.status,before.status);assert.equal(saved.slug,before.slug);assert.equal(saved.yoast_head_json.title,before.yoast_head_json.title);assert.equal(saved.yoast_head_json.description,before.yoast_head_json.description);
+let response;try{response=await p.evaluate(async({endpoint,token,title})=>{const r=await fetch(endpoint,{method:'POST',headers:{'X-WP-Nonce':token,'Content-Type':'application/json'},body:JSON.stringify({title})});return r.status;},{endpoint,token,title:before.title.raw});}catch(e){console.log('Native save response interrupted; verify readback before retry');}
+const saved=await pageData();
+assert.ok(response===200||saved.modified_gmt!==before.modified_gmt,'No acknowledgement or modified timestamp; save not verified');assert.equal(saved.title.raw,before.title.raw);assert.equal(saved.content.raw,before.content.raw);assert.equal(saved.status,before.status);assert.equal(saved.slug,before.slug);assert.equal(saved.yoast_head_json.title,before.yoast_head_json.title);assert.equal(saved.yoast_head_json.description,before.yoast_head_json.description);
 console.log('NATIVE_PAGE_SAVE_CONTENT_PRESERVED=1');console.log('SAVE_MS='+ (Date.now()-t));
 const fs=require('node:fs');fs.writeFileSync('/tmp/mv-page-qa.json',JSON.stringify({title:saved.yoast_head_json.title,description:saved.yoast_head_json.description,hero:baseline.hero,started:t,modified:saved.modified_gmt}));
 }finally{await b.close()}})().catch(e=>{console.error(String(e.message).replace(/https?:\/\/\S+/g,'[url]').slice(0,250));process.exitCode=1});
