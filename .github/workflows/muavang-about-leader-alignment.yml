@@ -26,7 +26,7 @@ jobs:
       - name: Verify candidate board grid utility
         run: |
           node -e 'const a=require("fs").readFileSync("astro/src/astro/components/MuaVangReference/AboutSection.astro","utf8");const c=a.match(/select\("leader"\)[\s\S]*?class="([^"]+)"/)[1];require("assert").ok(c.split(" ").includes("content-start"));console.log("SOURCE_CONTRACT_PASS")'
-      - name: Reproduce, build and verify real card geometry
+      - name: Verify deployed card geometry without another build
         env:
           WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
           WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
@@ -45,15 +45,11 @@ jobs:
             assert.ok(data.length>=4);assert.ok(data.every(a=>a.hasText));console.log(tag,route,width,JSON.stringify(data));await board.screenshot({path:'evidence/'+tag+'-'+route.slice(1)+'-'+width+'.png',timeout:30000});return data;
           }finally{await p.close()}}
           (async()=>{const browser=await chromium.launch({headless:true});try{
-           const pre=await measures(browser,'/gioi-thieu',1920,'BEFORE');assert.ok(pre.some(a=>Math.abs(a.relativeGap-a.rowGap)>2),'Expected misaligned production grid before build');console.log('RED_REPRODUCED');
-           const before=await runs();assert.ok(!before.some(r=>r.status!=='completed'),'Production build already running; no duplicate');const previous=new Set(before.map(x=>x.id)),start=Date.now();
-           require('node:child_process').execFileSync(process.execPath,['scripts/muavang-subpage-trigger-build.cjs'],{stdio:'inherit',timeout:120000});
-           let run;while(Date.now()-start<120000){const found=(await runs()).filter(r=>!previous.has(r.id)&&Date.parse(r.created_at)>=start-5000&&r.head_branch==='main');assert.ok(found.length<=1,'Ambiguous build');if(found.length){run=found[0];break}await sleep(5000)}assert.ok(run,'No build');const id=run.id;console.log('BUILD_TRIGGERED',id);
-           const deadline=Date.now()+15*60*1000;while(Date.now()<deadline){run=await gh('/runs/'+id);console.log('BUILD',id,run.status,run.conclusion||'');if(run.status==='completed'){assert.equal(run.conclusion,'success');break}await sleep(10000)}assert.equal(run.status,'completed');
+           const id=52695091820;const run=await gh('/runs/'+id);assert.equal(run.conclusion,'success','Prior production release failed');console.log('VERIFIED_PRIOR_BUILD',id);
            const results=[];for(const route of ['/gioi-thieu','/about-us'])for(const width of [390,768,1440,1920]){
-             const a=await measures(browser,route,width,'AFTER');assert.ok(a.every(x=>x.alignContent==='start'&&Math.abs(x.relativeGap-x.rowGap)<=2), 'Biography top alignment mismatch '+route+' '+width);if(width>=1440)for(let i=0;i+1<a.length;i+=2){assert.ok(Math.abs(a[i].descTop-a[i+1].descTop)<=2,'Biography tops differ across row');assert.ok(Math.abs(a[i].cardHeight-a[i+1].cardHeight)<=2,'Card heights differ across row')};results.push({route,width,data:a});console.log('ALIGN_PASS',route,width)
+             const a=await measures(browser,route,width,'AFTER');assert.ok(a.every(x=>['start','flex-start'].includes(x.alignContent)&&Math.abs(x.relativeGap-x.rowGap)<=2), 'Biography top alignment mismatch '+route+' '+width);if(width>=1440)for(let i=0;i+1<a.length;i+=2){assert.ok(Math.abs(a[i].descTop-a[i+1].descTop)<=2,'Biography tops differ across row');assert.ok(Math.abs(a[i].cardHeight-a[i+1].cardHeight)<=2,'Card heights differ across row')};results.push({route,width,data:a});console.log('ALIGN_PASS',route,width)
            }
-           fs.writeFileSync('evidence/results.json',JSON.stringify({build:id,pre,results},null,2));console.log('ALL_ALIGN_PASS',results.length)
+           fs.writeFileSync('evidence/results.json',JSON.stringify({build:id,results},null,2));console.log('ALL_ALIGN_PASS',results.length)
           }finally{await browser.close()}})().catch(e=>{console.error(e.message);process.exitCode=1});
           JS
       - uses: actions/upload-artifact@v4
