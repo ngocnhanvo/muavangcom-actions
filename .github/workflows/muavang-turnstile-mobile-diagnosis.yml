@@ -1,0 +1,65 @@
+name: Mua Vang Turnstile mobile rendering diagnosis
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-turnstile-mobile-diagnosis.yml']
+permissions:
+  contents: read
+jobs:
+  live-visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Measure live provider content (no submission)
+        run: |
+          node <<'JS'
+          const {chromium,devices}=require('playwright');
+          const pause=ms=>new Promise(r=>setTimeout(r,ms));
+          (async()=>{
+            const browser=await chromium.launch();
+            const {defaultBrowserType,...iphone}=devices['iPhone SE'];
+            try{
+              for(const [label,opts] of [
+                ['desktop',{viewport:{width:1360,height:800}}],
+                ['iphone-se',{...iphone,viewport:{width:375,height:667},deviceScaleFactor:2}],
+                ['chromium-mobile',{viewport:{width:375,height:667},isMobile:true,hasTouch:true,deviceScaleFactor:2}],
+              ]){
+                const p=await browser.newPage(opts);
+                let posts=0;
+                p.on('request',r=>{if(r.method()==='POST'&&r.url().includes('/contact-form-7/'))posts++});
+                p.on('requestfailed',r=>{if(r.url().includes('challenges.cloudflare.com'))console.log(label+' provider request failed '+r.failure()?.errorText)});
+                await p.goto('https://muavang.ap.vn/lien-he',{waitUntil:'domcontentloaded'});
+                const h=p.locator('[data-contact-turnstile]');await h.scrollIntoViewIfNeeded();
+                await pause(6500);
+                console.log(label+' page '+JSON.stringify(await h.evaluate(e=>({viewport:[innerWidth,innerHeight,devicePixelRatio],dpr:devicePixelRatio,visualViewport:[visualViewport.width,visualViewport.scale],rootFont:getComputedStyle(document.documentElement).fontSize,host:e.getBoundingClientRect().toJSON(),mode:e.dataset.turnstileSize,children:[...e.querySelectorAll('div')].map(x=>({r:x.getBoundingClientRect().toJSON(),style:x.getAttribute('style'),overflow:getComputedStyle(x).overflow}))}))));
+                const f=p.frames().find(x=>x.parentFrame()===p.mainFrame()&&x.url().includes('challenges.cloudflare.com'));
+                if(f){
+                  const el=await f.frameElement();
+                  console.log(label+' iframe '+JSON.stringify(await el.evaluate(e=>({rect:e.getBoundingClientRect().toJSON(),width:e.style.width,height:e.style.height,computedWidth:getComputedStyle(e).width,computedHeight:getComputedStyle(e).height,zoom:getComputedStyle(e).zoom,transform:getComputedStyle(e).transform}))));
+                  try{
+                    const data=await f.evaluate(()=>({viewport:[innerWidth,innerHeight,devicePixelRatio],visual:[visualViewport.width,visualViewport.scale],root:document.documentElement.getBoundingClientRect().toJSON(),body:document.body?.getBoundingClientRect().toJSON(),scroll:[document.documentElement.scrollWidth,document.documentElement.scrollHeight],hasVisibleText:Boolean(document.body?.innerText.trim()),nodes:[...document.querySelectorAll('[role="checkbox"],label,footer,main')].map(x=>({tag:x.tagName,role:x.getAttribute('role'),r:x.getBoundingClientRect().toJSON()})).slice(0,20)}));
+                    console.log(label+' FRAME_CONTENT '+JSON.stringify(data));
+                  }catch(e){console.log(label+' FRAME_CONTENT_UNAVAILABLE '+e.message.slice(0,180));}
+                }else console.log(label+' NO_PROVIDER_FRAME');
+                await h.screenshot({path:'turnstile-diagnosis-'+label+'.png'});
+                if(posts)throw Error('Unexpected submission');
+                await p.close();
+              }
+            }finally{await browser.close()}
+          })().catch(e=>{console.error(e.message);process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mobile-provider-diagnosis
+          path: turnstile-diagnosis-*.png
+          if-no-files-found: ignore
