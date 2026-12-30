@@ -1,0 +1,89 @@
+name: MuaVang read-only Live publication trace (one-shot)
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-live-trace-20261230.yml']
+permissions:
+  contents: read
+jobs:
+  trace:
+    if: github.repository == 'ngocnhanvo/muavangcom-actions' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compare existing public Page route, signed baseline and private overlay metadata (read only)
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          SOURCE_REPO_PAT: ${{ secrets.SOURCE_REPO_PAT }}
+        run: |
+          python - <<'PY'
+          import os,re,io,runpy,json,urllib.request,urllib.parse,ftplib,html
+          remote=runpy.run_path('scripts/muavang-remote-unzip.py')
+          ftpmod=runpy.run_path('scripts/muavang-resumable-ftps.py')
+          config=os.environ['ENV_FILE']
+          wp,client=remote['env_value'](config,'WC_URL').rstrip('/'),remote['env_value'](config,'WC_URL_CLIENT').rstrip('/')
+          assert wp=='https://admin.muavang.ap.vn' and client=='https://muavang.ap.vn'
+          target='/domains/muavang.ap.vn/public_html/'
+          r=remote['signed_post'](wp+'/muavang-unzip.php',os.environ['SOURCE_REPO_PAT'],{'action':'check','host':'muavang.ap.vn','target':target,'allow_override':False},30)
+          print('SIGNED_EPOCH_PRESENT='+str(bool(r.get('live_epoch'))))
+          raw=os.environ['FTP_SERVER'].strip()
+          u=urllib.parse.urlsplit(raw if '://' in raw else 'ftp://'+raw)
+          assert u.scheme in ('ftp','ftps') and u.hostname and not u.username and not u.password and u.path in ('','/') and u.port in (None,21)
+          ftp=ftpmod['connect_ftps'](u.hostname,u.port or 21,target)
+          def read(name,limit):
+              data=io.BytesIO()
+              try:
+                  size=ftpmod['remote_size'](ftp,name)
+                  if size is None or size>limit:return None
+                  ftp.retrbinary('RETR '+name,data.write)
+                  return data.getvalue()
+              except ftplib.error_perm:return None
+          def obj(name,limit=20*1024*1024):
+              b=read(name,limit)
+              return json.loads(b) if b else None
+          try:
+              manifest=obj('client/data/muavang-live-mounts.json',524288)
+              route=manifest.get('pageRoutes',{}).get('/lien-he') if manifest else None
+              print('CONTACT_ROUTE_REGISTERED='+str(bool(route)))
+              if route:print('CONTACT_ROUTE_FIELDS='+json.dumps({k:route.get(k) for k in ['id','key','slug','action']}))
+              base=obj('client/data/page-lien-he.json')
+              marker=obj('client/muavang-live-release.json',4096)
+              overlay=obj('../.muavang-live/current.json')
+              print('OVERLAY_READABLE='+str(overlay is not None))
+              if overlay:
+                  print('OVERLAY_BASE_MATCH='+str(overlay.get('baseRelease')==marker.get('release_id')))
+                  print('OVERLAY_CONTACT_PAGE='+str('/lien-he' in overlay.get('pages',{})))
+                  print('OVERLAY_CONTACT_SNAPSHOT='+str('/lien-he' in overlay.get('pageSnapshots',{})))
+              req=urllib.request.Request(wp+'/wp-json/wp/v2/pages/82706?_embed=1',headers={'User-Agent':'Mozilla/5.0','Cache-Control':'no-cache'})
+              with urllib.request.urlopen(req,timeout=30) as f:current=json.load(f)
+              acf=current.get('acf') or {};yoast=current.get('yoast_head_json') or {}
+              lang=acf.get('product_lang') or 'vi'
+              if isinstance(lang,dict):lang=lang.get('value') or 'vi'
+              fresh={'id':current['id'],'slug':current['slug'],'idP':acf.get('origin_page_id') or '', 'key':acf.get('key') or '', 'action':acf.get('action') or '', 'lang':lang,'label':current.get('title',{}).get('rendered',''),'categories_detail':current.get('categories_detail') or [],'date':current.get('date'),'date_gmt':current.get('date_gmt'),'ogImage':(yoast.get('og_image') or [{}])[0].get('url','')}
+              if base:
+                  print('STRUCTURAL_CHANGED_KEYS='+json.dumps([k for k,v in fresh.items() if (base.get(k) if base.get(k) is not None else '')!=v]))
+                  print('BASE_SEO_TITLE='+str(base.get('title',''))[:180])
+                  print('WP_SEO_TITLE='+str(yoast.get('title',''))[:180])
+              body=read('client/lien-he/index.html',3*1024*1024)
+              if body:
+                  body=body.decode('utf8')
+                  print('BASE_PATCH_MARKERS='+json.dumps({k:body.count('<!--esc-page-'+k+':begin-->') for k in ['hero:0','seo:basic','seo:robots','seo:social','css:0','html:0']}))
+              if overlay and '/lien-he' in overlay.get('pageSnapshots',{}):
+                  print('OVERLAY_TITLE_MATCH='+str(overlay['pageSnapshots']['/lien-he'].get('title')==yoast.get('title')))
+              # Restrict error-log inspection to the known worker messages, no other log content.
+              for path in ['/domains/admin.muavang.ap.vn/public_html/error_log','/domains/admin.muavang.ap.vn/logs/error.log','/domains/admin.muavang.ap.vn/public_html/wp-content/debug.log']:
+                  b=read(path,4*1024*1024)
+                  if not b:continue
+                  lines=[x for x in b.decode('utf8','replace').splitlines() if 'ESC Live Build:' in x or 'ESC Live Build worker bootstrap:' in x]
+                  allowed=['Page edit needs manual Full Build','Live Build Page requires Full Build','Live Build Page source unavailable','ESC Live Build ACK failed','MuaVang Live journal incomplete','Invalid Live Build artifact','Missing compatible Astro runtime','Could not','HTTP','render']
+                  found=[next((msg for msg in allowed if msg in x),'other worker error') for x in lines[-8:]]
+                  print('RECENT_WORKER_ERRORS='+json.dumps(found))
+              print('READ_ONLY_TRACE_DONE')
+          finally:ftp.quit()
+          PY
