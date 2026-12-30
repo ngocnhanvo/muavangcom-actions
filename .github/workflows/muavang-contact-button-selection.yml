@@ -25,8 +25,8 @@ jobs:
           node-version: '24'
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm run test:run
-      - run: node --test tests/contact-form.node.test.mjs
+      - run: pnpm exec vitest run --exclude '**/*.node.test.mjs' --exclude 'src/lib/wordpress/builderInfoBindings.test.mjs'
+      - run: node --test tests/*.node.test.mjs tests/muavang-live-build.test.mjs src/lib/wordpress/builderInfoBindings.test.mjs
   qa:
     needs: source
     if: github.repository == 'ngocnhanvo/muavangcom-actions'
