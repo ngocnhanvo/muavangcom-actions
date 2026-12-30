@@ -1,0 +1,84 @@
+name: Mua Vang remove shared header consultation CTA
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-header-consult-removal.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: muavang-header-consult-removal
+  cancel-in-progress: false
+jobs:
+  scoped-cms-and-qa:
+    if: github.repository == 'ngocnhanvo/muavangcom-actions'
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Remove only verified CTA rows and verify both locale shells
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict'),fs=require('node:fs'),crypto=require('node:crypto');
+          const origin='https://admin.muavang.ap.vn', site='https://muavang.ap.vn';
+          const ids=['mv_ref_header_vi','mv_ref_header_en'], output='evidence/header-consult-removal';
+          const mkdir=()=>fs.mkdirSync(output,{recursive:true});
+          const write=(name,value)=>fs.writeFileSync(output+'/'+name,JSON.stringify(value,null,2));
+          const hash=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
+          const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+          const api='https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions';
+          async function gh(endpoint){const r=await fetch(api+endpoint,{headers:{Authorization:'Bearer '+process.env.GITHUB_TOKEN,Accept:'application/vnd.github+json'},signal:AbortSignal.timeout(15000)});assert.ok(r.ok,'GitHub status '+r.status);return r.json()}
+          const runs=async()=>(await gh('/workflows/muavang-production-deploy.yml/runs?event=repository_dispatch&per_page=20')).workflow_runs;
+          (async()=>{mkdir();const b=await chromium.launch({headless:true}),ctx=await b.newContext({viewport:{width:1440,height:1000}}),p=await ctx.newPage();try{
+           const oldRuns=await runs();assert.ok(!oldRuns.some(r=>r.status!=='completed'),'Production build already active; no write');
+           const before=await p.goto(site+'/?qa='+Date.now(),{waitUntil:'domcontentloaded',timeout:60000});assert.equal(before.status(),200);
+           const baseline=await p.locator('header.head .actions > a.btn').count();
+           assert.ok(baseline<=1,'Unexpected number of header CTAs');
+           if(baseline)assert.match(await p.locator('header.head .actions > a.btn').innerText(),/Tư vấn ngay/i);
+           await p.screenshot({path:output+'/before.png'});
+           await p.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded',timeout:60000});
+           await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);await p.locator('#wp-submit').click();
+           await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:45000});
+           const nr=await ctx.request.get(origin+'/wp-admin/admin-ajax.php?action=rest-nonce');const nonce=(await nr.text()).trim();assert.match(nonce,/^[a-f0-9]{10}$/i);const headers={'X-WP-Nonce':nonce};
+           async function rest(id){const r=await ctx.request.get(origin+'/wp-json/tablepress/v1/table/'+id,{headers,timeout:45000});assert.equal(r.status(),200,'REST '+id);const j=await r.json();assert.equal(j.success,true);return j}
+           async function boot(id){await p.goto(origin+'/wp-admin/admin.php?page=tablepress&action=edit&table_id='+id,{waitUntil:'domcontentloaded',timeout:60000});await p.waitForFunction(()=>window.tp?.table?.data&&window.tp?.columnSchema?.revision);const x=await p.evaluate(()=>({table:window.tp.table,nonce:window.tp.nonces.edit_table,revision:window.tp.columnSchema.revision}));assert.equal(x.table.id,id);assert.match(x.nonce,/^[a-z0-9]{10}$/i);return x}
+           const plans=[];
+           for(const id of ids){const r=await rest(id),x=await boot(id),rows=x.table.data,ki=rows[0].indexOf('kind'),li=rows[0].indexOf('label');assert.ok(ki>=0&&li>=0);assert.ok(rows.length>2&&rows.every(a=>a.length===rows[0].length));const indexes=rows.map((a,i)=>i>=2&&a[ki]==='cta'?i:-1).filter(i=>i>=0);
+           assert.ok(indexes.length<=1,id+' unexpected CTA count');assert.equal(r.items.filter(a=>a.kind==='cta').length,indexes.length);
+           assert.ok(rows.slice(2).some(a=>a[ki]==='logo')&&rows.slice(2).some(a=>a[ki]==='nav'),id+' missing header source rows');
+           const vis=x.table.visibility;assert.ok(Array.isArray(vis.rows)&&vis.rows.length===rows.length,id+' invalid row visibility');
+           const index=indexes[0];if(index!==undefined){assert.ok(String(rows[index][li]).trim());if(id.endsWith('_vi'))assert.match(String(rows[index][li]),/Tư vấn ngay/i)}
+           const next=index===undefined?rows:rows.filter((_,i)=>i!==index),visibility={...vis,rows:vis.rows.filter((_,i)=>i!==index)};
+           plans.push({id,before:x.table,data:next,visibility,index,restCount:r.items.length});console.log('PREFLIGHT',id,'rows',rows.length,'CTA',indexes.length);
+           }
+           write('backup.json',plans.map(x=>({id:x.id,table:x.before})));
+           let changed=0;
+           for(const plan of plans){if(plan.index===undefined)continue;const x=await boot(plan.id);assert.equal(hash(x.table.data),hash(plan.before.data),'Concurrent table change');assert.equal(hash(x.table.visibility),hash(plan.before.visibility),'Concurrent visibility change');assert.equal(hash(x.table.options),hash(plan.before.options),'Concurrent option change');
+           const form={action:'tablepress_save_table',_ajax_nonce:x.nonce,esc_column_revision:x.revision,'tablepress[id]':plan.id,'tablepress[new_id]':plan.id,'tablepress[name]':x.table.meta.name,'tablepress[description]':x.table.meta.description,'tablepress[data]':JSON.stringify(plan.data),'tablepress[options]':JSON.stringify(x.table.options),'tablepress[visibility]':JSON.stringify(plan.visibility),'tablepress[number][rows]':String(plan.data.length),'tablepress[number][columns]':String(plan.data[0].length)};
+           const response=await ctx.request.post(origin+'/wp-admin/admin-ajax.php',{form,timeout:60000});assert.equal(response.status(),200,'save HTTP');const result=await response.json();assert.equal(result.success,true,'Native save failed');
+           const after=await boot(plan.id),r=await rest(plan.id);assert.deepEqual(after.table.data,plan.data);assert.deepEqual(after.table.visibility,plan.visibility);assert.equal(r.items.filter(a=>a.kind==='cta').length,0);assert.equal(r.items.length,plan.restCount-1);changed++;console.log('NATIVE_READBACK_PASS',plan.id);
+           }
+           write('cms-result.json',{changed,skipped_unchanged:2-changed,temporary_created:0,cleanup_remaining:0});
+           const beforeBuild=await runs();assert.ok(!beforeBuild.some(r=>r.status!=='completed'),'Production build already active after save; do not duplicate');
+           const priorIds=new Set(beforeBuild.map(r=>r.id)),start=Date.now();
+           require('node:child_process').execFileSync(process.execPath,['scripts/muavang-subpage-trigger-build.cjs'],{stdio:'inherit',timeout:120000});
+           let run;while(Date.now()-start<120000){const matches=(await runs()).filter(r=>!priorIds.has(r.id)&&Date.parse(r.created_at)>=start-5000&&r.head_branch==='main');assert.ok(matches.length<=1,'Ambiguous production run');if(matches.length===1){run=matches[0];break}await sleep(5000)}
+           assert.ok(run,'Production run not found');const runId=run.id,attempt=run.run_attempt;console.log('BUILD_TRIGGERED',runId,attempt,run.html_url);
+           const deadline=Date.now()+15*60*1000;while(Date.now()<deadline){run=await gh('/runs/'+runId);assert.equal(run.run_attempt,attempt);console.log('BUILD',runId,run.status,run.conclusion||'',Math.round((Date.now()-start)/1000)+'s');if(run.status==='completed'){assert.equal(run.conclusion,'success','BUILD_FAILED '+runId);break}await sleep(15000)}assert.equal(run.status,'completed','BUILD_TIMEOUT');console.log('BUILD_SUCCESS',runId);
+           const readyDeadline=Date.now()+120000;let ready=false;while(Date.now()<readyDeadline){const q=await p.goto(site+'/?qa='+Date.now(),{waitUntil:'domcontentloaded',timeout:30000});if(q.status()===200&&await p.locator('header.head').count()===1&&await p.locator('header.head .actions > a.btn').count()===0){ready=true;break}console.log('READINESS',q.status(),'header CTA',await p.locator('header.head .actions > a.btn').count());await sleep(5000)}assert.ok(ready,'DEPLOY_TIMEOUT');console.log('DEPLOY_READY');
+           const cases=[];for(const route of ['/','/gioi-thieu','/chinh-sach-quy-dinh-chung','/about-us','/terms-and-conditions'])for(const width of [1440,390]){await p.setViewportSize({width,height:900});const q=await p.goto(site+route+'?qa='+Date.now(),{waitUntil:'domcontentloaded',timeout:60000});assert.equal(q.status(),200,route);const h=p.locator('header.head');assert.equal(await h.count(),1,route);assert.equal(await h.locator('.actions > a.btn').count(),0,route+' CTA');assert.ok(await h.locator('[data-mv-account-link]').isVisible(),route+' account');assert.ok(await h.locator('[data-cart-label]').isVisible(),route+' cart');assert.equal(await p.locator('footer').count(),1);assert.equal(await p.locator('.contact-dock').count(),1);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),route+' overflow');if(width===390){const menu=h.locator('button.menu');assert.ok(await menu.isVisible());await menu.click();assert.ok(await h.locator('nav').isVisible());await menu.click()}await p.screenshot({path:output+'/'+(route==='/'?'home':route.slice(1))+'-'+width+'.png'});cases.push({route,width,pass:true});console.log('QA_PASS',route,width)}
+           write('qa-result.json',{build:runId,attempt,cases});console.log('QA_PASS',cases.length);
+           }finally{await b.close()}})().catch(e=>{console.error(String(e.message).slice(0,400));process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: header-consult-removal-evidence
+          path: evidence/header-consult-removal/
