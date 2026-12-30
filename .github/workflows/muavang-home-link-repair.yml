@@ -56,7 +56,7 @@ jobs:
            const productList=await getJSON(site+'/data/cms-products.json');
            const seedIds=['82720','82718','82716'];
            const originals=new Map();
-           for(const id of seedIds){let j;try{j=await getJSON(origin+'/wp-json/wc/store/v1/products/'+id)}catch{const r=await ctx.request.get(origin+'/wp-json/wc/v3/products/'+id,{headers,timeout:30000});assert.equal(r.status(),200,'native Woo product '+id);j=await r.json();assert.equal(j.status,'publish')}assert.equal(String(j.id),id);const src=j.images?.[0]?.src;assert.ok(src&&new URL(src).hostname===new URL(origin).hostname,'Missing canonical Woo image '+id);originals.set(id,src)}
+           for(const id of seedIds){let j;try{j=await getJSON(origin+'/wp-json/wc/store/v1/products/'+id)}catch{const r=await ctx.request.get(origin+'/wp-json/wc/v3/products/'+id,{headers,timeout:30000});assert.equal(r.status(),200,'native Woo product '+id);j=await r.json();assert.equal(j.status,'publish')}assert.equal(String(j.id),id);const raw=j.images?.[0]?.src;assert.ok(raw,'Missing canonical Woo image '+id);const src=new URL(raw,origin).href;assert.equal(new URL(src).hostname,new URL(origin).hostname,'Woo image origin '+id);originals.set(id,src);console.log('WOO_SOURCE',id,new URL(src).pathname)}
            const plans=[];
            for(const lang of ['vi','en']){
              const li=lang==='vi'?0:1,newsRoute=li?'/news':'/tin-tuc';
@@ -64,7 +64,7 @@ jobs:
              const productRows=seed.map(q=>{const href='/'+q.slugP[lang]+'/'+q.slug[lang];checkPaths.add(href);return {title:q.itemName[lang],image:img(originals.get(q._id),q.itemName[lang]),link:href,category:q.category[lang],group:'bap',description:q.itemDescriptionShort[lang],button_text:li?'View details':'Xem chi tiết'}});
              await gotoRetry(site+newsRoute);
              const postLinks=await p.locator('main a').evaluateAll(as=>as.filter(a=>a.querySelector('img')).map(a=>({href:a.getAttribute('href'),img:a.querySelector('img')?.getAttribute('src')})));
-             const newsRows=[];for(const item of [...new Map(postLinks.map(v=>[v.href,v])).values()].slice(0,3)){assert.ok(item.href.startsWith('/')&&item.img&&new URL(item.img).hostname===new URL(origin).hostname);const slug=item.href.replace(/^\//,'');const j=await getJSON(origin+'/wp-json/wp/v2/posts?slug='+encodeURIComponent(slug)+'&_fields=id,slug,status,title');assert.equal(j.length,1,'published post '+slug);assert.equal(j[0].status,'publish');assert.equal(j[0].slug,slug);await gotoRetry(site+item.href);const title=(await p.locator('main h1').first().innerText()).trim();assert.ok(title.length>3);newsRows.push({title,image:img(item.img,title),link:item.href,button_text:li?'Read article':'Đọc bài viết',category:li?'News':'Tin tức'});checkPaths.add(item.href)}
+             const newsRows=[];for(const item of [...new Map(postLinks.map(v=>[v.href,v])).values()].slice(0,3)){assert.ok(item.href.startsWith('/')&&item.img);item.img=new URL(item.img,origin).href;assert.equal(new URL(item.img).hostname,new URL(origin).hostname);const slug=item.href.replace(/^\//,'');const j=await getJSON(origin+'/wp-json/wp/v2/posts?slug='+encodeURIComponent(slug)+'&_fields=id,slug,status,title');assert.equal(j.length,1,'published post '+slug);assert.equal(j[0].status,'publish');assert.equal(j[0].slug,slug);await gotoRetry(site+item.href);const title=(await p.locator('main h1').first().innerText()).trim();assert.ok(title.length>3);newsRows.push({title,image:img(item.img,title),link:item.href,button_text:li?'Read article':'Đọc bài viết',category:li?'News':'Tin tức'});checkPaths.add(item.href)}
              assert.equal(newsRows.length,3);
              expected[lang]={products:productRows.map(({title,link})=>({title,link})),news:newsRows.map(({title,link})=>({title,link}))};
              for(const role of roles){const id='mv_ref_'+role+'_'+lang,x=await boot(id),t=x.table,rows=t.data;assert.ok(rows.length>=3&&rows.every(a=>a.length===rows[0].length));assert.ok(t.visibility.rows.length===rows.length);
@@ -115,7 +115,7 @@ jobs:
            }
            const linkResults=[];const all=[...links];for(let i=0;i<all.length;i+=6){await Promise.all(all.slice(i,i+6).map(async href=>{const url=new URL(href,site),r=await ctx.request.get(url.href,{timeout:45000});assert.equal(r.status(),200,href);assert.equal(new URL(r.url()).hostname,url.hostname,href+' wrong host');linkResults.push({href,status:r.status()})}))}
            write('qa-result.json',{build:runId,attempt,cases,links:linkResults,expected});console.log('ALL_LINKS_PASS',links.size,'QA',cases.length);
-           }finally{await b.close()}})().catch(e=>{console.error(String(e.message).split('\n')[0].slice(0,300));process.exitCode=1});
+           }finally{await b.close()}})().catch(e=>{console.error(String(e.stack||e.message).split('\n').slice(0,5).join('\n').slice(0,700));process.exitCode=1});
           JS
       - uses: actions/upload-artifact@v4
         if: always()
