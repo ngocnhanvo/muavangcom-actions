@@ -89,3 +89,5 @@ jobs:
           PY
 
 # Recheck signed overlay after native recovery and interrupted save response.
+
+# Read after successful native save and no signed publication.
