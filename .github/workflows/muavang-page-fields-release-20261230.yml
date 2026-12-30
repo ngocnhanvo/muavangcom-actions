@@ -27,6 +27,7 @@ jobs:
         with:
           node-version: '24'
       - name: Await the exact approved PHP release and browser CI
+        shell: bash
         run: |
           set -euo pipefail
           python3 - <<'PY'
