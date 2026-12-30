@@ -1,0 +1,149 @@
+name: MuaVang Live journal recovery PHP release
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-live-journal-release-20261230.yml']
+permissions:
+  contents: read
+concurrency:
+  group: muavang-wp-php-release
+  cancel-in-progress: false
+jobs:
+  wordpress-php:
+    if: github.repository == 'ngocnhanvo/muavangcom-actions' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout MUAVANG Actions deploy script
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Checkout only MUAVANG WordPress PHP main
+        uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-php
+          ref: ad4ce64c03341df70f1b05e7197aabb70dc39300
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: source-php
+          persist-credentials: false
+      - name: PHP syntax and tenant isolation
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "MUAVANG_RELEASED_PHP_SOURCE=$(git -C source-php rev-parse HEAD)"
+          test "$(git -C source-php rev-parse HEAD)" = ad4ce64c03341df70f1b05e7197aabb70dc39300
+          for f in storefront-proof account-login lostpass; do php -l "source-php/wp-content/themes/vibe-code-theme/inc/user/$f.php"; done
+          php -l source-php/wp-content/themes/vibe-code-theme/inc/checkout/checkout_endpoint.php
+          php source-php/tests/storefront-proof-fixture.php
+          php -l source-php/muavang-image-delta.php
+          php -l source-php/muavang-unzip.php
+          php source-php/tests/muavang-image-delta.php
+          php source-php/tests/muavang-static-delta.php
+          php source-php/tests/muavang-ftps-chunks.test.php | tee "$RUNNER_TEMP/muavang-ftps-chunk-test.log"
+          grep -q MUAVANG_FTPS_CHUNK_MERGE_PASS "$RUNNER_TEMP/muavang-ftps-chunk-test.log"
+          php source-php/tests/muavang-mini-events.test.php
+          php source-php/tests/muavang-live-build.test.php
+          for file in source-php/wp-content/plugins/github-trigger/esc-live-*.php; do php -l "$file"; done
+          php -l source-php/wp-content/plugins/github-trigger/vcs-build-trigger.php
+          php -l source-php/wp-content/mu-plugins/esc-github-trigger-config.php
+          php -l source-php/wp-content/mu-plugins/esc-seo-files.php
+          php -l source-php/wp-content/mu-plugins/esc-security-hardening.php
+          php source-php/tests/muavang-security-wordpress.test.php
+          php source-php/tests/muavang-tenant-isolation.test.php
+          php source-php/tests/muavang-agent-public-settings.test.php
+          php source-php/tests/muavang-ai-model-manager.test.php
+          php source-php/tests/muavang-editorial-ai.test.php
+          for f in source-php/wp-content/mu-plugins/muavang-ai-*.php; do php -l "$f"; done
+          php source-php/tests/muavang-agent-stream.test.php
+          php -l source-php/wp-content/mu-plugins/esc-zz-agent-rag.php
+          php -l source-php/wp-content/mu-plugins/esc-agent/src/Core/RagIndex.php
+          php -l source-php/wp-content/mu-plugins/muavang-rest-root-index-cache.php
+          php -l source-php/wp-content/mu-plugins/esc-product-media-revisions.php
+          php -l source-php/wp-content/mu-plugins/esc-product-preview-snapshot.php
+          php source-php/tests/muavang-local-rag.php
+          php -l source-php/wp-content/mu-plugins/esc-ai-connector.php
+          php -l source-php/wp-content/mu-plugins/esc-ai-oauth.php
+          php -l source-php/wp-content/mu-plugins/muavang-editorial-ai/actions.php
+          php -l source-php/wp-content/mu-plugins/muavang-editorial-ai/admin.php
+          php source-php/tests/muavang-mcp-connector.php
+          php source-php/tests/muavang-mcp-oauth.php
+          php source-php/tests/muavang-mcp-disabled.php
+          php source-php/tests/muavang-rest-product-parity.php
+          php source-php/tests/muavang-product-media-revisions.php
+          php source-php/tests/muavang-product-preview-snapshot.php
+          php -l source-php/wp-content/mu-plugins/esc-product-detail-fields.php
+          php source-php/tests/muavang-product-detail-fields.php
+          php source-php/wp-content/plugins/esc-table/tests/column-schema.test.php
+          php source-php/wp-content/plugins/esc-visual-builder/tests/item-fields-label.test.php
+          php -l source-php/wp-content/mu-plugins/esc-visual-builder-page-shortcut.php
+          php -l source-php/wp-content/mu-plugins/esc-multilingual-admin.php
+          php source-php/wp-content/mu-plugins/tests/muavang-builder-page-shortcut-regression.php
+          php source-php/wp-content/mu-plugins/tests/muavang-product-duplicate-language-regression.php
+          php source-php/wp-content/plugins/esc-visual-builder/tests/item-configured-input-types.test.php
+          php source-php/wp-content/plugins/esc-visual-builder/tests/section-visibility.test.php
+          php -l source-php/wp-content/plugins/esc-visual-builder/includes/page-fields.php
+          php -l source-php/wp-content/plugins/esc-visual-builder/includes/page-fields-ui.php
+          php source-php/wp-content/plugins/esc-visual-builder/tests/page-fields.test.php
+          php -l source-php/wp-content/plugins/esc-visual-builder/esc-visual-builder.php
+          php -l source-php/wp-content/plugins/esc-visual-builder/includes/item-section-ui.php
+          php -l source-php/wp-content/plugins/esc-visual-builder/includes/image-editor-ui.php
+          php -l source-php/wp-content/plugins/esc-visual-builder/includes/text-editor-ui.php
+          php -l source-php/wp-content/plugins/esc-visual-builder/includes/section-visibility.php
+          php source-php/wp-content/plugins/esc-visual-builder/tests/selection-skeleton.portable.test.php
+          node --test source-php/wp-content/plugins/esc-visual-builder/tests/loading-lifecycle.test.cjs
+          php source-php/wp-content/plugins/esc-visual-builder/tests/seasonal-settings-batch.php
+          php source-php/wp-content/plugins/esc-visual-builder/tests/seasonal-scheduler.test.php
+          php source-php/wp-content/plugins/esc-visual-builder/tests/entrypoint-includes.test.php
+          php source-php/wp-content/plugins/esc-visual-builder/tests/items-and-sections.test.php
+          php -l source-php/wp-content/plugins/github-trigger/tests/build-status-portable.test.php
+          php source-php/wp-content/plugins/github-trigger/tests/build-status-portable.test.php
+          test "$(cat source-php/muavang-unzip-v2.ready)" = 'MUAVANG_ASTRO_UNZIP_PROTOCOL=2'
+          python3 -m py_compile scripts/muavang-php-live-release.py
+      - name: Release only MUAVANG WordPress PHP files with protected FTPS
+        shell: bash
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          python3 scripts/muavang-php-live-release.py
+      - name: Probe configured WordPress unzip ready marker (NO BUILD)
+        shell: bash
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, ssl, time
+          from urllib.parse import urlsplit
+          from urllib.request import HTTPSHandler, HTTPRedirectHandler, Request, build_opener
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):
+                  return None
+          values=[]
+          for line in os.environ['ENV_FILE'].splitlines():
+              if line.strip().startswith('WC_URL='):
+                  values.append(line.split('=',1)[1].strip().strip('"').strip("'"))
+          if len(values)!=1:
+              raise RuntimeError('Expected one WordPress WC_URL in ENV_FILE')
+          parsed=urlsplit(values[0])
+          if not (parsed.scheme=='https' and parsed.hostname
+              and not parsed.username and not parsed.password and parsed.port in (None,443)
+              and parsed.path in ('','/') and not parsed.query and not parsed.fragment):
+              raise RuntimeError('Invalid WordPress HTTPS origin in ENV_FILE')
+          client=build_opener(HTTPSHandler(context=ssl.create_default_context()),NoRedirect)
+          url=parsed.geturl().rstrip('/')+'/muavang-unzip-v2.ready'
+          for attempt in range(3):
+              try:
+                  with client.open(Request(url,method='GET'),timeout=20) as response:
+                      if response.status==200 and response.read(100).strip()==b'MUAVANG_ASTRO_UNZIP_PROTOCOL=2':
+                          print('MUAVANG_WP_UNZIP_READY_MARKER=PASS')
+                          break
+              except Exception:
+                  pass
+              if attempt==2:
+                  raise RuntimeError('Configured WP unzip readiness endpoint unavailable')
+              time.sleep(3)
+          PY
