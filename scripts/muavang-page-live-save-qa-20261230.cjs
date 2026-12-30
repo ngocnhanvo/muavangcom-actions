@@ -6,7 +6,7 @@ await p.goto(admin+'/wp-login.php',{waitUntil:'domcontentloaded'});
 await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);await p.locator('#wp-submit').click();
 await p.waitForURL(u=>u.origin===admin&&u.pathname.includes('/wp-admin/'),{timeout:45000});
 await p.goto(admin+'/wp-admin/options-general.php?page=esc-live-build',{waitUntil:'domcontentloaded'});
-assert.equal(await p.locator('input[name=muavang_live_build_enabled]').isChecked(),true);
+assert.equal(await p.locator('input[type=checkbox][name=muavang_live_build_enabled]').isChecked(),true);
 const pub=await b.newPage();
 const endpoint=admin+'/wp-json/wp/v2/pages/82706';
 const nonce=await p.request.get(admin+'/wp-admin/admin-ajax.php?action=rest-nonce');
