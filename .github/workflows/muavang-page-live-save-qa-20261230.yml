@@ -39,7 +39,7 @@ jobs:
               time.sleep(7)
           else:raise RuntimeError('Release wait expired')
           PY
-      - name: Native same-value Page save, verify signed epoch and exact page snapshot
+      - name: Real Visual Builder SEO save, signed publication and exact restoration
         env:
           ENV_FILE: ${{ secrets.ENV_FILE }}
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
@@ -80,30 +80,47 @@ jobs:
           marker=read_json('client/muavang-live-release.json',4096)
           assert marker['commit']=='ce4781c8e8988e6dec63a84bb072ccebf4d58a61'
           print('CONTACT_MANIFEST_AND_SOURCE=PASS',flush=True)
+          from html.parser import HTMLParser
+          class Meta(HTMLParser):
+              def __init__(self): super().__init__();self.description=None
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if tag=='meta' and a.get('name','').lower()=='description':self.description=a.get('content')
+          def public_matches(plan,value):
+              req=urllib.request.Request(client+'/lien-he',headers={'User-Agent':'Mozilla/5.0','Cache-Control':'no-cache'})
+              with urllib.request.urlopen(req,timeout=30) as f:body=f.read().decode()
+              parser=Meta();parser.feed(body)
+              title=html.unescape(re.search(r'<title>(.*?)</title>',body,re.S).group(1)).strip()
+              return title==plan['title'].strip() and parser.description==value and all(x in body for x in plan['hero'].split())
+          def wait_published(prev,plan,value,started,phase):
+              for i in range(90):
+                  try:
+                      current=epoch()
+                      if current and current!=prev:
+                          overlay=read_json('../.muavang-live/current.json')
+                          if overlay and overlay.get('epoch')==current and overlay.get('baseRelease')==marker['release_id']:
+                              page=overlay.get('pageSnapshots',{}).get('/lien-he')
+                              if page and page.get('title')==plan['title'] and page.get('description')==value and public_matches(plan,value):
+                                  print(phase+'_SIGNED_PUBLIC_HTML=PASS; latency_ms='+str(round(time.time()*1000-started)),flush=True)
+                                  return
+                      if i%10==0:print(phase+'_POLL='+str(i),flush=True)
+                  except (OSError,ValueError) as e:print(phase+'_TRANSIENT='+type(e).__name__,flush=True)
+                  time.sleep(5)
+              raise RuntimeError(phase+' no matching signed Page overlay and public HTML')
           prev=epoch()
-          subprocess.run(['node','scripts/muavang-page-live-save-qa-20261230.cjs'],check=True)
-          expected=json.load(open('/tmp/mv-page-qa.json'))
-          for i in range(50):
-              current=epoch()
-              if current and current!=prev:
-                  overlay=read_json('../.muavang-live/current.json')
-                  if overlay and overlay.get('epoch')==current and overlay.get('baseRelease')==marker['release_id']:
-                      page=overlay.get('pageSnapshots',{}).get('/lien-he')
-                      if page and page.get('title')==expected['title'] and page.get('description')==expected['description']:
-                          print('SIGNED_PAGE_OVERLAY=PASS; latency_ms='+str(round(time.time()*1000-expected['started'])),flush=True)
-                          break
-              print('POLL='+str(i)+' EPOCH_CHANGED='+str(bool(current and current!=prev)),flush=True)
-              time.sleep(5)
-          else:raise RuntimeError('No signed Page overlay matching the native save')
+          checkpoint='/tmp/mv-page-qa.json'
+          try:
+              subprocess.run(['node','scripts/muavang-page-live-save-qa-20261230.cjs'],check=True)
+              plan=json.load(open(checkpoint))
+              wait_published(prev,plan,plan['changed'],plan['started'],'BUILDER_CHANGED')
+          finally:
+              if os.path.isfile(checkpoint):
+                  before_restore=epoch()
+                  subprocess.run(['node','scripts/muavang-page-live-save-qa-20261230.cjs','--restore'],check=True)
+                  plan=json.load(open(checkpoint))
+                  if 'restored' in plan:
+                      wait_published(before_restore,plan,plan['original'],plan['restored'],'BUILDER_RESTORED')
+                  else:assert public_matches(plan,plan['original']),'Public description not restored'
           final=runs();assert final[0]['id']==initial[0]['id'],'Unexpected new Full Build'
-          request=urllib.request.Request(client+'/lien-he',headers={'User-Agent':'Mozilla/5.0','Cache-Control':'no-cache'})
-          with urllib.request.urlopen(request,timeout=30) as f:body=f.read().decode()
-          title=html.unescape(re.search(r'<title>(.*?)</title>',body,re.S).group(1)).strip()
-          assert title==expected['title'].strip()
-          assert all(x in body for x in expected['hero'].split())
-          print('LIVE_PAGE_PUBLISHED=PASS; NO_FULL_BUILD=1; CONTENT_UNCHANGED=1',flush=True)
+          print('LIVE_PAGE_PUBLISHED=PASS; NO_FULL_BUILD=1; ORIGINAL_RESTORED=1',flush=True)
           PY
-
-# Retry pre-save selector after native manifest verification.
-
-# Post-reconciliation verification only; no additional Full Build.
