@@ -19,6 +19,16 @@ const item=f.locator('[data-esc-vb-page-field="'+field+'"]').first();
 await item.waitFor({state:'visible',timeout:60000});await item.click();
 await p.waitForFunction(key=>document.querySelector('#esc-vb-page-fields select').value===key&&!document.querySelector('#esc-vb-page-field-value').disabled,field);
 assert.equal(await item.getAttribute('data-esc-builder-selected'),'');
-console.log('NATIVE_PAGE_FIELD_PREVIEW_SELECT='+field+' PASS');}
+console.log('NATIVE_PAGE_FIELD_PREVIEW_SELECT='+field+' PASS');
+const other=field==='seo_title'?'seo_description':'seo_title';
+await select.selectOption(other);await p.waitForFunction(()=>!document.querySelector('#esc-vb-page-field-value').disabled);
+await item.scrollIntoViewIfNeeded();const iframeBox=await p.locator('#esc-vb-frame').boundingBox();const coords=await item.evaluate(node=>{
+ const walker=document.createTreeWalker(node,NodeFilter.SHOW_TEXT);let text;while((text=walker.nextNode())&&!text.textContent.trim()){};if(!text)throw Error('Missing field text');
+ const offset=text.textContent.search(/\S/);const range=document.createRange();range.setStart(text,offset);range.setEnd(text,Math.min(text.length,offset+5));const r=range.getBoundingClientRect();return {x:r.x,y:r.y+r.height/2,end:r.right};
+});
+await p.mouse.move(iframeBox.x+coords.x+1,iframeBox.y+coords.y);await p.mouse.down();await p.mouse.move(iframeBox.x+coords.end-1,iframeBox.y+coords.y,{steps:8});await p.mouse.up();
+await p.waitForFunction(key=>document.querySelector('#esc-vb-page-fields select').value===key&&!document.querySelector('#esc-vb-page-field-value').disabled,field);
+assert.equal(await item.getAttribute('data-esc-builder-selected'),'');assert.ok(await item.evaluate(()=>window.getSelection()?.toString().trim()));
+console.log('NATIVE_PAGE_FIELD_DRAG_SELECT='+field+' PASS');}
 console.log('MUAVANG_NATIVE_PAGE_FIELDS_LIVE=PASS; no_cms_write=true');
 }finally{await b.close()}})().catch(e=>{console.error(String(e.message).replace(/https?:\/\/\S+/g,'[url]').slice(0,250));process.exitCode=1});

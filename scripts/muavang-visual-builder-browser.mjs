@@ -33,7 +33,10 @@ const listenerStart = preview.indexOf('        document.addEventListener("click"
 const listenerEnd = preview.indexOf('\n        }, true);', listenerStart);
 assert(policyStart >= 0 && listenerStart > policyStart && listenerEnd > listenerStart,
   'Actual generic preview interaction contract is missing');
-const clickPolicy = preview.slice(policyStart, listenerEnd + '\n        }, true);'.length);
+const pageFieldStart = preview.indexOf('        function selectNativePageField(');
+const pageFieldEnd = preview.indexOf('        document.addEventListener("mouseup",event=>{\n          const data = selectedPageRange();', pageFieldStart);
+assert(pageFieldStart>=0 && pageFieldEnd>pageFieldStart,'Native Page text-selection adapter missing');
+const clickPolicy = preview.slice(pageFieldStart,pageFieldEnd) + preview.slice(policyStart, listenerEnd + '\n        }, true);'.length);
 const plugin = await readFile(path.join(php, 'wp-content/plugins/esc-visual-builder/esc-visual-builder.php'), 'utf8');
 for (const module of ['shared-menu', 'shared-footer', 'shared-footer-media', 'shared-footer-assets']) {
   assert(plugin.includes(`/includes/${module}.php`), `${module} is not wired into WordPress`);
@@ -86,7 +89,7 @@ try {
         hooks.installBuilderFooterSelection(document, value => events.footer.push(value), unavailable, true, (...value) => events.assets.push(value), true),
         hooks.installBuilderEditabilityCues(document, { sample_07: {} }, unavailable, true, true, true),
       ];
-      const fakeWindow = { parent: { postMessage: value => events.messages.push(value) } };
+      const fakeWindow = { getSelection: () => window.getSelection(), parent: { postMessage: value => events.messages.push(value) } };
       new Function('document', 'Element', 'window', 'parentOrigin', 'NodeFilter',
         'let selectionDispatched=false;\n' + policy)(document, Element, fakeWindow, 'https://admin.example.test', NodeFilter);
       document.getElementById('parent-toggle').addEventListener('click', event => {
@@ -121,6 +124,16 @@ try {
       assert.equal(await page.evaluate(()=>window.__events.messages.at(-1)?.type),'esc-vb-page-field-select');
       assert.equal(await page.evaluate(()=>window.__events.messages.at(-1)?.field),field);
       assert.equal(await page.getAttribute('#'+id,'data-esc-builder-selected'),'');
+      const before = await page.evaluate(()=>window.__events.messages.length);
+      const box = await page.locator('#'+id).evaluate(node=>{
+        const range=document.createRange();range.setStart(node.firstChild,0);range.setEnd(node.firstChild,6);
+        const rect=range.getBoundingClientRect();return {x:rect.x,y:rect.y+rect.height/2,end:rect.right};
+      });
+      await page.mouse.move(box.x+1,box.y);await page.mouse.down();await page.mouse.move(box.end-1,box.y,{steps:8});await page.mouse.up();
+      assert.ok(await page.evaluate(()=>window.getSelection()?.toString().trim()),name+': real drag must select text');
+      assert.equal(await page.evaluate(()=>window.__events.messages.length),before+1,name+': exactly one selected field message');
+      assert.equal(await page.evaluate(()=>window.__events.messages.at(-1)?.field),field);
+      await page.evaluate(()=>window.getSelection()?.removeAllRanges());
     }
     await page.hover('#unsupported');
     assert.equal(await page.locator('#esc-vb-editability-hint').isVisible(),false);
