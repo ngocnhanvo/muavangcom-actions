@@ -1,0 +1,89 @@
+name: MuaVang enable and verify Live Build (approved one-shot)
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-enable-live-20261230.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  check:
+    if: github.repository == 'ngocnhanvo/muavangcom-actions' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Enable native WordPress Live Build and observe real pending Page publication
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict');
+          const delay=ms=>new Promise(r=>setTimeout(r,ms));
+          const norm=s=>(s||'').trim().replace(/\s+/g,' ');
+          async function fullRuns(){
+            const u='https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/workflows/muavang-production-deploy.yml/runs?per_page=10';
+            const r=await fetch(u,{headers:{Authorization:'Bearer '+process.env.GH_TOKEN,Accept:'application/vnd.github+json'}});
+            assert.equal(r.status,200);return (await r.json()).workflow_runs;
+          }
+          (async()=>{const admin='https://admin.muavang.ap.vn',site='https://muavang.ap.vn',settings=admin+'/wp-admin/options-general.php?page=esc-live-build',b=await chromium.launch({headless:true});try{
+          const runs=await fullRuns();assert.ok(runs.every(x=>x.status==='completed'),'Active Full Build: do not change setting while deploying');
+          const latestFull=runs[0]?.id;
+          const p=await b.newPage();
+          await p.goto(admin+'/wp-login.php',{waitUntil:'domcontentloaded'});
+          await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);
+          await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);
+          await p.locator('#wp-submit').click();
+          await p.waitForURL(u=>u.origin===admin&&u.pathname.includes('/wp-admin/'),{timeout:45000});
+          const wp=async()=>{
+            const r=await p.request.get(admin+'/wp-json/wp/v2/pages/82706?_fields=id,slug,yoast_head_json,modified');
+            assert.equal(r.status(),200);const w=await r.json();assert.equal(w.id,82706);assert.equal(w.slug,'lien-he');assert.ok(norm(w.yoast_head_json?.title));return w;
+          };
+          const target=await wp();
+          const pub=await b.newPage();
+          const readPublic=async()=>{
+            await pub.goto(site+'/lien-he',{waitUntil:'domcontentloaded',timeout:20000});
+            return pub.evaluate(()=>({title:document.title,description:document.querySelector('meta[name=description]')?.content||''}));
+          };
+          const before=await readPublic();
+          console.log('CONTACT_TITLE_MATCH_BEFORE='+Number(norm(before.title)===norm(target.yoast_head_json.title)));
+          await p.goto(settings,{waitUntil:'domcontentloaded'});
+          const c=p.locator('input[type=checkbox][name=muavang_live_build_enabled]');
+          assert.equal(await c.count(),1);
+          console.log('LIVE_ENABLED_BEFORE='+Number(await c.isChecked()));
+          const t=Date.now();
+          if(!await c.isChecked()){
+            await c.check();
+            await Promise.all([p.waitForNavigation({waitUntil:'domcontentloaded',timeout:45000}),p.locator('form').filter({has:c}).locator('input[type=submit]').click()]);
+          }
+          await p.goto(settings,{waitUntil:'domcontentloaded'});
+          assert.equal(await c.isChecked(),true,'WordPress did not persist Live Build ON; compatible baseline may be absent');
+          console.log('LIVE_ENABLED_PERSISTED=1');
+          let matched=false;
+          for(let i=0;i<36;i++){
+            const actual=await readPublic();
+            const current=await wp();
+            if(current.modified!==target.modified||norm(current.yoast_head_json.title)!==norm(target.yoast_head_json.title))
+              throw Error('Page changed concurrently; cannot attribute this publication');
+            const titleMatch=norm(actual.title)===norm(target.yoast_head_json.title);
+            const descMatch=norm(actual.description)===norm(target.yoast_head_json.description);
+            console.log('POLL='+i+' TITLE='+Number(titleMatch)+' DESC='+Number(descMatch));
+            if(titleMatch&&descMatch){matched=true;break;}
+            await delay(5000);
+          }
+          const afterRuns=await fullRuns();assert.equal(afterRuns[0]?.id,latestFull,'Full Build changed during check');
+          console.log('NO_FULL_BUILD=1');
+          assert.ok(matched,'Pending Page SEO was not published via Live Build within observation window');
+          console.log('PENDING_CONTACT_LIVE_PASS elapsed_ms='+String(Date.now()-t));
+          }finally{await b.close()}})().catch(e=>{console.error(String(e.message).replace(/https?:\/\/\S+/g,'[url]').slice(0,240));process.exitCode=1});
+          JS
