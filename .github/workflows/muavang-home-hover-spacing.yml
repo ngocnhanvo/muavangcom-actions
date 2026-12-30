@@ -1,0 +1,47 @@
+name: Mua Vang home product hover spacing QA
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-home-hover-spacing.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Verify card inset in real browser
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict');
+          (async()=>{const b=await chromium.launch();try{
+            for(const width of [1440,1920,390]){
+              const p=await b.newPage({viewport:{width,height:900},hasTouch:width<600,isMobile:width<600});
+              await p.goto('https://muavang.ap.vn/',{waitUntil:'domcontentloaded'});
+              const card=p.locator('.mv-reference #giong .product').filter({hasText:'Cẩm Tú F1'}).first();
+              await card.waitFor({timeout:30000});await card.scrollIntoViewIfNeeded();await p.waitForTimeout(600);
+              if(width>=600)await card.hover();
+              await p.waitForTimeout(300);
+              const m=await card.evaluate(e=>{const c=e.getBoundingClientRect(),i=e.querySelector('img').getBoundingClientRect(),s=e.querySelector('.body').getBoundingClientRect(),st=getComputedStyle(e);return {left:i.left-c.left,right:c.right-i.right,top:i.top-c.top,textLeft:s.left-c.left,shadow:st.boxShadow,overflow:document.documentElement.scrollWidth-innerWidth}});
+              console.log('HOVER_GEOMETRY '+width+' '+JSON.stringify(m));
+              assert(m.left>=7&&m.right>=7&&m.top>=7&&m.textLeft>=7,'Card contents touch the hover edge');assert(m.overflow<=1,'Horizontal overflow');
+              if(width>=600)assert.notEqual(m.shadow,'none');
+              await p.screenshot({path:'hover-'+width+'.png'});await p.close();
+            }
+          }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hover-screenshots
+          path: hover-*.png
