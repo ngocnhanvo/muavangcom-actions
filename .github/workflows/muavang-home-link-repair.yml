@@ -1,0 +1,124 @@
+name: Mua Vang repair homepage links
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-home-link-repair.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: muavang-home-link-repair
+  cancel-in-progress: false
+jobs:
+  scoped-cms-and-qa:
+    if: github.repository == 'ngocnhanvo/muavangcom-actions'
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Repair verified native ESC Tables and test published links
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict'),fs=require('node:fs'),crypto=require('node:crypto');
+          const origin='https://admin.muavang.ap.vn', site='https://muavang.ap.vn';
+          const ids=['mv_ref_header_vi','mv_ref_header_en'], output='evidence/home-link-repair';
+          const mkdir=()=>fs.mkdirSync(output,{recursive:true});
+          const write=(name,value)=>fs.writeFileSync(output+'/'+name,JSON.stringify(value,null,2));
+          const hash=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
+          const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+          const api='https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions';
+          async function gh(endpoint){const r=await fetch(api+endpoint,{headers:{Authorization:'Bearer '+process.env.GITHUB_TOKEN,Accept:'application/vnd.github+json'},signal:AbortSignal.timeout(15000)});assert.ok(r.ok,'GitHub status '+r.status);return r.json()}
+          const runs=async()=>(await gh('/workflows/muavang-production-deploy.yml/runs?event=repository_dispatch&per_page=20')).workflow_runs;
+          (async()=>{mkdir();const b=await chromium.launch({headless:true}),ctx=await b.newContext({viewport:{width:1440,height:1000}}),p=await ctx.newPage();try{
+           const oldRuns=await runs();assert.ok(!oldRuns.some(r=>r.status!=='completed'),'Production build already active; no write');
+           const before=await p.goto(site+'/?qa='+Date.now(),{waitUntil:'domcontentloaded',timeout:60000});assert.equal(before.status(),200);
+           async function gotoRetry(url){for(let i=0;i<3;i++){try{const resp=await p.goto(url,{waitUntil:'domcontentloaded',timeout:45000});if(resp&&resp.status()<400)return;console.log('Retry navigation HTTP',resp?.status()||0)}catch(e){console.log('Retry navigation transport',i+1)}await sleep(2500*(i+1))}throw Error('Navigation failed: '+new URL(url).pathname)}
+           let logged=false;for(let a=0;a<3;a++){try{await gotoRetry(origin+'/wp-login.php');if(p.url().includes('/wp-admin/')){logged=true;break}await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME,{timeout:15000});await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD,{timeout:15000});await p.locator('#wp-submit').click({timeout:15000,noWaitAfter:true});await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:30000});logged=true;break}catch(e){console.log('Login retry',a+1,String(e.message).split('\n')[0].slice(0,100));if(a<2)await sleep(3000*(a+1))}}assert.ok(logged,'Admin login unavailable');
+           const nr=await ctx.request.get(origin+'/wp-admin/admin-ajax.php?action=rest-nonce');const nonce=(await nr.text()).trim();assert.match(nonce,/^[a-f0-9]{10}$/i);const headers={'X-WP-Nonce':nonce};
+           async function rest(id){for(let i=0;i<4;i++){let r;try{r=await ctx.request.get(origin+'/wp-json/tablepress/v1/table/'+id,{headers,timeout:30000});}catch(e){if(i===3)throw Error('REST transport '+id);console.log('RETRY REST transport '+id);await sleep(2000*(i+1));continue}if([429,502,503,504].includes(r.status())&&i<3){console.log('RETRY REST HTTP '+r.status());await sleep(2000*(i+1));continue}assert.equal(r.status(),200,'REST '+id);const j=await r.json();assert.equal(j.success,true);return j}}
+           async function boot(id){await gotoRetry(origin+'/wp-admin/admin.php?page=tablepress&action=edit&table_id='+id);await p.waitForFunction(()=>window.tp?.table?.data&&window.tp?.columnSchema?.revision);const x=await p.evaluate(()=>({table:window.tp.table,nonce:window.tp.nonces.edit_table,revision:window.tp.columnSchema.revision}));assert.equal(x.table.id,id);assert.match(x.nonce,/^[a-z0-9]{10}$/i);return x}
+           const roles=['header','footer','categories_heading','categories','category_links','products_heading','products','intro','services_heading','services','news_heading','news','contact'];
+           const maps={
+             '/san-pham.html':['/san-pham','/products'],'/hat-giong-ngo-nep':['/san-pham/hat-giong-bap-nep-lai','/products/waxy-corn-hybrid-seeds'],'/hat-giong-bap-my':['/san-pham/hat-giong-bap-ngot-lai','/products/sweet-corn-hybrid-seeds'],'/hat-giong-rau-cu':['/san-pham/hat-giong-rau-lai-f1','/products/hybrid-vegetable-seeds'],'/hat-giong-lua':['/san-pham/hat-giong-lua','/products/rice-inbred-and-hybrid-seeds'],'/hat-giong-hoa':['/san-pham/hat-giong-hoa-cao-cap','/products/hybrid-flower-seeds'],'/hat-giong-co':['/san-pham/hat-giong-co-cho-gia-suc','/products/hybrid-forage-seeds'],'/phan-bon':['/san-pham/phan-bon-cao-cap','/products/high-quality-fertilizers'],'/thuoc-tru-sau':['/san-pham/thuoc-bao-ve-thuc-vat','/products/pesticides'],'/may-cong-nghiep':['/san-pham/nong-san-huu-co','/products/organic-agricultural-produces'],'/danh-muc-hat-giong':['/san-pham/danh-muc-hat-giong','/products/seed-portfolio'],'/gioi-thieu.html':['/gioi-thieu','/about-us'],'/dich-vu.html':['/dich-vu','/services'],'/dich-vu-cham-soc-cay-bonsai':['/dich-vu','/services'],'/truyen-thong-khuyen-nong':['/dich-vu','/services'],'/sach-nong-nghiep':['/dich-vu','/services'],'/tu-van-khoa-hoc':['/dich-vu','/services'],'/tin-tuc.html':['/tin-tuc','/news'],'/lien-he.html':['/lien-he','/contact'],'/kien-thuc.html':['/kien-thuc-nha-nong','/farming-knowledge']
+           };
+           const headerAnchors={'#':['/','/home'],'#gioithieu':['/gioi-thieu','/about-us'],'#sanpham':['/san-pham','/products'],'#dichvu':['/dich-vu','/services'],'#tintuc':['/tin-tuc','/news'],'#lienhe':['/lien-he','/contact']};
+           const escaped=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+           const img=(src,alt)=>'<img src="'+escaped(src)+'" alt="'+escaped(alt)+'" />';
+           const checkPaths=new Set(),expected={};
+           async function getJSON(url){const r=await ctx.request.get(url,{timeout:30000});assert.equal(r.status(),200,'JSON '+new URL(url).pathname);return r.json()}
+           const productList=await getJSON(site+'/data/cms-products.json');
+           const seedIds=['82720','82718','82716'];
+           const originals=new Map();
+           for(const id of seedIds){let j;try{j=await getJSON(origin+'/wp-json/wc/store/v1/products/'+id)}catch{const r=await ctx.request.get(origin+'/wp-json/wc/v3/products/'+id,{headers,timeout:30000});assert.equal(r.status(),200,'native Woo product '+id);j=await r.json();assert.equal(j.status,'publish')}assert.equal(String(j.id),id);const src=j.images?.[0]?.src;assert.ok(src&&new URL(src).hostname===new URL(origin).hostname,'Missing canonical Woo image '+id);originals.set(id,src)}
+           const plans=[];
+           for(const lang of ['vi','en']){
+             const li=lang==='vi'?0:1,newsRoute=li?'/news':'/tin-tuc';
+             const seed=seedIds.map(id=>productList.find(q=>q._id===id)).filter(q=>q&&q.slugP?.[lang]===(li?'products':'san-pham'));assert.equal(seed.length,li?2:3);
+             const productRows=seed.map(q=>{const href='/'+q.slugP[lang]+'/'+q.slug[lang];checkPaths.add(href);return {title:q.itemName[lang],image:img(originals.get(q._id),q.itemName[lang]),link:href,category:q.category[lang],group:'bap',description:q.itemDescriptionShort[lang],button_text:li?'View details':'Xem chi tiết'}});
+             await gotoRetry(site+newsRoute);
+             const postLinks=await p.locator('main a').evaluateAll(as=>as.filter(a=>a.querySelector('img')).map(a=>({href:a.getAttribute('href'),img:a.querySelector('img')?.getAttribute('src')})));
+             const newsRows=[];for(const item of [...new Map(postLinks.map(v=>[v.href,v])).values()].slice(0,3)){assert.ok(item.href.startsWith('/')&&item.img&&new URL(item.img).hostname===new URL(origin).hostname);const slug=item.href.replace(/^\//,'');const j=await getJSON(origin+'/wp-json/wp/v2/posts?slug='+encodeURIComponent(slug)+'&_fields=id,slug,status,title');assert.equal(j.length,1,'published post '+slug);assert.equal(j[0].status,'publish');assert.equal(j[0].slug,slug);await gotoRetry(site+item.href);const title=(await p.locator('main h1').first().innerText()).trim();assert.ok(title.length>3);newsRows.push({title,image:img(item.img,title),link:item.href,button_text:li?'Read article':'Đọc bài viết',category:li?'News':'Tin tức'});checkPaths.add(item.href)}
+             assert.equal(newsRows.length,3);
+             expected[lang]={products:productRows.map(({title,link})=>({title,link})),news:newsRows.map(({title,link})=>({title,link}))};
+             for(const role of roles){const id='mv_ref_'+role+'_'+lang,x=await boot(id),t=x.table,rows=t.data;assert.ok(rows.length>=3&&rows.every(a=>a.length===rows[0].length));assert.ok(t.visibility.rows.length===rows.length);
+               let data=rows.map(a=>a.slice()),visibility=JSON.parse(JSON.stringify(t.visibility));let changes=0;
+               if(role==='products'||role==='news'){
+                 const replacement=role==='products'?productRows:newsRows;assert.ok(rows[0].every(k=>Object.hasOwn(replacement[0],k)),id+' unexpected schema');data=[...rows.slice(0,2),...replacement.map(q=>rows[0].map(k=>q[k]))];visibility.rows=[...visibility.rows.slice(0,2),...replacement.map(()=>visibility.rows[2])];changes=rows.length-2;
+               }else for(let i=2;i<data.length;i++)for(let j=0;j<data[i].length;j++){
+                 const field=rows[0][j],v=data[i][j];if(!['link','button_link','secondary_link'].includes(field)||typeof v!=='string')continue;
+                 let target;try{const u=new URL(v);if(['muavang.com','www.muavang.com'].includes(u.hostname))target=maps[u.pathname.replace(/\/$/,'')]?.[li]}catch{}
+                 if(role==='header'&&headerAnchors[v])target=headerAnchors[v][li];
+                 if(target&&target!==v){data[i][j]=target;checkPaths.add(target);changes++}
+                 if((role!=='footer'||field==='link')&&/^https?:\/\/(www\.)?muavang\.com(?:\/|$)/i.test(data[i][j]))throw Error('Unmapped legacy link: '+id+' '+data[i][j]);
+               }
+               if(hash(data)!==hash(rows)){plans.push({id,before:t,data,visibility,changes});console.log('PLAN',id,changes,rows.length,'->',data.length)}
+             }
+           }
+           write('backup.json',plans.map(x=>({id:x.id,table:x.before})));write('expected.json',expected);
+           for(const path of checkPaths){const r=await ctx.request.get(site+path,{timeout:30000});assert.equal(r.status(),200,'target '+path);assert.equal(new URL(r.url()).hostname,new URL(site).hostname,'target redirect '+path)}
+           console.log('TARGET_PREFLIGHT_PASS',checkPaths.size, 'native tables',plans.length);
+           assert.ok(plans.length>0,'No planned changes');
+           let changed=0;
+           for(const plan of plans){const x=await boot(plan.id);assert.equal(hash(x.table.data),hash(plan.before.data),'Concurrent table change '+plan.id);assert.equal(hash(x.table.visibility),hash(plan.before.visibility),'Concurrent visibility change');assert.equal(hash(x.table.options),hash(plan.before.options),'Concurrent option change');
+           const form={action:'tablepress_save_table',_ajax_nonce:x.nonce,esc_column_revision:x.revision,'tablepress[id]':plan.id,'tablepress[new_id]':plan.id,'tablepress[name]':x.table.meta.name,'tablepress[description]':x.table.meta.description,'tablepress[data]':JSON.stringify(plan.data),'tablepress[options]':JSON.stringify(x.table.options),'tablepress[visibility]':JSON.stringify(plan.visibility),'tablepress[number][rows]':String(plan.data.length),'tablepress[number][columns]':String(plan.data[0].length)};
+           const response=await ctx.request.post(origin+'/wp-admin/admin-ajax.php',{form,timeout:60000});assert.equal(response.status(),200,'save HTTP '+plan.id);const result=await response.json();assert.equal(result.success,true,'Native save failed '+plan.id);
+           const after=await boot(plan.id);assert.deepEqual(after.table.data,plan.data);assert.deepEqual(after.table.visibility,plan.visibility);changed++;console.log('NATIVE_READBACK_PASS',plan.id);
+           }
+           write('cms-result.json',{changed,targets:checkPaths.size});
+           const beforeBuild=await runs();assert.ok(!beforeBuild.some(r=>r.status!=='completed'),'Production build already active after save; do not duplicate');
+           const priorIds=new Set(beforeBuild.map(r=>r.id)),start=Date.now();
+           require('node:child_process').execFileSync(process.execPath,['scripts/muavang-subpage-trigger-build.cjs'],{stdio:'inherit',timeout:120000});
+           let run;while(Date.now()-start<120000){const matches=(await runs()).filter(r=>!priorIds.has(r.id)&&Date.parse(r.created_at)>=start-5000&&r.head_branch==='main');assert.ok(matches.length<=1,'Ambiguous production run');if(matches.length===1){run=matches[0];break}await sleep(5000)}
+           assert.ok(run,'Production run not found');const runId=run.id,attempt=run.run_attempt;console.log('BUILD_TRIGGERED',runId,attempt,run.html_url);
+           const deadline=Date.now()+15*60*1000;while(Date.now()<deadline){run=await gh('/runs/'+runId);assert.equal(run.run_attempt,attempt);console.log('BUILD',runId,run.status,run.conclusion||'',Math.round((Date.now()-start)/1000)+'s');if(run.status==='completed'){assert.equal(run.conclusion,'success','BUILD_FAILED '+runId);break}await sleep(15000)}assert.equal(run.status,'completed','BUILD_TIMEOUT');console.log('BUILD_SUCCESS',runId);
+           const cases=[],links=new Set();
+           for(const route of ['/','/home','/about-us'])for(const width of [1440,390]){
+             await p.setViewportSize({width,height:900});await gotoRetry(site+route+'?qa='+Date.now());const lang=route==='/'?'vi':'en';
+             const logo=await p.locator('header.head a.logo').getAttribute('href');assert.equal(logo,lang==='vi'?'/':'/home','logo '+route);
+             if(route!=='/about-us'){
+               const a=await p.locator('a[href]').evaluateAll(as=>as.map(a=>({href:a.getAttribute('href'),label:a.innerText.trim()})));
+               const bad=a.filter(x=>/^https?:\/\/(www\.)?muavang\.com(?:\/|$)/i.test(x.href));assert.deepEqual(bad,[],'legacy links '+route);
+               for(const product of expected[lang].products){const card=p.locator('.product').filter({has:p.locator('a[href="'+product.link+'"]')});assert.equal(await card.count(),1);assert.equal((await card.locator('h3').innerText()).trim(),product.title)}
+               for(const post of expected[lang].news){const card=p.locator('.news').filter({has:p.locator('a[href="'+post.link+'"]')});assert.equal(await card.count(),1);assert.equal((await card.locator('h3').innerText()).trim(),post.title)}
+               for(const {href} of a){if(href.startsWith('/')&&!href.startsWith('//'))links.add(href);else if(href.startsWith('#')&&href!=='#')assert.ok(await p.evaluate(h=>!!document.getElementById(h.slice(1)),href),'anchor '+href)}
+               await p.locator('.products').first().scrollIntoViewIfNeeded();await p.waitForTimeout(300);await p.locator('.newsgrid').first().scrollIntoViewIfNeeded();await p.waitForTimeout(300);
+             }
+             assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'overflow '+route);
+             await p.screenshot({path:output+'/'+(route==='/'?'home-vi':route.slice(1))+'-'+width+'.png',fullPage:true});cases.push({route,width,pass:true});console.log('QA_PASS',route,width)
+           }
+           const linkResults=[];const all=[...links];for(let i=0;i<all.length;i+=6){await Promise.all(all.slice(i,i+6).map(async href=>{const url=new URL(href,site),r=await ctx.request.get(url.href,{timeout:45000});assert.equal(r.status(),200,href);assert.equal(new URL(r.url()).hostname,url.hostname,href+' wrong host');linkResults.push({href,status:r.status()})}))}
+           write('qa-result.json',{build:runId,attempt,cases,links:linkResults,expected});console.log('ALL_LINKS_PASS',links.size,'QA',cases.length);
+           }finally{await b.close()}})().catch(e=>{console.error(String(e.message).split('\n')[0].slice(0,300));process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: home-link-repair-evidence
+          path: evidence/home-link-repair/
