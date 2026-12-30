@@ -1,0 +1,21 @@
+name: Page Live Build regression
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-page-live-regression-20261230.yml']
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          ref: cb9d534b12dc59fb6d678ef272940263a1080b3c
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tests/muavang-live-build.test.mjs
