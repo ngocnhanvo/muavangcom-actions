@@ -29,13 +29,7 @@ jobs:
           const sleep=ms=>new Promise(r=>setTimeout(r,ms));
           (async()=>{const b=await chromium.launch({headless:true}),ctx=await b.newContext(),p=await ctx.newPage();try{
             await ctx.route('**/*',r=>['image','font','media','stylesheet'].includes(r.request().resourceType())?r.abort():r.continue());
-            await p.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded',timeout:60000});
-            await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);
-            await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);
-            await p.locator('#wp-submit').click();
-            await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:45000});
-            const nr=await ctx.request.get(origin+'/wp-admin/admin-ajax.php?action=rest-nonce');const nonce=(await nr.text()).trim();assert.match(nonce,/^[a-f0-9]{10}$/i);
-            async function read(url){let last;for(let a=0;a<3;a++){try{const r=await ctx.request.get(url,{headers:{'X-WP-Nonce':nonce},timeout:30000});assert.equal(r.status(),200);return r}catch(e){last=e;await sleep(1500*(a+1))}}throw last}
+            async function read(url){let last;for(let a=0;a<3;a++){try{const r=await ctx.request.get(url,{timeout:30000});assert.equal(r.status(),200);return r}catch(e){last=e;await sleep(1500*(a+1))}}throw last}
             let rows=[],total=1;
             for(let page=1;page<=total;page++){const r=await read(origin+'/wp-json/wp/v2/pages?status=publish&per_page=100&page='+page+'&_fields=id,slug,modified_gmt,title,acf,yoast_head_json,content,excerpt');total=Number(r.headers()['x-wp-totalpages']||1);rows.push(...await r.json())}
             assert.ok(rows.length>0);assert.equal(new Set(rows.map(x=>x.id)).size,rows.length);
@@ -43,6 +37,9 @@ jobs:
             const items=rows.map(x=>({id:x.id,slug:x.slug,lang:x.acf?.product_lang?.value||x.acf?.product_lang||'vi',key:x.acf?.key,action:x.acf?.action,title:strip(x.title?.rendered),seoTitle:x.yoast_head_json?.title,seoDesc:x.yoast_head_json?.description,robot:x.yoast_head_json?.robots,content:strip(x.content?.rendered).slice(0,400)}));
             for(const x of items)console.log('PAGE',JSON.stringify(x));
             fs.mkdirSync('evidence',{recursive:true});fs.writeFileSync('evidence/inventory.json',JSON.stringify(items,null,2));
+            let logged=false;
+            for(let a=0;a<3;a++){try{await p.goto(origin+'/wp-login.php',{waitUntil:'commit',timeout:25000});if(p.url().includes('/wp-admin/')){logged=true;break}await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME,{timeout:15000});await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD,{timeout:15000});await p.locator('#wp-submit').click({timeout:15000,noWaitAfter:true});await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:30000,waitUntil:'commit'});logged=true;break}catch(e){console.log('LOGIN_RETRY',a+1,new URL(p.url()).pathname,String(e.message).split('\n')[0].slice(0,120));await sleep(2500*(a+1))}}
+            assert.ok(logged,'WordPress admin login unavailable');
             const sample=rows.find(x=>x.acf?.key==='home')||rows[0];
             await p.goto(origin+'/wp-admin/post.php?post='+sample.id+'&action=edit',{waitUntil:'domcontentloaded',timeout:60000});
             await p.waitForTimeout(2500);
