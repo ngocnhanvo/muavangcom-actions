@@ -34,7 +34,8 @@ jobs:
         working-directory: astro
         run: |
           pnpm install --frozen-lockfile
-          pnpm run test:run
+          pnpm exec vitest run --exclude tests/contact-form.node.test.mjs --exclude tests/muavang-editorial-listing.node.test.mjs --exclude tests/muavang-font-contract.node.test.mjs --exclude tests/muavang-header-menu.node.test.mjs --exclude tests/muavang-lcp-images.node.test.mjs --exclude tests/muavang-services.node.test.mjs --exclude tests/service-media-layout.node.test.mjs --exclude src/lib/wordpress/builderInfoBindings.test.mjs
+          node --test tests/contact-form.node.test.mjs tests/muavang-editorial-listing.node.test.mjs tests/muavang-font-contract.node.test.mjs tests/muavang-header-menu.node.test.mjs tests/muavang-lcp-images.node.test.mjs tests/muavang-services.node.test.mjs tests/service-media-layout.node.test.mjs src/lib/wordpress/builderInfoBindings.test.mjs tests/muavang-live-build.test.mjs tests/muavang-seasonal-engine.node.test.mjs tests/muavang-image-retry.node.test.mjs tests/muavang-product-freshness.node.test.mjs tests/muavang-category-compile.node.test.mjs tests/muavang-product-preview.node.test.mjs
       - name: Native production build and public crawler image QA
         env:
           WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
