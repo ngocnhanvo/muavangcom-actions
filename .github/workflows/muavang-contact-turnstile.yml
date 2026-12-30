@@ -1,4 +1,4 @@
-name: Mua Vang Contact Turnstile production QA
+name: Mua Vang Contact Turnstile source and production QA
 on:
   push:
     branches: [main]
@@ -7,7 +7,39 @@ permissions:
   contents: read
   actions: read
 jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: aaa2ac61d155e90d72fdd91921c9911426dd9c7e
+          fetch-depth: 0
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - name: Verify regression failed before implementation
+        run: |
+          git worktree add --detach /tmp/mv-contact-red 29ff7796bbae870ef22479481b80a3459c731f2c
+          set +e
+          (cd /tmp/mv-contact-red && node --test tests/muavang-contact-turnstile.node.test.mjs) >/tmp/mv-contact-red.log 2>&1
+          status=$?
+          set -e
+          test "$status" -ne 0
+          grep -q 'Provider onload callback must be registered' /tmp/mv-contact-red.log
+          echo TURNSTILE_RED_CONFIRMED
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec vitest run --exclude '**/*.node.test.mjs' --exclude 'src/lib/wordpress/builderInfoBindings.test.mjs'
+      - run: node --test tests/*.node.test.mjs tests/muavang-live-build.test.mjs src/lib/wordpress/builderInfoBindings.test.mjs
   qa:
+    needs: source
     runs-on: ubuntu-latest
     timeout-minutes: 25
     container:
@@ -20,22 +52,43 @@ jobs:
         with:
           node-version: '24'
       - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
-      - name: Verify already successful immutable production deployment
+      - name: Trigger existing native Build Website after source gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+          CODE_ONLY_REBUILD: '1'
+        run: |
+          python3 - <<'PY'
+          import json,os,urllib.request,datetime
+          url='https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/workflows/muavang-production-deploy.yml/runs?per_page=20'
+          with urllib.request.urlopen(urllib.request.Request(url,headers={'Authorization':'Bearer '+os.environ['GH_TOKEN']}),timeout=20) as f:r=json.load(f)['workflow_runs']
+          assert all(x['status']=='completed' for x in r),'Existing Full Build active'
+          with open(os.environ['GITHUB_ENV'],'a') as f:f.write('MV_BUILD_START='+datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')+'\n')
+          PY
+          node scripts/muavang-subpage-trigger-build.cjs
+      - name: Wait for existing production pipeline
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           python3 - <<'PY'
-          import json,os,time,urllib.request
-          url='https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/runs/52789860050'
-          for i in range(5):
+          import os,json,time,urllib.request
+          url='https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/workflows/muavang-production-deploy.yml/runs?event=repository_dispatch&per_page=20'
+          for i in range(140):
               try:
-                  with urllib.request.urlopen(urllib.request.Request(url,headers={'Authorization':'Bearer '+os.environ['GH_TOKEN']}),timeout=20) as f:r=json.load(f)
-                  assert r['conclusion']=='success' and r['event']=='repository_dispatch' and r['head_sha']=='731b2d8c5b1e60a625aa95691a10a8ed635dffa2'
-                  print('MUAVANG_FULL_BUILD_PASS=52789860050')
-                  break
+                  with urllib.request.urlopen(urllib.request.Request(url,headers={'Authorization':'Bearer '+os.environ['GH_TOKEN']}),timeout=20) as f:r=json.load(f)['workflow_runs']
               except OSError:
-                  if i==4: raise
-                  time.sleep(3)
+                  time.sleep(6)
+                  continue
+              m=[x for x in r if x['created_at']>=os.environ['MV_BUILD_START']]
+              if m:
+                  assert len(m)==1
+                  if m[0]['status']=='completed':
+                      assert m[0]['conclusion']=='success','Production build failed'
+                      print('MUAVANG_FULL_BUILD_PASS='+str(m[0]['id']))
+                      break
+              time.sleep(6)
+          else:raise RuntimeError('Production deploy timeout')
           PY
       - name: Configure existing native Contact Form 7 Turnstile and verify readback
         env:
