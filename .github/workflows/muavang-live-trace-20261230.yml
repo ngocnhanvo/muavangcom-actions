@@ -87,3 +87,5 @@ jobs:
               print('READ_ONLY_TRACE_DONE')
           finally:ftp.quit()
           PY
+
+# Recheck signed overlay after native recovery and interrupted save response.
