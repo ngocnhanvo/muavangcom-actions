@@ -18,6 +18,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - uses: actions/download-artifact@v4
+        with:
+          name: page-seo-evidence
+          run-id: 52685154582
+          github-token: ${{ github.token }}
+          path: previous-evidence
       - name: Save native Yoast titles and descriptions; verify WordPress and live HTML
         env:
           WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
@@ -52,6 +58,15 @@ jobs:
             const repair=await ctx.request.post(origin+'/wp-json/wp/v2/pages/82836',{headers,data:{acf:{origin_page_id:null}},timeout:30000});assert.equal(repair.status(),200,'Restore nullable ACF REST status');
             const restored=await rest(82836);assert.equal(semantic(restored),beforeHash,'Restore ACF null readback');console.log('ORIGIN_PAGE_NULL_RESTORED');
           }else assert.equal(semantic(recovery),beforeHash,'Unexpected recruitment drift');
+          // Exact signed-off baseline from earlier run's drift artifact; restore only content, preserving saved SEO.
+          const state=x=>({slug:x.slug,status:x.status,title:x.title.raw,content:x.content.raw,excerpt:x.excerpt.raw,acf:x.acf,parent:x.parent,template:x.template,robots:x.yoast_head_json?.robots,canonical:x.yoast_head_json?.canonical});
+          const drift=JSON.parse(fs.readFileSync('previous-evidence/drift.json','utf8'));assert.equal(drift.id,82899);assert.equal(drift.slug,'chinh-sach-quy-dinh-chung');assert.deepEqual(Object.keys(drift.before).filter(k=>JSON.stringify(drift.before[k])!==JSON.stringify(drift.after[k])),['content']);
+          const policy=await rest(drift.id);
+          if(semantic(policy)===hash(drift.after)){
+            console.log('POLICY_DRIFT_LENGTH',drift.before.content.length,drift.after.content.length,'newlines-only',drift.before.content.replace(/\\r\\n/g,'\\n')===drift.after.content.replace(/\\r\\n/g,'\\n'));
+            const rr=await ctx.request.post(origin+'/wp-json/wp/v2/pages/'+drift.id,{headers,data:{content:drift.before.content},timeout:30000});assert.equal(rr.status(),200,'Restore original policy content');
+            assert.equal(semantic(await rest(drift.id)),hash(drift.before),'Policy exact content restore');console.log('POLICY_CONTENT_RESTORED');
+          } else assert.equal(semantic(policy),hash(drift.before),'Unexpected policy content change');
           const backup=[],saved=[];
           for(const [id,slug,lang,title,desc] of plan){
             const before=await rest(id);assert.equal(before.slug,slug);assert.equal(before.status,'publish');assert.equal(before.acf?.product_lang?.value||before.acf?.product_lang||'vi',lang);assert.equal(typeof before.content.raw,'string');assert.equal(typeof before.title.raw,'string');
@@ -68,7 +83,7 @@ jobs:
             const response=p.waitForResponse(r=>r.url().startsWith(origin+'/wp-admin/post.php')&&r.request().method()==='POST',{timeout:45000});
             await p.locator('#publish').click({timeout:20000,noWaitAfter:true});const res=await response;assert.ok(res.status()<400,'Native save HTTP '+res.status());
             let after;for(let a=0;a<5;a++){await sleep(1000*(a+1));after=await rest(id);if(after.yoast_head_json?.title===title&&after.yoast_head_json?.description===desc)break}
-            if(semantic(after)!==sem){const state=x=>({slug:x.slug,status:x.status,title:x.title.raw,content:x.content.raw,excerpt:x.excerpt.raw,acf:x.acf,parent:x.parent,template:x.template,robots:x.yoast_head_json?.robots,canonical:x.yoast_head_json?.canonical});const a=state(after),b=state(before);console.log('DRIFT_FIELDS',slug,Object.keys(b).filter(k=>JSON.stringify(a[k])!==JSON.stringify(b[k])).join(','));artifact('drift',{id,slug,before:b,after:a});}assert.equal(semantic(after),sem,'Non-SEO data drift '+slug);assert.equal(after.yoast_head_json?.title,title,'SEO title readback '+slug);assert.equal(after.yoast_head_json?.description,desc,'SEO description readback '+slug);saved.push({id,slug,changed:true,semantic:sem});artifact('saved',saved);console.log('CMS_SEO_PASS',id,slug);
+            if(semantic(after)!==sem){const a=state(after),b=state(before),changed=Object.keys(b).filter(k=>JSON.stringify(a[k])!==JSON.stringify(b[k]));console.log('DRIFT_FIELDS',slug,changed.join(','));artifact('drift',{id,slug,before:b,after:a});if(changed.every(k=>k==='content'||k==='excerpt')){const data=Object.fromEntries(changed.map(k=>[k,b[k]]));const rr=await ctx.request.post(origin+'/wp-json/wp/v2/pages/'+id,{headers,data,timeout:30000});assert.equal(rr.status(),200,'Restore exact content '+slug);after=await rest(id);assert.equal(semantic(after),sem,'Restore content readback '+slug);console.log('EXACT_CONTENT_RESTORED',slug);}}assert.equal(semantic(after),sem,'Non-SEO data drift '+slug);assert.equal(after.yoast_head_json?.title,title,'SEO title readback '+slug);assert.equal(after.yoast_head_json?.description,desc,'SEO description readback '+slug);saved.push({id,slug,changed:true,semantic:sem});artifact('saved',saved);console.log('CMS_SEO_PASS',id,slug);
           }
           for(const [id,slug,,title,desc] of plan){const x=await rest(id);assert.equal(x.yoast_head_json?.title,title,slug);assert.equal(x.yoast_head_json?.description,desc,slug);assert.equal(semantic(x),saved.find(q=>q.id===id).semantic,slug)}
           console.log('CMS_ALL_PASS',saved.length,'changed',saved.filter(x=>x.changed).length);
