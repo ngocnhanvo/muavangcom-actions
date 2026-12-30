@@ -1,0 +1,103 @@
+name: Mua Vang Category SEO
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-category-seo.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: muavang-category-seo
+  cancel-in-progress: false
+jobs:
+  apply:
+    if: github.repository == 'ngocnhanvo/muavangcom-actions'
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: 3f9ca0b66f63f33209a3c392bceaa4a971be8de5
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: astro
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Regression tests for category SEO
+        working-directory: astro
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec vitest run src/lib/seo/listingTitles.test.ts
+      - name: Save native Yoast category metadata and verify live HTML
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),crypto=require('node:crypto');
+          const origin='https://admin.muavang.ap.vn',site='https://muavang.ap.vn',repo='ngocnhanvo/muavangcom-actions';
+          const plan=[{"id":1773,"slug":"danh-muc-hat-giong","name":"Danh mục hạt giống","parent":1769,"lang":"vi","title":"Danh mục hạt giống cây trồng | Mùa Vàng","desc":"Khám phá các nhóm hạt giống bắp, lúa, rau, hoa và cỏ của Mùa Vàng; xem thông tin từng giống và liên hệ tư vấn."},{"id":1774,"slug":"danh-muc-san-pham","name":"Danh mục sản phẩm","parent":1769,"lang":"vi","title":"Danh mục vật tư và nông sản | Mùa Vàng","desc":"Xem các nhóm phân bón, thuốc bảo vệ thực vật và nông sản hữu cơ trong danh mục sản phẩm của Mùa Vàng."},{"id":1777,"slug":"hat-giong-bap-nep-lai","name":"Hạt giống bắp nếp lai","parent":1773,"lang":"vi","title":"Hạt giống bắp nếp lai | Mùa Vàng","desc":"Khám phá danh mục hạt giống bắp nếp lai của Mùa Vàng, xem thông tin từng giống và liên hệ tư vấn lựa chọn hạt giống phù hợp."},{"id":1778,"slug":"hat-giong-bap-ngot-lai","name":"Hạt giống bắp ngọt lai","parent":1773,"lang":"vi","title":"Hạt giống bắp ngọt lai | Mùa Vàng","desc":"Tìm hiểu các giống bắp ngọt lai trong danh mục Mùa Vàng, thông tin sản phẩm và tư vấn lựa chọn giống phục vụ canh tác."},{"id":1779,"slug":"hat-giong-co-cho-gia-suc","name":"Hạt giống cỏ cho gia súc","parent":1773,"lang":"vi","title":"Hạt giống cỏ cho gia súc | Mùa Vàng","desc":"Xem danh mục hạt giống cỏ dành cho chăn nuôi gia súc của Mùa Vàng và liên hệ để tìm hiểu thông tin giống cỏ."},{"id":1780,"slug":"hat-giong-hoa-cao-cap","name":"Hạt giống hoa cao cấp","parent":1773,"lang":"vi","title":"Hạt giống hoa cao cấp | Mùa Vàng","desc":"Khám phá danh mục hạt giống hoa cao cấp của Mùa Vàng, xem thông tin giống hoa và nhận tư vấn khi lựa chọn hạt giống."},{"id":1781,"slug":"hat-giong-lua","name":"Hạt giống lúa","parent":1773,"lang":"vi","title":"Hạt giống lúa | Mùa Vàng","desc":"Tìm hiểu danh mục hạt giống lúa của Mùa Vàng, thông tin từng giống và liên hệ tư vấn lựa chọn giống cho vụ canh tác."},{"id":1782,"slug":"hat-giong-rau-lai-f1","name":"Hạt giống rau lai F1","parent":1773,"lang":"vi","title":"Hạt giống rau lai F1 | Mùa Vàng","desc":"Xem danh mục hạt giống rau lai F1 của Mùa Vàng, tìm hiểu đặc điểm sản phẩm và liên hệ tư vấn lựa chọn giống rau."},{"id":1787,"slug":"nong-san-huu-co","name":"Nông sản hữu cơ","parent":1774,"lang":"vi","title":"Nông sản hữu cơ | Mùa Vàng","desc":"Khám phá danh mục nông sản hữu cơ của Mùa Vàng, tìm hiểu thông tin sản phẩm và liên hệ để được tư vấn thêm."},{"id":1790,"slug":"phan-bon-cao-cap","name":"Phân bón cao cấp","parent":1774,"lang":"vi","title":"Phân bón cao cấp | Mùa Vàng","desc":"Xem danh mục phân bón cao cấp của Mùa Vàng, tìm hiểu thông tin từng sản phẩm và liên hệ tư vấn sử dụng phù hợp."},{"id":1793,"slug":"thuoc-bao-ve-thuc-vat","name":"Thuốc bảo vệ thực vật","parent":1774,"lang":"vi","title":"Thuốc bảo vệ thực vật | Mùa Vàng","desc":"Tìm hiểu danh mục thuốc bảo vệ thực vật của Mùa Vàng, xem thông tin sản phẩm và liên hệ tư vấn sử dụng theo hướng dẫn."},{"id":1776,"slug":"seed-portfolio","name":"Seed Portfolio","parent":1770,"lang":"en","title":"Crop Seed Portfolio | Mua Vang","desc":"Explore Mua Vang’s crop seed categories, including corn, rice, vegetables, flowers and forage. Browse seed information and contact us for advice."},{"id":1775,"slug":"input-products","name":"Input Products","parent":1770,"lang":"en","title":"Agricultural Input Products | Mua Vang","desc":"Browse Mua Vang’s product categories for fertilizers, pesticides and organic agricultural produce, with product information and contact details."},{"id":1794,"slug":"waxy-corn-hybrid-seeds","name":"Waxy Corn Hybrid Seeds","parent":1776,"lang":"en","title":"Waxy Corn Hybrid Seeds | Mua Vang","desc":"Explore Mua Vang’s waxy corn hybrid seed category, review variety information and contact us for help selecting seeds for cultivation."},{"id":1792,"slug":"sweet-corn-hybrid-seeds","name":"Sweet Corn Hybrid Seeds","parent":1776,"lang":"en","title":"Sweet Corn Hybrid Seeds | Mua Vang","desc":"Browse Mua Vang’s sweet corn hybrid seed category, review product details and contact us for advice on seed selection."},{"id":1785,"slug":"hybrid-forage-seeds","name":"Hybrid Forage Seeds","parent":1776,"lang":"en","title":"Hybrid Forage Seeds | Mua Vang","desc":"Discover Mua Vang’s hybrid forage seed category for livestock farming. Explore product information and contact us for seed advice."},{"id":1784,"slug":"hybrid-flower-seeds","name":"Hybrid Flower Seeds","parent":1776,"lang":"en","title":"Hybrid Flower Seeds | Mua Vang","desc":"Browse Mua Vang’s hybrid flower seed category, learn about the varieties and contact us for help choosing flower seeds."},{"id":1791,"slug":"rice-inbred-and-hybrid-seeds","name":"Rice Inbred And Hybrid Seeds","parent":1776,"lang":"en","title":"Inbred and Hybrid Rice Seeds | Mua Vang","desc":"Explore Mua Vang’s inbred and hybrid rice seed category, review variety details and ask for advice on seed selection."},{"id":1786,"slug":"hybrid-vegetable-seeds","name":"Hybrid Vegetable Seeds","parent":1776,"lang":"en","title":"Hybrid Vegetable Seeds | Mua Vang","desc":"Discover Mua Vang’s hybrid vegetable seed category. Review information on individual products and contact us for cultivation advice."},{"id":1788,"slug":"organic-agricultural-produces","name":"Organic Agricultural Produces","parent":1775,"lang":"en","title":"Organic Agricultural Produce | Mua Vang","desc":"Explore Mua Vang’s organic agricultural produce category, browse product information and contact our team for further details."},{"id":1783,"slug":"high-quality-fertilizers","name":"High Quality Fertilizers","parent":1775,"lang":"en","title":"High Quality Fertilizers | Mua Vang","desc":"Browse Mua Vang’s fertilizer category, review individual product information and contact us for advice on appropriate use."},{"id":1789,"slug":"pesticides","name":"Pesticides","parent":1775,"lang":"en","title":"Plant Protection Products | Mua Vang","desc":"Explore Mua Vang’s plant protection product category, review product information and contact us for guidance on appropriate use."}];
+          const sleep=ms=>new Promise(r=>setTimeout(r,ms)),hash=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
+          const artifact=(n,x)=>fs.writeFileSync('evidence/'+n+'.json',JSON.stringify(x,null,2));
+          async function gh(endpoint){const r=await fetch('https://api.github.com/repos/'+repo+'/actions'+endpoint,{headers:{Authorization:'Bearer '+process.env.GITHUB_TOKEN,Accept:'application/vnd.github+json'},signal:AbortSignal.timeout(15000)});assert.ok(r.ok,'GitHub status '+r.status);return r.json()}
+          const runs=async()=>(await gh('/workflows/muavang-production-deploy.yml/runs?event=repository_dispatch&per_page=20')).workflow_runs;
+          (async()=>{fs.mkdirSync('evidence',{recursive:true});artifact('plan',plan);assert.equal(plan.length,22);assert.equal(new Set(plan.map(x=>x.id)).size,22);assert.equal(new Set(plan.map(x=>x.title)).size,22);assert.equal(new Set(plan.map(x=>x.desc)).size,22);
+          const b=await chromium.launch({headless:true}),ctx=await b.newContext(),p=await ctx.newPage();try{
+          const initialRuns=await runs();assert.ok(!initialRuns.some(r=>r.status!=='completed'),'Production build active, no writes');
+          await ctx.route('**/*',r=>['image','font','media','stylesheet'].includes(r.request().resourceType())?r.abort():r.continue());
+          async function goto(url){for(let a=0;a<3;a++){try{const r=await p.goto(url,{waitUntil:'commit',timeout:25000});assert.ok(r&&r.status()<400);return}catch(e){if(a===2)throw e;await sleep(2000*(a+1))}}}
+          let logged=false;for(let a=0;a<3;a++){try{await goto(origin+'/wp-login.php');if(p.url().includes('/wp-admin/')){logged=true;break}await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME,{timeout:15000});await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD,{timeout:15000});await p.locator('#wp-submit').click({timeout:15000,noWaitAfter:true});await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:30000,waitUntil:'commit'});logged=true;break}catch(e){console.log('LOGIN_RETRY',a+1,new URL(p.url()).pathname);await sleep(2500*(a+1))}}assert.ok(logged);
+
+          async function categories(){for(let i=0;i<4;i++){try{const res=await ctx.request.get(origin+'/wp-json/astro/v1/get-product-categories?seoqa='+Date.now(),{timeout:30000});assert.equal(res.status(),200);const rows=await res.json();assert.ok(Array.isArray(rows));return rows}catch(e){if(i===3)throw e;await sleep(1500*(i+1))}}}
+          const content=x=>x.map(({seoTitle,seoDescription,...rest})=>rest).sort((a,b)=>a.id-b.id);
+          const initial=await categories();const baseline=hash(content(initial));artifact('before',initial);
+          const targetIds=new Set(plan.map(x=>x.id));assert.equal(initial.filter(x=>![16,1769,1770].includes(x.id)).length,22);assert.equal(initial.filter(x=>targetIds.has(x.id)).length,22);
+          for(const q of plan){const x=initial.find(x=>x.id===q.id);assert.ok(x,q.slug);assert.equal(x.slug,q.slug);assert.equal(x.name,q.name);assert.equal(x.parent,q.parent);assert.ok(q.title.length<=65&&q.desc.length<=160);assert.ok((!x.seoTitle&&!x.seoDescription)||(x.seoTitle===q.title&&x.seoDescription===q.desc),'Unexpected existing SEO '+q.slug)}
+          const saved=[];const backup=[];
+          for(const q of plan){
+            const rows=await categories();assert.equal(hash(content(rows)),baseline,'Non-SEO category drift');
+            const before=rows.find(x=>x.id===q.id);if(before.seoTitle===q.title&&before.seoDescription===q.desc){saved.push({id:q.id,slug:q.slug,changed:false});continue}
+            assert.ok(!before.seoTitle&&!before.seoDescription,'Concurrent SEO edit '+q.slug);
+            const url=origin+'/wp-admin/term.php?taxonomy=product_cat&tag_ID='+q.id+'&post_type=product';
+            await goto(url);
+            await p.locator('#edittag input[name=wpseo_title]').waitFor({state:'attached',timeout:30000});
+            await p.locator('#edittag input[name=wpseo_desc]').waitFor({state:'attached',timeout:30000});
+            const snap=await p.evaluate(()=>{const f=document.querySelector('#edittag');const d=new FormData(f);return {id:d.get('tag_ID'),taxonomy:d.get('taxonomy'),action:d.get('action'),name:d.get('name'),slug:d.get('slug'),parent:d.get('parent'),description:d.get('description'),image:d.get('product_cat_thumbnail_id'),title:d.get('wpseo_title'),desc:d.get('wpseo_desc'),nonce:!!d.get('_wpnonce')}});
+            assert.equal(snap.id,String(q.id));assert.equal(snap.taxonomy,'product_cat');assert.equal(snap.action,'editedtag');assert.equal(snap.name,q.name);assert.equal(snap.slug,q.slug);assert.equal(snap.parent,String(q.parent));assert.ok(snap.nonce);assert.ok(!snap.title&&!snap.desc,'Existing native SEO changed '+q.slug);
+            backup.push({id:q.id,slug:q.slug,...snap});artifact('native-backup',backup);
+            const response=p.waitForResponse(r=>r.request().method()==='POST'&&(r.url().startsWith(origin+'/wp-admin/term.php')||r.url().startsWith(origin+'/wp-admin/edit-tags.php')),{timeout:45000});
+            await p.evaluate(({title,desc})=>{const f=document.querySelector('#edittag');const t=f.querySelector('input[name=wpseo_title]'),d=f.querySelector('input[name=wpseo_desc]');t.value=title;d.value=desc;f.addEventListener('formdata',e=>{e.formData.set('wpseo_title',title);e.formData.set('wpseo_desc',desc)},{once:true});HTMLFormElement.prototype.submit.call(f)},{title:q.title,desc:q.desc});
+            const res=await response;assert.ok(res.status()<400,'Native category save HTTP '+res.status());
+            let after;for(let a=0;a<5;a++){await sleep(1000*(a+1));const all=await categories();assert.equal(hash(content(all)),baseline,'Non-SEO data drift '+q.slug);after=all.find(x=>x.id===q.id);if(after.seoTitle===q.title&&after.seoDescription===q.desc)break}
+            assert.equal(after.seoTitle,q.title,'SEO title readback '+q.slug);assert.equal(after.seoDescription,q.desc,'SEO description readback '+q.slug);
+            await goto(url);await p.locator('#edittag input[name=wpseo_title]').waitFor({state:'attached',timeout:30000});
+            const afterNative=await p.evaluate(()=>{const d=new FormData(document.querySelector('#edittag'));return {description:d.get('description'),image:d.get('product_cat_thumbnail_id'),title:d.get('wpseo_title'),desc:d.get('wpseo_desc')}});
+            assert.equal(afterNative.description,snap.description,'Category description drift '+q.slug);assert.equal(afterNative.image,snap.image,'Category image drift '+q.slug);
+            assert.equal(afterNative.title,q.title);assert.equal(afterNative.desc,q.desc);
+            saved.push({id:q.id,slug:q.slug,changed:true});artifact('saved',saved);console.log('CMS_CATEGORY_PASS',q.id,q.slug);
+          }
+          const finalRows=await categories();assert.equal(hash(content(finalRows)),baseline);
+          for(const q of plan){const x=finalRows.find(x=>x.id===q.id);assert.equal(x.seoTitle,q.title);assert.equal(x.seoDescription,q.desc)}
+          artifact('after',finalRows);console.log('CMS_ALL_PASS',saved.length);
+          const beforeBuild=await runs();assert.ok(!beforeBuild.some(r=>r.status!=='completed'),'Production build already running; do not duplicate');const previous=new Set(beforeBuild.map(r=>r.id)),start=Date.now();
+          require('node:child_process').execFileSync(process.execPath,['scripts/muavang-subpage-trigger-build.cjs'],{stdio:'inherit',timeout:120000});
+          let run;while(Date.now()-start<120000){const matches=(await runs()).filter(r=>!previous.has(r.id)&&Date.parse(r.created_at)>=start-5000&&r.head_branch==='main');assert.ok(matches.length<=1,'Ambiguous production run');if(matches.length===1){run=matches[0];break}await sleep(5000)}assert.ok(run,'Production run not found');const runId=run.id,attempt=run.run_attempt;console.log('BUILD_TRIGGERED',runId);artifact('build',{runId});
+          const deadline=Date.now()+15*60*1000;while(Date.now()<deadline){run=await gh('/runs/'+runId);assert.equal(run.run_attempt,attempt);console.log('BUILD',runId,run.status,run.conclusion||'');if(run.status==='completed'){assert.equal(run.conclusion,'success','BUILD_FAILED '+runId);break}await sleep(15000)}assert.equal(run.status,'completed','BUILD_TIMEOUT');
+
+          const cases=[];for(const q of plan){const path=(q.lang==='vi'?'/san-pham/':'/products/')+q.slug;try{await goto(site+path+'?seoqa='+Date.now());await p.locator('head title').waitFor({state:'attached',timeout:15000});const got=await p.evaluate(()=>({title:document.title,desc:document.querySelector('meta[name=description]')?.content,ogTitle:document.querySelector('meta[property="og:title"]')?.content,ogDesc:document.querySelector('meta[property="og:description"]')?.content,canonical:document.querySelector('link[rel=canonical]')?.href,lang:document.documentElement.lang}));const pass=got.title===q.title&&got.desc===q.desc&&got.ogTitle===q.title&&got.ogDesc===q.desc&&got.lang===q.lang&&new URL(got.canonical).pathname.replace(/\/$/,'')===path;cases.push({path,pass,got});console.log('PUBLIC_SEO',path,pass?'PASS':'FAIL',JSON.stringify(got))}catch(e){cases.push({path,pass:false,error:String(e.message).slice(0,180)})}artifact('public',cases)}
+          assert.ok(cases.every(x=>x.pass),'Public SEO mismatch '+cases.filter(x=>!x.pass).map(x=>x.path).join(','));console.log('ALL_PUBLIC_PASS',cases.length);
+          }finally{await b.close()}})().catch(e=>{console.error(String(e.message).slice(0,400));process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: category-seo-evidence
+          path: evidence/
