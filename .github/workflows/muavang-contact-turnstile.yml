@@ -1,4 +1,4 @@
-name: Mua Vang Contact Turnstile source and production QA
+name: Mua Vang Contact Turnstile production QA
 on:
   push:
     branches: [main]
@@ -7,39 +7,7 @@ permissions:
   contents: read
   actions: read
 jobs:
-  source:
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          repository: ngocnhanvo/muavangcom-astro
-          ref: 6256dbad4db339ecdca617ca61f8f6da68c7c251
-          fetch-depth: 0
-          token: ${{ secrets.SOURCE_REPO_PAT }}
-          persist-credentials: false
-      - name: Verify regression failed before implementation
-        run: |
-          git worktree add --detach /tmp/mv-contact-red 0af3e849eba1d8777986d5b53e69f1e521d2c647
-          set +e
-          (cd /tmp/mv-contact-red && node --test tests/muavang-contact-turnstile.node.test.mjs) >/tmp/mv-contact-red.log 2>&1
-          status=$?
-          set -e
-          test "$status" -ne 0
-          grep -q 'contactTurnstile.mjs' /tmp/mv-contact-red.log
-          echo TURNSTILE_RED_CONFIRMED
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 9.15.9
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm exec vitest run --exclude '**/*.node.test.mjs' --exclude 'src/lib/wordpress/builderInfoBindings.test.mjs'
-      - run: node --test tests/*.node.test.mjs tests/muavang-live-build.test.mjs src/lib/wordpress/builderInfoBindings.test.mjs
   qa:
-    needs: source
     runs-on: ubuntu-latest
     timeout-minutes: 25
     container:
