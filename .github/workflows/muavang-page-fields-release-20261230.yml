@@ -52,11 +52,11 @@ jobs:
           PY
       - name: Install existing Playwright driver
         run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
-      - name: Trigger native WordPress Build Website without forcing
+      - name: Trigger native WordPress Build Website (zero-log rebuild with lock)
         env:
           WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
           WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
-          NO_FORCE_BUILD: '1'
+          CODE_ONLY_REBUILD: '1'
         run: node scripts/muavang-subpage-trigger-build.cjs
       - name: Await real production build
         run: |
