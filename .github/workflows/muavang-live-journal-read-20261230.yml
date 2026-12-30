@@ -28,7 +28,7 @@ jobs:
             await p.locator('#wp-submit').click();
             await p.waitForURL(u=>u.origin===a&&u.pathname.includes('/wp-admin/'),{timeout:45000});
             await p.goto(a+'/wp-admin/options.php',{waitUntil:'domcontentloaded'});
-            for(const key of ['muavang_mini_journal_incomplete','vcs_mini_journal_incomplete','muavang_live_worker_state_v2','muavang_live_last_publication_v2','muavang_mini_event_logs','vcs_astro_event_logs']){
+            for(const key of ['muavang_mini_journal_incomplete','vcs_mini_journal_incomplete','muavang_live_worker_state_v2','muavang_live_last_publication_v2','muavang_mini_event_logs','vcs_astro_event_logs','vcs_build_lock','cron','_transient_doing_cron']){
               const el=p.locator('[name="'+key+'"]');
               const n=await el.count();let timestamp=null;if(n===1&&key.endsWith('incomplete')){const v=await el.inputValue();if(/^\d{10}$/.test(v))timestamp=new Date(Number(v)*1000).toISOString();}
               console.log(key+' present='+Number(n>0)+(timestamp?' since='+timestamp:''));
