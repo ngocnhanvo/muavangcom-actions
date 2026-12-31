@@ -29,3 +29,5 @@ jobs:
           name: muavang-en-pages-tables
           path: evidence/
           retention-days: 14
+
+# Resume from existing native table IDs after transport reset.
