@@ -1,0 +1,54 @@
+name: Mua Vang CMS cleanup inventory (read only)
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-clean-cms-inventory.yml']
+permissions:
+  contents: read
+concurrency:
+  group: muavang-clean-cms
+  cancel-in-progress: false
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Read WordPress content and schema counts
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          (async()=>{const origin='https://admin.muavang.ap.vn';const browser=await chromium.launch({headless:true});
+          try {
+            const ctx=await browser.newContext();const p=await ctx.newPage();
+            await p.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded'});
+            await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);
+            await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);
+            await p.locator('#wp-submit').click();
+            await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:45000});
+            const links=await p.locator('#adminmenu a').evaluateAll(a=>a.map(x=>({text:x.textContent.trim(),href:x.getAttribute('href')})).filter(x=>x.href&&/tablepress|edit.php\?|upload.php|wc-orders|tools.php|export.php/.test(x.href)));
+            console.log('ADMIN_NAV',JSON.stringify(links));
+            for(const [kind,path] of Object.entries({pages:'edit.php?post_type=page',posts:'edit.php',products:'edit.php?post_type=product',media:'upload.php?mode=list',menus:'nav-menus.php',esc_table:'admin.php?page=tablepress',order_count:'admin.php?page=wc-orders',legacy_order_count:'edit.php?post_type=shop_order',forms:'admin.php?page=wpcf7',redirects:'edit.php?post_type=chuyen-huong-link'})){
+              await p.goto(origin+'/wp-admin/'+path,{waitUntil:'domcontentloaded',timeout:45000});
+              assert.equal(new URL(p.url()).origin,origin);
+              const data=await p.evaluate(kind=>{
+                const views=[...document.querySelectorAll('.subsubsub a')].map(a=>a.textContent.trim().replace(/\s+/g,' '));
+                const total=document.querySelector('.displaying-num')?.textContent.trim()||'';
+                if(kind.includes('order_count'))return {views,total}; // counts only, no customer data
+                const rows=[...document.querySelectorAll('#the-list tr')].filter(r=>r.querySelector('td')).map(r=>({id:r.id||r.querySelector('input[type=checkbox]')?.value,title:r.querySelector('.row-title,.column-name strong,.column-title strong')?.textContent.trim()||'',tableId:r.querySelector('.column-table_id,.column-table-id,.column-id')?.textContent.trim()||'',status:r.querySelector('.post-state')?.textContent.trim()||'',url:r.querySelector('.row-title')?.getAttribute('href')||''}));
+                const menu=kind==='menus'?[...document.querySelectorAll('#select-menu-to-edit option')].map(o=>({id:o.value,title:o.textContent.trim()})):[];
+                return {views,total,rows,menu,heading:document.querySelector('h1')?.textContent.trim()};
+              },kind);
+              console.log('INVENTORY',kind,JSON.stringify(data));
+            }
+            await p.goto(origin+'/wp-admin/tools.php',{waitUntil:'domcontentloaded'});
+            console.log('BACKUP_TOOL_LINKS',JSON.stringify(await p.locator('#adminmenu a').evaluateAll(a=>a.map(x=>({text:x.textContent.trim(),href:x.getAttribute('href')})).filter(x=>x.href&&/backup|updraft|duplicator|export|wpvivid|migration/i.test(x.href)))));
+          }finally{await browser.close()}})().catch(e=>{console.error('INVENTORY_FAILED',String(e.message).slice(0,500));process.exitCode=1;});
+          JS
