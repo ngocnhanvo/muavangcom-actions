@@ -1,0 +1,74 @@
+name: Mua Vang VI EN localization inventory
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-locale-inventory.yml']
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: main
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+          path: app
+      - run: |
+          git -C app rev-parse HEAD
+          git -C app ls-files | grep -E '(^src/pages/|[Oo]riginal|[Ll]ocale|[Ll]anguage|[Tt]ranslation|[Ii]18n)' | head -250
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Read only published CMS localization data and native tables
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
+          const origin='https://admin.muavang.ap.vn';
+          (async()=>{const b=await chromium.launch();try{
+            const ctx=await b.newContext(),p=await ctx.newPage();
+            await p.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded'});await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);await p.locator('#wp-submit').click();await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:90000});
+            const nonce=(await (await ctx.request.get(origin+'/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();assert(/^[a-zA-Z0-9]{10}$/.test(nonce));
+            const get=async route=>{const r=await ctx.request.get(origin+'/wp-json/'+route,{headers:{'X-WP-Nonce':nonce},maxRetries:2});assert(r.ok(),route+' HTTP '+r.status());return {data:await r.json(),pages:Number(r.headers()['x-wp-totalpages']||1)}};
+            async function all(route){let records=[];for(let page=1;;page++){const {data,pages}=await get(route+'&per_page=100&page='+page);assert(Array.isArray(data));records.push(...data);if(page>=pages)break;}return records}
+            const pages=await all('wp/v2/pages?context=edit&status=publish&_fields=id,slug,title,content,excerpt,acf,featured_media,yoast_head_json,parent');
+            const posts=await all('wp/v2/posts?context=edit&status=publish&_fields=id,slug,title,content,excerpt,acf,featured_media,yoast_head_json,categories,date');
+            const products=await all('wc/v3/products?status=publish&_fields=id,slug,name,description,short_description,categories,images,attributes,regular_price,sale_price,sku,type,stock_status');
+            const cats=await all('wp/v2/categories?context=edit&_fields=id,slug,name,parent,description,acf');
+            const pcats=await all('wc/v3/products/categories?hide_empty=false&_fields=id,slug,name,parent,description,image');
+            const menus=await all('wp/v2/menus?context=edit&_fields=id,name,slug,locations');
+            const menuItems=await all('wp/v2/menu-items?context=edit&_fields=id,title,url,menus,menu_order,parent,object,object_id,type,status');
+            const productLang={};for(const product of products){const {data}=await get('wp/v2/product/'+product.id+'?context=edit&_fields=id,acf,yoast_head_json').catch(()=>({data:null}));productLang[product.id]=data}
+            const ids=[...new Set(pages.flatMap(x=>[...String(x.content?.raw||'').matchAll(/\[table\s+id\s*=\s*["']?([\w-]+)/gi)].map(x=>x[1])))];
+            const tableList=await p.goto(origin+'/wp-admin/admin.php?page=tablepress',{waitUntil:'domcontentloaded'});const nativeIds=await p.locator('a[href*="action=edit"][href*="table_id="]').evaluateAll(es=>[...new Set(es.map(e=>new URL(e.href).searchParams.get('table_id')).filter(Boolean))]);
+            console.log('TABLES_LIST',JSON.stringify(nativeIds));console.log('PAGE_TABLE_IDS',JSON.stringify(ids));
+            await p.goto(origin+'/wp-admin/admin.php?page=tablepress_export',{waitUntil:'domcontentloaded'});await p.locator('#tablepress-page-form').waitFor();
+            const exportForm=await p.locator('#tablepress-page-form').evaluate(f=>Object.fromEntries([...new FormData(f)].filter(([k,v])=>typeof v==='string')));assert.equal(exportForm.action,'tablepress_export');
+            const tables={};for(const id of [...new Set([...ids,...nativeIds.filter(x=>x.startsWith('mv_')||x.startsWith('home_'))])]){
+              const v={...exportForm,'export[format]':'json','export[tables_list]':id,'export[zip_file]':'false'};
+              const r=await ctx.request.post(origin+'/wp-admin/admin-post.php',{form:v});let t;try{t=await r.json()}catch{};if(!t||t.id!==id){console.log('TABLE_UNAVAILABLE',id);continue}
+              await p.goto(origin+'/wp-admin/admin.php?page=tablepress&action=edit&table_id='+id,{waitUntil:'domcontentloaded'});
+              const meta={api:await p.locator('#js_custom_api').inputValue().catch(()=>''),image:await p.locator('#js_custom_image').inputValue().catch(()=>''),source:await p.locator('#js_custom_api_source').inputValue().catch(()=>'')};
+              tables[id]={id,name:t.name,description:t.description,data:t.data,meta,options:t.options,visibility:t.visibility};
+              console.log('TABLE',JSON.stringify({id,name:t.name,description:t.description,data:t.data,meta}));
+            }
+            const result={pages,posts,products,productLang,cats,pcats,menus,menuItems,tables};fs.mkdirSync('evidence',{recursive:true});fs.writeFileSync('evidence/locales.json',JSON.stringify(result,null,2));
+            for(const x of pages)console.log('PAGE',JSON.stringify({id:x.id,slug:x.slug,title:x.title?.raw,content:x.content?.raw,acf:x.acf,seo:x.yoast_head_json?.description,parent:x.parent}));
+            for(const x of posts)console.log('POST',JSON.stringify({id:x.id,slug:x.slug,title:x.title?.raw,content:x.content?.raw,excerpt:x.excerpt?.raw,acf:x.acf,categories:x.categories,date:x.date,seo:x.yoast_head_json?.description}));
+            for(const x of products)console.log('PRODUCT',JSON.stringify({...x,images:x.images?.map(i=>({id:i.id,alt:i.alt})),acf:productLang[x.id]?.acf}));
+            console.log('CATEGORIES',JSON.stringify(cats));console.log('PRODUCT_CATEGORIES',JSON.stringify(pcats));console.log('MENUS',JSON.stringify(menus));console.log('MENU_ITEMS',JSON.stringify(menuItems));
+            console.log('INVENTORY_COMPLETE',JSON.stringify({pages:pages.length,posts:posts.length,products:products.length,tables:Object.keys(tables).length}));
+          }finally{await b.close()}})().catch(e=>{console.error(e.stack);process.exitCode=1})
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mau-vang-locale-inventory
+          path: evidence/
+          retention-days: 7
