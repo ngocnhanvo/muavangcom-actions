@@ -36,7 +36,7 @@ jobs:
           def get(path):
               req=urllib.request.Request(root+path,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
               with urllib.request.urlopen(req,timeout=20) as r: return json.load(r)
-          for run in (52902447471,52907082771,52911718973,52912477598,52922166623,52925172261,52927120995):
+          for run in (52902447471,52907082771,52911718973,52912477598,52922166623,52925172261,52927120995,52932195239):
               for i in range(100):
                   d=get("runs/"+str(run))
                   if d["status"]=="completed":
@@ -61,7 +61,7 @@ jobs:
           persist-credentials: false
           path: release-source
       - name: Verify Astro main is exact accepted source
-        run: test "$(git -C release-source rev-parse HEAD)" = 074ade8205444541d536f6ebf3238f78410d7151
+        run: test "$(git -C release-source rev-parse HEAD)" = db99a584c5e51197d78e8fd43c3fa58a164d0bff
       - uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/design-showcase
@@ -125,6 +125,11 @@ jobs:
               assert [x for x in p.ids if x in expected]==expected, (suffix,p.ids)
           PY
           python3 -m http.server 4322 --bind 127.0.0.1 --directory reference/mua-vang-goc >/tmp/mv-reference.log 2>&1 &
+      - name: Actual public sidebar gutter at all 11 widths
+        run: |
+          mkdir -p evidence
+          python3 -m http.server 4322 --bind 127.0.0.1 --directory reference/mua-vang-goc >/tmp/mv-gap-release.log 2>&1 &
+          node harness/mv-original-home/gap-parity.cjs
       - name: Actual public production page, responsive, menus and contrast
         env:
           MV_PRODUCTION_QA: '1'
