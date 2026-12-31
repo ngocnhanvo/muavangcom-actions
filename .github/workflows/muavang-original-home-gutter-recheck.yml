@@ -1,0 +1,36 @@
+name: Read-only homepage 604px image recheck after gutter release
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-original-home-gutter-recheck.yml']
+permissions:
+  contents: read
+jobs:
+  recheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/design-showcase
+          ref: 14653fb9dd318eed02da30c16b63ee41cc86e3cb
+          path: reference
+          persist-credentials: false
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0 axe-core@4.14.1
+      - name: Recheck observed 604px image issue with unchanged public QA
+        env:
+          MV_PRODUCTION_QA: '1'
+        run: |
+          mkdir -p evidence
+          python3 -m http.server 4322 --bind 127.0.0.1 --directory reference/mua-vang-goc >/tmp/ref.log 2>&1 &
+          sed -i 's/\[1440,1200,1024,960,768,604,390,320\]/[604]/' harness/mv-original-home/browser-qa.cjs
+          node harness/mv-original-home/browser-qa.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gutter-604-readonly
+          path: evidence/
+          retention-days: 14
