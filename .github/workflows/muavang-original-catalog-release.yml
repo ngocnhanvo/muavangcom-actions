@@ -1,0 +1,210 @@
+name: MuaVang original catalog release and public QA (one-shot)
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-original-catalog-release.yml']
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: muavang-original-catalog-release
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'ngocnhanvo/muavangcom-actions' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify exact native CMS and SSR browser acceptance
+        run: |
+          python3 - <<'PY'
+          import json,os,urllib.request
+          root="https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/"
+          def get(path):
+              req=urllib.request.Request(root+path,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
+              with urllib.request.urlopen(req,timeout=20) as r: return json.load(r)
+          first=get("runs/52974926951/jobs")
+          steps={s["name"]:s["conclusion"] for j in first["jobs"] for s in j["steps"]}
+          assert steps["Verify source membership, native catalog records and menu"]=="success"
+          assert steps["Restore native product rewrite contract"]=="success"
+          d=get("runs/52976897553")
+          assert d["status"]=="completed" and d["conclusion"]=="success"
+          runs=get("workflows/muavang-production-deploy.yml/runs?per_page=20")["workflow_runs"]
+          assert not any(x["status"]!="completed" for x in runs),"Production build already active"
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          name: original-catalog-evidence
+          run-id: 52976897553
+          github-token: ${{ github.token }}
+          path: accepted-catalog
+      - name: Confirm exact source and all successful acceptance cases
+        run: |
+          node <<'JS'
+          const fs=require('fs'),a=require('node:assert/strict');a.equal(fs.readFileSync('accepted-catalog/source-sha.txt','utf8').trim(),'2d8fe56d621dddada0ebc5c8908aa65c995fb8e2');const r=require('./accepted-catalog/catalog-results.json');a.equal(r.length,42);a(r.every(x=>x.pass));for(const m of ['mobile','desktop']){const l=require('./accepted-catalog/catalog-lighthouse-'+m+'.json');a.equal(l.categories.accessibility.score,1);a.equal(l.audits['color-contrast'].score,1)}
+          JS
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: main
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+          path: release-source
+      - name: Verify Astro main is exact accepted source
+        run: test "$(git -C release-source rev-parse HEAD)" = 2d8fe56d621dddada0ebc5c8908aa65c995fb8e2
+      - name: Install existing Playwright driver
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0 axe-core@4.14.1 lighthouse@13.9.1
+      - name: Recheck no active production build immediately before native trigger
+        run: |
+          python3 - <<'PY'
+          import json, os, datetime, urllib.request
+          url="https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/workflows/muavang-production-deploy.yml/runs?per_page=20"
+          req=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
+          with urllib.request.urlopen(req,timeout=20) as r: runs=json.load(r)["workflow_runs"]
+          assert not any(x["status"]!="completed" for x in runs),"Production build already active"
+          with open(os.environ["GITHUB_ENV"],"a") as f: f.write("MV_BUILD_START="+datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")+"\n")
+          PY
+      - name: Trigger native WordPress Build Website (zero-log rebuild with lock)
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+          CODE_ONLY_REBUILD: '1'
+        run: node scripts/muavang-original-home-trigger-build.cjs
+      - name: Await real production build
+        run: |
+          python3 - <<'PY'
+          import os, json, time, urllib.request
+          url="https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/workflows/muavang-production-deploy.yml/runs?event=repository_dispatch&per_page=20"
+          for i in range(140):
+              req=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
+              with urllib.request.urlopen(req,timeout=20) as r: runs=json.load(r)["workflow_runs"]
+              matching=[x for x in runs if x["created_at"]>=os.environ["MV_BUILD_START"]]
+              if matching:
+                  assert len(matching)==1,"Ambiguous native build"
+                  run=matching[0]
+                  if run["status"]=="completed":
+                      assert run["conclusion"]=="success","Native build failed"
+                      print("MUAVANG_NATIVE_FULL_BUILD_PASS="+str(run["id"]))
+                      with open(os.environ["GITHUB_ENV"],"a") as f: f.write("MV_PROD_RUN="+str(run["id"])+"\n")
+                      break
+              time.sleep(8)
+          else: raise RuntimeError("Production build did not finish in time")
+          PY
+      - name: Verify public root and actual alias
+        run: |
+          mkdir -p evidence
+          python3 - <<'PY'
+          import urllib.request,json
+          from html.parser import HTMLParser
+          class Mounts(HTMLParser):
+              def __init__(self): super().__init__(); self.ids=[]
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if 'data-tablepress-preview' in a: self.ids.append(a['data-tablepress-preview'])
+          expected=json.load(open('harness/mv-original-home/reference-manifest.json'))['order']
+          for suffix in ('/','/trang-chu'):
+              with urllib.request.urlopen('https://muavang.ap.vn'+suffix,timeout=30) as r:
+                  assert r.status==200
+                  p=Mounts();p.feed(r.read().decode())
+              assert [x for x in p.ids if x in expected]==expected, (suffix,p.ids)
+          about=json.load(open('harness/mv-original-about/reference-manifest.json'))['order']
+          with urllib.request.urlopen('https://muavang.ap.vn/gioi-thieu',timeout=30) as r:
+              assert r.status==200
+              p=Mounts();p.feed(r.read().decode())
+          assert [x for x in p.ids if x in about]==about, p.ids
+          for section,slugs in [('contact',['lien-he']),('service',['dich-vu','tu-van-khoa-hoc','sach-nong-nghiep','truyen-thong-khuyen-nong','dich-vu-cham-soc-cay-bonsai'])]:
+              expected=json.load(open('harness/mv-original-'+section+'/reference-manifest.json'))['order']
+              for slug in slugs:
+                  with urllib.request.urlopen('https://muavang.ap.vn/'+slug,timeout=30) as r:
+                      assert r.status==200
+                      p=Mounts();p.feed(r.read().decode())
+                  assert [x for x in p.ids if x in expected]==expected,(slug,p.ids)
+          PY
+
+      - name: Verify public catalog hierarchy, cards, SEO and responsive menu
+        env:
+          MV_PRODUCTION_QA: '1'
+        run: node scripts/muavang-original-catalog-qa.cjs
+      - name: Navigate actual header from home on desktop and mobile
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright'),a=require('node:assert/strict'),fs=require('node:fs');
+          (async()=>{const b=await chromium.launch();try{
+          const base='https://muavang.ap.vn',parent='/san-pham/danh-muc-hat-giong',child='/san-pham/hat-giong-bap-nep-lai';
+          const p=await b.newPage({viewport:{width:1440,height:900}});await p.goto(base,{waitUntil:'domcontentloaded'});const root=p.locator('#desktop-menu .mv-catalog-menu-parent');await root.hover();const pr=p.locator('#desktop-menu .mv-catalog-submenu-parent').filter({hasText:'Danh mục hạt giống'});await pr.locator('a').click();await p.waitForURL(base+parent);a.equal(await p.locator('main article.mv-catalog-card').count(),3);a.equal(await p.locator('#desktop-menu .mv-catalog-menu-parent.is-active').count(),1);await root.hover();await pr.hover();await p.locator('#desktop-menu [data-submenu-panel] a[href="'+child+'"]').click();await p.waitForURL(base+child);a.equal(await p.locator('main article.mv-catalog-card').count(),3);a.equal(await p.locator('#desktop-menu .mv-catalog-menu-parent.is-active').count(),1);
+          const m=await b.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});await m.goto(base,{waitUntil:'domcontentloaded'});await m.locator('#hamburger-btn').click();await m.locator('#mobile-menu-container a[href="/san-pham"]').locator('xpath=../button').click();await m.locator('#mobile-menu-container a[href="'+parent+'"]').click();await m.waitForURL(base+parent);a.equal(await m.locator('main article.mv-catalog-card').count(),3);await m.locator('#hamburger-btn').click();const mr=m.locator('#mobile-menu-container a[href="/san-pham"]');if(await mr.locator('xpath=../button').getAttribute('aria-expanded')!=='true')await mr.locator('xpath=../button').click();const mp=m.locator('#mobile-menu-container a[href="'+parent+'"]');if(await mp.locator('xpath=../button').getAttribute('aria-expanded')!=='true')await mp.locator('xpath=../button').click();await m.locator('#mobile-menu-container a[href="'+child+'"]').click();await m.waitForURL(base+child);a.equal(await m.locator('main article.mv-catalog-card').count(),3);
+          fs.writeFileSync('evidence/catalog-native-navigation.json',JSON.stringify({desktop:true,mobile:true,parent,child}));console.log('CATALOG_REAL_NAVIGATION_PASS desktop mobile');
+          }finally{await b.close()}})().catch(e=>{console.error(e.message);process.exitCode=1})
+          JS
+      - name: Public Lighthouse mobile and desktop
+        run: |
+          export CHROME_PATH=$(node -e "console.log(require('playwright').chromium.executablePath())")
+          for mode in mobile desktop; do
+            preset=""
+            if [ "$mode" = desktop ]; then preset="--preset=desktop"; fi
+            npx --no-install lighthouse 'https://muavang.ap.vn/san-pham/danh-muc-hat-giong' --only-categories=accessibility,performance $preset --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" --output=json --output-path="evidence/catalog-lighthouse-$mode.json" --quiet
+          done
+          node -e "for(const m of ['mobile','desktop']){const r=require('./evidence/catalog-lighthouse-'+m+'.json');if(r.categories.accessibility.score!==1||r.audits['color-contrast'].score!==1)process.exitCode=1;console.log(m,r.categories.accessibility.score,r.categories.performance.score)}"
+      - name: Native WordPress Visual Builder title and SEO
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');const origin='https://admin.muavang.ap.vn',publicOrigin='https://muavang.ap.vn',pageId='83080',expected={title:'Sản phẩm',description:'Danh mục hạt giống, phân bón và sản phẩm nông nghiệp của Mùa Vàng.'},results=[];
+          (async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1440,height:950},reducedMotion:'reduce'});try{
+            let previews=[];
+            const production=true;
+            if(!production) await ctx.route(publicOrigin+'/**',async route=>{
+              const req=route.request(),u=new URL(req.url());
+              if(!['GET','HEAD'].includes(req.method()))return route.abort();
+              try{const response=await route.fetch({url:'http://127.0.0.1:4321'+u.pathname+u.search,maxRedirects:0,timeout:45000});
+                if(u.pathname.startsWith('/esc-builder/preview/'))previews.push({status:response.status(),source:response.headers()['x-esc-builder-source']||''});
+                await route.fulfill({response});
+              }catch{return route.abort();}
+            });
+            const p=await ctx.newPage();p.setDefaultTimeout(15000);
+            if(production) p.on('response',response=>{try{const u=new URL(response.url());if(u.origin===publicOrigin&&u.pathname.startsWith('/esc-builder/preview/'))previews.push({status:response.status(),source:response.headers()['x-esc-builder-source']||''});}catch{/* irrelevant resource */}});
+          
+            await p.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded',timeout:60000});await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);await p.locator('#wp-submit').click();await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:45000});
+            await p.goto(origin+'/wp-admin/edit.php?post_type=page&page=esc-visual-builder&esc_vb_page='+pageId,{waitUntil:'domcontentloaded',timeout:90000});
+            assert.equal(await p.locator('#esc-vb-page').inputValue(),pageId);
+            const target=p.frameLocator('#esc-vb-frame'),main=target.locator('main');
+            await main.waitFor({timeout:90000});
+            assert.ok(previews.some(x=>x.status===200&&x.source==='wordpress-live'),'Build preview was not verified against live WordPress');
+          
+          assert.equal(await main.locator('[data-tablepress-preview]').count(),0);assert.equal(await main.locator('article.mv-catalog-card').count(),4);
+            const pageTitle=main.locator('h1[data-esc-vb-page-field="post_title"]');
+            await pageTitle.click();
+            assert.equal(await pageTitle.evaluate(e=>getComputedStyle(e).outlineColor),'rgb(37, 99, 235)');
+            const panel=p.locator('#esc-vb-page-fields'),pageInput=panel.locator('#esc-vb-page-field-value');
+            await pageInput.waitFor();await p.waitForFunction(title=>{const i=document.querySelector('#esc-vb-page-field-value');return i&&!i.disabled&&i.value===title},expected.title,{timeout:15000});
+            results.push({kind:'page-title',selected:true,sourceReadback:true});
+            for(const [field,valueExpected] of [['seo_title','Sản phẩm | Mùa Vàng'],['seo_description',expected.description]]){
+              await panel.locator('select').selectOption(field);
+              await p.waitForFunction(({expected})=>{const i=document.querySelector('#esc-vb-page-field-value');return i&&!i.disabled&&i.value===expected},{expected:valueExpected},{timeout:15000});
+              await pageInput.fill(valueExpected+' QA');await panel.getByRole('button',{name:'Hủy thay đổi'}).click();assert.equal(await pageInput.inputValue(),valueExpected);
+              results.push({kind:'page-seo',field,sourceReadback:true,draftCancel:true});
+            }
+          
+          fs.writeFileSync('evidence/catalog-builder.json',JSON.stringify(results,null,2));await p.screenshot({path:'evidence/catalog-builder.png'});console.log('CATALOG_BUILDER_PASS',results.length);
+          }finally{await ctx.close();await b.close()}})().catch(e=>{console.error(e.message);process.exitCode=1});
+          
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-catalog-production-evidence
+          path: evidence/
+          retention-days: 14
