@@ -94,7 +94,7 @@ jobs:
       - name: Start local server
         run: |
           cd app
-          HOST=127.0.0.1 PORT=4321 NODE_ENV=production node --env-file=.env dist/server/entry.mjs >/tmp/mv-jobs.log 2>&1 &
+          rootDir=dist/ HOST=127.0.0.1 PORT=4321 NODE_ENV=production node --env-file=.env dist/server/entry.mjs >/tmp/mv-jobs.log 2>&1 &
           cd ..
           for i in $(seq 1 30); do if curl -fsS localhost:4321/ -o /dev/null; then exit 0; fi; sleep 2; done
           exit 1
@@ -111,7 +111,7 @@ jobs:
           console.log('PAGE_CACHE',fs.existsSync(pagePath)?(({id,slug,key,action,lang})=>({id,slug,key,action,lang}))(JSON.parse(fs.readFileSync(pagePath,'utf8'))):'missing');
           console.log('CATEGORY_ROOTS',(common.productCategories||[]).map(({id,slug,parent})=>({id,slug,parent})).filter(p=>p.parent===0||p.slug==='san-pham'||p.slug==='danh-muc-hat-giong'));
           console.log('PRODUCT_CACHE_COUNT',JSON.parse(fs.readFileSync(root+'/cms-products.json','utf8')).length);
-          const line=fs.readFileSync('.env','utf8').split(/\r?\n/).find(x=>/^rootDir=/.test(x));console.log('ROOT_DIR_KIND',line?.match(/^rootDir=['"]?([^'"]*)/)?.[1]?.startsWith('dist')?'dist':'non-dist-or-unset');
+          assert(fs.existsSync(pagePath));
           JS
           for route in '/san-pham' '/san-pham/danh-muc-hat-giong' '/ssr/products/san-pham/null?basename=/&curUrl=/san-pham' '/ssr/products/san-pham/1?basename=/&curUrl=/san-pham' '/ssr/products/san-pham/null?basename=/&curUrl=/san-pham/danh-muc-hat-giong&catSlug=danh-muc-hat-giong'; do
             printf '%s ' "$route"; curl -sS -o /dev/null -w '%{http_code}\n' "http://127.0.0.1:4321$route";
