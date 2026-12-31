@@ -1,0 +1,107 @@
+name: Contact reference and native contract preflight
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-original-contact-preflight.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: muavang-original-contact
+  cancel-in-progress: false
+jobs:
+  preflight:
+    if: github.repository == 'ngocnhanvo/muavangcom-actions' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: 478eb3f6df7b18b27a817701280954a03d5d6f9d
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: astro
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/knowledge
+          ref: 76f821e0adee053b3e17c77413f8baf2dac23af9
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: knowledge
+          persist-credentials: false
+      - name: Inspect paths and existing contracts only
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/astro"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/knowledge"
+          echo ACTIONS
+          git ls-files | grep -Ei 'cms|native|media|upload|menu|compile|publish|builder|knowledge|original-home'
+          echo ASTRO
+          git -C astro ls-files | grep -Ei 'src/astro/pages/|breadcrumb|builder.*(page|preview)|layout.*astro|font|original-home'
+          echo KNOWLEDGE
+          git -C knowledge ls-files | grep -Ei 'AGENTS|RULES|README|knowledge\.py|esc.table|subpage|visual.builder|accessibility|tailwind|insert.code|frontend'
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Capture approved reference, actual computed geometry and asset inventory
+        run: |
+          mkdir -p evidence
+          node <<'JS'
+          const {chromium}=require('playwright'),fs=require('fs'),crypto=require('crypto');
+          (async()=>{const b=await chromium.launch();try{
+            const url='https://mua-vang-lien-he-mau-31.praiseworthyfox512.chatgpt.site';
+            for(const width of [1440,1024,768,390,320]){
+              const p=await b.newPage({viewport:{width,height:900}});
+              const res=await p.goto(url,{waitUntil:'networkidle',timeout:90000});if(!res.ok())throw Error('mockup HTTP '+res.status());
+              await p.screenshot({path:'evidence/mockup-'+width+'.png',fullPage:true});
+              const report=await p.evaluate(()=>({title:document.title,scroll:document.documentElement.scrollWidth,main:[...document.querySelectorAll('main,main *')].filter(e=>['MAIN','SECTION','ARTICLE','H1','H2','H3','FORM','IMG','INPUT','TEXTAREA','SELECT','BUTTON','LABEL','A'].includes(e.tagName)).map(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return {tag:e.tagName,cls:e.className,txt:e.textContent?.trim().slice(0,300),src:e.currentSrc||e.src,href:e.href,attrs:[...e.attributes].map(a=>[a.name,a.value]),rect:[r.x,r.y,r.width,r.height],font:s.fontFamily,size:s.fontSize,line:s.lineHeight,color:s.color,bg:s.backgroundColor,gap:s.gap,padding:s.padding,border:s.border,display:s.display,fit:s.objectFit}}),imgs:[...document.images].map(e=>({src:e.currentSrc||e.src,alt:e.alt,w:e.naturalWidth,h:e.naturalHeight})),css:[...document.querySelectorAll('link[rel=stylesheet]')].map(e=>e.href)}));
+              fs.writeFileSync('evidence/mockup-'+width+'.json',JSON.stringify(report,null,2));
+              if(width===1440){fs.writeFileSync('evidence/mockup.html',await p.content());console.log('REFERENCE',JSON.stringify(report).slice(0,21000));for(const css of report.css){const x=await p.request.get(css);if(x.ok())fs.writeFileSync('evidence/style-'+crypto.createHash('sha256').update(css).digest('hex').slice(0,8)+'.css',await x.body());}}
+              await p.close();
+            }
+          }finally{await b.close()}})().catch(e=>{console.error(e.message);process.exitCode=1})
+          JS
+      - name: Native read-only page, menu, media, ACF inventory
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          mkdir -p evidence
+          node <<'JS'
+          const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict');
+          const origin='https://admin.muavang.ap.vn';
+          (async()=>{const browser=await chromium.launch();try{
+            const ctx=await browser.newContext(),p=await ctx.newPage();
+            await p.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded'});
+            await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);
+            await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);
+            await p.locator('#wp-submit').click();
+            await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:90000});
+            await p.goto(origin+'/wp-admin/post.php?post=82993&action=edit',{waitUntil:'domcontentloaded'});
+            const detail=await p.evaluate(()=>({fields:[...document.querySelectorAll('input,select,textarea')].filter(e=>/acf|post_name|post_status|post_title|yoast_wpseo_title|yoast_wpseo_metadesc|page_template/.test(e.name)).map(e=>({name:e.name,id:e.id,type:e.type,value:e.type==='password'?'':e.value,options:e.tagName==='SELECT'?[...e.options].map(o=>[o.value,o.text]):undefined})),hasEditor:!!document.querySelector('#content'),wpNonce:!!window.wpApiSettings?.nonce}));
+            for(const x of detail.fields)if(/nonce|password|token|secret/i.test(x.name))delete x.value;
+            console.log('HOME_PAGE_FIELDS',JSON.stringify(detail).slice(0,12000));
+            await p.goto(origin+'/wp-admin/edit.php?post_type=page',{waitUntil:'domcontentloaded'});
+            console.log('PAGES',JSON.stringify(await p.locator('#the-list tr').evaluateAll(es=>es.map(e=>({id:e.id,title:e.querySelector('.row-title')?.textContent?.trim(),slug:e.querySelector('.slug')?.textContent?.trim(),status:e.querySelector('.post-state')?.textContent?.trim()})))));
+            await p.goto(origin+'/wp-admin/nav-menus.php',{waitUntil:'domcontentloaded'});
+            const menus=await p.evaluate(()=>({menuOptions:[...document.querySelectorAll('#select-menu-to-edit option')].map(o=>[o.value,o.textContent?.trim()]),items:[...document.querySelectorAll('#menu-to-edit > li')].map(e=>({id:e.id,title:e.querySelector('.menu-item-title')?.textContent?.trim(),url:e.querySelector('input.edit-menu-item-url')?.value}))}));
+            console.log('MENUS',JSON.stringify(menus));
+            const nonce=(await (await ctx.request.get(origin+'/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+            const headers={'X-WP-Nonce':nonce};
+            const pages=await ctx.request.get(origin+'/wp-json/wp/v2/pages?context=edit&status=publish,draft,pending,private&per_page=100&_fields=id,slug,status,acf,title',{headers});
+            console.log('NATIVE_PAGES', (await pages.text()).slice(0,16000));
+            await p.goto(origin+'/wp-admin/admin.php?page=wpcf7',{waitUntil:'domcontentloaded'});
+            console.log('CF7_FORMS',JSON.stringify(await p.locator('#the-list tr').evaluateAll(es=>es.map(e=>({id:e.id,title:e.querySelector('.row-title')?.textContent,shortcode:e.querySelector('input')?.value})))));
+            await p.goto(origin+'/wp-admin/admin.php?page=tablepress',{waitUntil:'domcontentloaded'});
+            console.log('TABLES',JSON.stringify(await p.locator('#the-list tr').evaluateAll(es=>es.map(e=>({id:e.id,title:e.querySelector('.row-title')?.textContent})))));
+          }finally{await browser.close()}})().catch(e=>{console.error(String(e.message).split('\n')[0]);process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: approved-contact-preflight
+          path: evidence/
+          retention-days: 14
