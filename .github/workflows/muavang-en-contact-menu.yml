@@ -37,3 +37,5 @@ jobs:
 # Resume only the native EN menu; contact and CF7 already confirmed.
 
 # Native menu existing 19 IDs confirmed; expand controls without animated collapse.
+
+# Native submenu rows are collapsed; verify actual FormData and reload saved menu.
