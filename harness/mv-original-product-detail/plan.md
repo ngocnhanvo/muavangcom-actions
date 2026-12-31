@@ -1,0 +1,3 @@
+# Native product detail
+Candidate 11975dca1819639ae20496643319217dc97e4a35, parent 2d8fe56d621dddada0ebc5c8908aa65c995fb8e2. Test run 52979494589.
+Use original product shell, native WooCommerce fields, category ancestry, shared related and recently viewed. No new Page or standalone table for Product. Source reference https://bachthao.com/product/bap-nep-lai-cam-tu-f1/ . No fake price/availability. Verify 28 browser cases and Lighthouse mobile/desktop; only then FF Astro main and install release-draft as workflow. Native release checks Cẩm Tú description baseline, enriches only matching product ID 83075, checks all other product fields remain, invokes WordPress Build Website, verifies public. Do not release after failed QA; fix and update pinned SHA and QA run in draft.
