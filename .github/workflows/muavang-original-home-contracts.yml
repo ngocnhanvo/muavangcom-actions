@@ -1,0 +1,64 @@
+name: Inspect native table export and source contract (read-only)
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-original-home-contracts.yml']
+permissions:
+  contents: read
+concurrency:
+  group: muavang-original-home-preflight
+  cancel-in-progress: false
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: f6c68b4840f7ae9673320d6737890af02df3f286
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+          path: astro
+      - run: node --test astro/scripts/original-home-contract.test.mjs
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Inspect one existing native JSON table export
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          mkdir -p evidence
+          node <<'JS'
+          const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict');
+          (async()=>{const browser=await chromium.launch(),origin='https://admin.muavang.ap.vn';try{
+            const ctx=await browser.newContext({acceptDownloads:true}),p=await ctx.newPage();
+            await p.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded'});
+            await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);
+            await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);
+            await p.locator('#wp-submit').click();
+            await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:45000});
+            await p.goto(origin+'/wp-admin/admin.php?page=tablepress_export',{waitUntil:'domcontentloaded'});
+            await p.waitForTimeout(800);
+            const form=p.locator('#tablepress-page-form');
+            const state=await form.evaluate(f=>({controls:[...f.elements].map(x=>({id:x.id,name:x.name,type:x.type,val:x.type==='hidden'?'(hidden)':x.value,checked:x.checked,text:x.getAttribute('aria-label')})).filter(x=>x.name),text:f.innerText.slice(0,10000),buttons:[...f.querySelectorAll('button')].map(x=>({id:x.id,text:x.innerText,role:x.getAttribute('role')}))}));
+            fs.writeFileSync('evidence/export-ui.json',JSON.stringify(state,null,2));
+            const values=await form.evaluate(f=>Object.fromEntries([...new FormData(f)].map(([key,val])=>[key,String(val)])));
+            assert.equal(values.action,'tablepress_export');
+            values['export[format]']='json';values['export[tables_list]']='cart_ui_vi';values['export[zip_file]']='false';
+            const res=await ctx.request.post(origin+'/wp-admin/admin-post.php',{form:values});
+            const b=await res.body();fs.writeFileSync('evidence/native-export-response.bin',b);fs.writeFileSync('evidence/export-response.json',JSON.stringify({status:res.status(),contentType:res.headers()['content-type'],length:b.length}));
+            console.log('EXPORT',res.status(),res.headers()['content-type'],b.length);
+            await p.goto(origin+'/wp-admin/admin.php?page=tablepress&action=edit&table_id=cart_ui_vi',{waitUntil:'domcontentloaded'});
+            const editor=await p.locator('form').evaluateAll(fs=>fs.map(f=>({id:f.id,text:f.innerText.slice(0,2500),controls:[...f.elements].map(x=>({name:x.name,id:x.id,type:x.type,options:x.tagName==='SELECT'?[...x.options].map(o=>({value:o.value,text:o.text})):undefined})).filter(x=>x.name)})));
+            fs.writeFileSync('evidence/editor-ui.json',JSON.stringify(editor,null,2));
+          }finally{await browser.close()}})().catch(e=>{console.error(e.message);process.exit(1)});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-home-native-contracts
+          path: evidence/
+          retention-days: 14
