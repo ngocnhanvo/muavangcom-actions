@@ -17,6 +17,15 @@ jobs:
           token: ${{ secrets.SOURCE_REPO_PAT }}
           persist-credentials: false
           path: candidate
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - working-directory: candidate
+        run: pnpm install --frozen-lockfile
       - name: Verify source-only triggers and existing style contract
         shell: bash
         run: |
