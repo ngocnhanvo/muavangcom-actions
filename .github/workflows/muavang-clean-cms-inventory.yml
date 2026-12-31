@@ -48,6 +48,26 @@ jobs:
               },kind);
               console.log('INVENTORY',kind,JSON.stringify(data));
             }
+            const nonceResponse=await ctx.request.get(origin+'/wp-admin/admin-ajax.php?action=rest-nonce');
+            const nonce=(await nonceResponse.text()).trim();
+            assert.match(nonce,/^[A-Za-z0-9]{8,30}$/);
+            async function read(route,fields){
+              const res=await ctx.request.get(origin+'/wp-json/'+route+(route.includes('?')?'&':'?')+'_fields='+fields,{headers:{'X-WP-Nonce':nonce}});
+              if(!res.ok()){console.log('REST_UNAVAILABLE',route,res.status());return []}
+              const body=await res.json();console.log('REST_COUNT',route,res.headers()['x-wp-total']||body.length);return Array.isArray(body)?body:[];
+            }
+            for(const [kind,route] of Object.entries({pages:'wp/v2/pages?context=edit&status=any&per_page=100',posts:'wp/v2/posts?context=edit&status=any&per_page=100',products:'wc/v3/products?per_page=100',categories:'wc/v3/products/categories?per_page=100',menus:'wp/v2/menus?context=edit&per_page=100'})){
+              const rows=await read(route,'id,slug,title,name,status,parent,count,lang');
+              console.log('FULL_IDS',kind,JSON.stringify(rows.map(x=>({id:x.id,slug:x.slug,title:x.title?.raw||x.name||'',status:x.status,parent:x.parent,count:x.count,lang:x.lang}))));
+            }
+            const nav=await p.locator('#adminmenu a').evaluateAll(a=>a.map(x=>({text:x.textContent.trim(),href:x.getAttribute('href')})).filter(x=>x.href&&/build|vcs|cấu hình/i.test(x.text+' '+x.href)));
+            console.log('BUILD_NAV',JSON.stringify(nav));
+            await p.goto(origin+'/wp-admin/admin.php?page=tablepress',{waitUntil:'domcontentloaded'});
+            console.log('TP_CONTROLS',JSON.stringify(await p.evaluate(()=>({rows:[...document.querySelectorAll('#the-list tr')].map(r=>({id:r.querySelector('input[type=checkbox]')?.value||r.id,actionNames:[...r.querySelectorAll('.row-actions a')].map(x=>x.textContent.trim())})),action:[...document.querySelectorAll('#bulk-action-selector-top option')].map(o=>({value:o.value,text:o.textContent.trim()})),pagination:[...document.querySelectorAll('.tablenav-pages a')].map(a=>({text:a.textContent.trim(),path:new URL(a.href).pathname+new URL(a.href).search})).filter(a=>!a.path.includes('_wpnonce'))}))));
+            await p.goto(origin+'/wp-admin/admin.php?page=tablepress_export',{waitUntil:'domcontentloaded'});
+            console.log('TP_EXPORT_CONTROLS',JSON.stringify(await p.evaluate(()=>[...document.querySelectorAll('form input,form select,form button')].filter(e=>e.type!=='hidden').map(e=>({name:e.name,id:e.id,type:e.type,value:e.type==='submit'?e.value:undefined,optionCount:e.options?.length})))));
+            await p.goto(origin+'/wp-admin/export.php',{waitUntil:'domcontentloaded'});
+            console.log('WP_EXPORT_CONTROLS',JSON.stringify(await p.evaluate(()=>[...document.querySelectorAll('form input,form select,form button')].filter(e=>e.type!=='hidden').map(e=>({name:e.name,id:e.id,type:e.type,value:['submit','radio'].includes(e.type)?e.value:undefined,optionCount:e.options?.length})))));
             await p.goto(origin+'/wp-admin/tools.php',{waitUntil:'domcontentloaded'});
             console.log('BACKUP_TOOL_LINKS',JSON.stringify(await p.locator('#adminmenu a').evaluateAll(a=>a.map(x=>({text:x.textContent.trim(),href:x.getAttribute('href')})).filter(x=>x.href&&/backup|updraft|duplicator|export|wpvivid|migration/i.test(x.href)))));
           }finally{await browser.close()}})().catch(e=>{console.error('INVENTORY_FAILED',String(e.message).slice(0,500));process.exitCode=1;});
