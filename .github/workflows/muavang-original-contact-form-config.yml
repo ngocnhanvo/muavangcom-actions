@@ -1,0 +1,81 @@
+name: Configure unused native VI contact form to approved fields
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-original-contact-form-config.yml']
+permissions:
+  contents: read
+concurrency:
+  group: muavang-original-home-cms
+  cancel-in-progress: false
+jobs:
+  native-import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Align existing unused VI form and preserve recipient
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        run: |
+          mkdir -p evidence
+          node <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),crypto=require('node:crypto');
+          const origin='https://admin.muavang.ap.vn',id=82825;
+          const env=process.env.ENV_FILE||'';
+          const newsletterId=env.match(/^\s*(?:export\s+)?CONTACT_FORM_7_ID\s*=\s*['"]?([0-9]+)['"]?\s*$/m)?.[1];
+          assert(newsletterId,'Newsletter form ID not verifiable; refuse to edit existing form');
+          assert(newsletterId!==String(id),'Newsletter shares existing form; need separate form');
+          assert(/^\s*(?:export\s+)?PUBLIC_CLOUDFLARE_TURNSTILE_SITE_KEY\s*=\s*['"]?\S+/m.test(env),'Frontend Turnstile site key missing');
+          const tags='<label>Họ và tên [text* your-name maxlength:90 autocomplete:name]</label>\n<label>Số điện thoại [tel* tel-598 maxlength:24 autocomplete:tel]</label>\n<label>Email [email your-email maxlength:160 autocomplete:email]</label>\n<label>Chủ đề [text your-subject maxlength:160]</label>\n<label>Nội dung [textarea* your-message maxlength:2000]</label>\n[submit "Gửi liên hệ"]';
+          (async()=>{const browser=await chromium.launch();try{
+            const ctx=await browser.newContext(),p=await ctx.newPage();
+            await p.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded'});
+            await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);
+            await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);
+            await p.locator('#wp-submit').click();
+            await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:90000});
+            await p.goto(origin+'/wp-admin/admin.php?page=wpcf7-integration',{waitUntil:'domcontentloaded'});
+            assert(await p.getByText('Turnstile is active on this site.',{exact:true}).count(),'Turnstile not active');
+            const nonce=(await(await ctx.request.get(origin+'/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+            const pages=await ctx.request.get(origin+'/wp-json/wp/v2/pages?context=edit&status=publish&per_page=100&_fields=id,slug,content',{headers:{'X-WP-Nonce':nonce}});assert(pages.ok());
+            assert(!(await pages.json()).some(a=>/82825/.test(a.content?.raw||'')),'Published Page uses this form');
+            const url=origin+'/wp-admin/admin.php?page=wpcf7&post='+id+'&action=edit';
+            await p.goto(url,{waitUntil:'domcontentloaded'});
+            const actual=await p.locator('#wpcf7-form').inputValue();
+            const read=async()=>Object.fromEntries(await Promise.all(['recipient','sender','subject','additional-headers','body','attachments'].map(async k=>[k,await p.locator('#wpcf7-mail-'+k).inputValue()])));
+            const before=await read();assert(before.recipient.includes('info@muavang.com'),'Unexpected native recipient');assert(!(await p.locator('#wpcf7-mail-2-active').isChecked()));
+            if(actual!==tags){
+              assert(actual.includes('[text* text-285 maxlength:400]')&&actual.includes('[email* your-email maxlength:400]'),'Unexpected current form; refuse overwrite');
+              assert(before.body.includes('[text-285]'),'Unexpected mail contract');
+              await p.locator('#wpcf7-form').fill(tags);
+              await p.locator('a[href="#mail-panel"]').click();
+              await p.locator('#wpcf7-mail-body').fill(before.body.replace(/^.*\[text-285\].*$/m,'Chủ đề: [your-subject]'));
+              await p.locator('#wpcf7-mail-additional-headers').fill(before['additional-headers'].split(/\r?\n/).filter(s=>!/^Reply-To:\s*\[your-email\]\s*$/i.test(s.trim())).join('\n'));
+              const save=p.locator('form').filter({has:p.locator('#wpcf7-form')}).locator('input[type=submit],button[type=submit]').filter({visible:true});
+              assert(await save.count(),'Missing native form Save');await save.first().click();
+              await p.waitForLoadState('domcontentloaded');
+              await p.goto(url,{waitUntil:'domcontentloaded'});
+            }
+            const after=await read();assert.equal(await p.locator('#wpcf7-form').inputValue(),tags);
+            for(const k of ['recipient','sender','subject','attachments'])assert.equal(after[k],before[k],k+' changed');
+            assert(after.body.includes('[your-subject]')&&!after.body.includes('[text-285]'));
+            assert(['your-name','tel-598','your-email','your-message'].every(k=>after.body.includes('['+k+']')));
+            assert(!(await p.locator('#wpcf7-mail-2-active').isChecked()));
+            assert(!after['additional-headers'].includes('[your-email]'),'Optional email must not construct invalid empty header');
+            const report={id,fieldContract:'name and phone and message required; email and subject optional',nativeTurnstileActive:true,newsletterSeparate:true,recipientPreserved:true,mail2Disabled:true,mailTagsVerified:true,noEmailSent:true,formSha256:crypto.createHash('sha256').update(tags).digest('hex')};
+            fs.writeFileSync('evidence/form-contract.json',JSON.stringify(report,null,2));console.log('CONTACT_FORM_CONTRACT',JSON.stringify(report));
+          }finally{await browser.close()}})().catch(e=>{console.error(String(e.message).split('\n')[0]);process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-contact-cf7-contract
+          path: evidence/
