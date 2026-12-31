@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/muavangcom-astro
-          ref: d82367351665b51d2394cff5b584638699352d87
+          ref: 75f4bcda21a77c4a6eb6ee3833ce9b2f2f7df850
           token: ${{ secrets.SOURCE_REPO_PAT }}
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -34,4 +34,15 @@ jobs:
           import {createRequire} from 'node:module'; const require=createRequire(import.meta.url); const {transform}=createRequire(require.resolve('astro/package.json'))('@astrojs/compiler'); import fs from 'node:fs'; import assert from 'node:assert/strict';
           const paths=['src/astro/components/Layout/Header.astro','src/astro/components/Layout/Footer.astro','src/astro/tablepress/Contact_00.astro','src/astro/pages/HomePage.astro','src/astro/tablepress/Home_00.astro',...fs.readdirSync('src/astro/tablepress').filter(n=>n.startsWith('Mv_original_')).map(n=>'src/astro/tablepress/'+n),...fs.readdirSync('src/astro/components/Home').filter(n=>n.startsWith('OriginalHome')).map(n=>'src/astro/components/Home/'+n)];
           for(const filename of paths){const r=await transform(fs.readFileSync(filename,'utf8'),{filename});const errors=r.diagnostics.filter(d=>d.severity===1);assert.deepEqual(errors,[],filename);console.log('PARSED',filename)}
+          JS
+      - name: Diagnose built Tailwind and changed Astro CSS with LightningCSS
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs'; import {createRequire} from 'node:module'; import assert from 'node:assert/strict';
+          const req=createRequire(import.meta.url), tw=req('tailwindcss'), postcss=createRequire(req.resolve('tailwindcss'))('postcss');
+          const lightning=createRequire(createRequire(req.resolve('astro/package.json')).resolve('vite/package.json'))('lightningcss');
+          const paths=['src/styles/global.css','src/styles/styles.css','src/astro/components/Layout/Header.astro','src/astro/components/Layout/Footer.astro','src/astro/components/Tool/ContactWidget.astro','src/astro/components/Layout/Layout.astro','src/astro/pages/HomePage.astro','src/astro/tablepress/Home_00.astro','src/astro/tablepress/Contact_00.astro',...fs.readdirSync('src/astro/tablepress').filter(x=>x.startsWith('Mv_original_')).map(x=>'src/astro/tablepress/'+x),...fs.readdirSync('src/astro/components/Home').filter(x=>x.startsWith('OriginalHome')).map(x=>'src/astro/components/Home/'+x)];
+          let errors=0;
+          for(const filename of paths){const raw=fs.readFileSync(filename,'utf8');const snippets=filename.endsWith('.css')?[raw]:[...raw.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map(m=>m[1]);for(const snippet of snippets){try{const css=(await postcss([tw]).process(snippet,{from:filename})).css;try{lightning.transform({filename,code:Buffer.from(css),minify:true});console.log('CSS_PASS',filename)}catch(e){errors++;console.log('CSS_FAIL',filename,e.message,JSON.stringify(e.loc));const line=e.loc?.line||1;console.log(css.split('\n').slice(Math.max(0,line-3),line+2).join('\n'));}}catch(e){errors++;console.log('CSS_PREPROCESS_FAIL',filename,e.message)}}}
+          assert.equal(errors,0);
           JS
