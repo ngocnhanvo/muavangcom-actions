@@ -1,0 +1,97 @@
+name: Mua Vang original homepage preflight (READ ONLY)
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-original-home-preflight.yml']
+permissions:
+  contents: read
+concurrency:
+  group: muavang-original-home-preflight
+  cancel-in-progress: false
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: e0aed6a9b926a005c2bdede40b3fc0226feb68da
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+          path: astro
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-php
+          ref: ad4ce64c03341df70f1b05e7197aabb70dc39300
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+          path: php
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/knowledge
+          ref: 76f821e0adee053b3e17c77413f8baf2dac23af9
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+          path: knowledge
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/design-showcase
+          ref: 14653fb9dd318eed02da30c16b63ee41cc86e3cb
+          persist-credentials: false
+          path: reference
+      - name: Pin source and resolve current Knowledge
+        run: |
+          set -eu
+          mkdir -p evidence
+          for d in astro php knowledge reference; do git -C "$d" rev-parse HEAD; done
+          git -C astro ls-files src/astro src/lib/wordpress src/astroutils scripts config > evidence/astro-paths.txt
+          git -C php ls-files | grep -E 'tablepress|builder|menu|info|acf' > evidence/php-paths.txt || true
+          cd knowledge
+          python3 checks/knowledge.py lint
+          python3 checks/knowledge.py resolve --scope app --task site --task page --task builder --task table --task menu --task info --task migration --task parity --task build --task deploy --path src/astro/tablepress/Home_00.astro --path src/astro/components/Layout/Header.astro --manifest ../evidence/manifest.json --packet ../evidence/policy.md
+          cd ..
+          cat evidence/astro-paths.txt | grep -E 'tablepress/|components/Layout/|[Ii]nfo|/[Mm]enu' | head -150
+          cat evidence/php-paths.txt | head -100
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Inspect WordPress without modifying content
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright');
+          const fs=require('node:fs'), assert=require('node:assert/strict');
+          (async()=>{const origin='https://admin.muavang.ap.vn',browser=await chromium.launch();
+          try {
+            const ctx=await browser.newContext(); const p=await ctx.newPage();
+            await p.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded'});
+            await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);
+            await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);
+            await p.locator('#wp-submit').click();
+            await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:45000});
+            const nonce=(await (await ctx.request.get(origin+'/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+            assert.match(nonce,/^[a-zA-Z0-9]{8,30}$/);
+            const headers={'X-WP-Nonce':nonce};
+            async function get(path){const res=await ctx.request.get(origin+'/wp-json/'+path,{headers});assert(res.ok(),path+' HTTP '+res.status());return {rows:await res.json(),total:res.headers()['x-wp-total']};}
+            const pages=await get('wp/v2/pages?context=edit&status=publish,draft,private,pending&per_page=100&_fields=id,slug,status,title,acf');
+            const safePages=pages.rows.map(x=>({id:x.id,slug:x.slug,status:x.status,title:x.title?.rendered,acf:{action:x.acf?.action,key:x.acf?.key,product_lang:x.acf?.product_lang}}));
+            const menus=await get('wp/v2/menus?context=edit&per_page=100&_fields=id,slug,name');
+            const menuItems=await get('wp/v2/menu-items?context=edit&per_page=100&_fields=id,menus,menu_order,parent,title,url');
+            const posts=await get('wp/v2/posts?status=publish&per_page=100&_fields=id,slug,title,featured_media');
+            const categories=await get('wc/v3/products/categories?per_page=100&_fields=id,name,slug,parent,count,image');
+            const products=await get('wc/v3/products?per_page=1&_fields=id');
+            await p.goto(origin+'/wp-admin/admin.php?page=tablepress_export',{waitUntil:'domcontentloaded'});
+            const tableIds=await p.locator('#tables-export-list option').evaluateAll(es=>es.map(e=>e.value));
+            const out={pages:safePages,menus:menus.rows,menuItems:menuItems.rows.filter(x=>Array.isArray(x.menus)&&x.menus.some(id=>menus.rows.some(m=>m.id===id))),publishedPosts:posts.rows,productCategories:categories.rows.map(x=>({id:x.id,name:x.name,slug:x.slug,parent:x.parent,count:x.count,hasImage:!!x.image})),productsCount:products.total,tableIds};
+            fs.writeFileSync('evidence/cms-inventory.json',JSON.stringify(out,null,2));console.log('CMS_INVENTORY',JSON.stringify(out));
+          }finally{await browser.close()}})().catch(e=>{console.error(e.message);process.exit(1)});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-home-preflight
+          path: evidence/
+          retention-days: 7
