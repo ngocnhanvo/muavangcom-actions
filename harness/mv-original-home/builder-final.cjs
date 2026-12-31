@@ -62,13 +62,13 @@ fs.mkdirSync(out,{recursive:true});const results=[];let errors=0;
           await p.locator('#esc-vb-image-cancel').click();
           result.mediaModal=true;result.draftCancel=true;modalStates.add(stateKey);
         }
-      }catch(e){result.error=String(e.message).split('\n')[0].slice(0,160);errors++}
+      }catch(e){result.error=String(e.message).split('\n')[0].slice(0,160);console.log('IMAGE_FAILURE',t.id,field.row,field.field,result.error);errors++}
       results.push(result);fs.writeFileSync(out+'/field-results.json',JSON.stringify(results,null,2));
     }
     // Report inaccessible metadata explicitly, rather than calling it a successful image field.
     for(const m of t.image.filter(x=>x.row==='section'))results.push({table:t.id,kind:'section_image_metadata',field:m.field,needsNativeMetadataEditor:true});
     // Verify every visible title and description can open the native exact row; these are distinct targets from wrapper hyperlinks.
-    for(const f of t.text.filter((x,i,a)=>x.visible&&x.row!=='section'&&['title','description','button','label','section_description'].includes(x.field)&&a.findIndex(y=>y.visible&&y.row===x.row&&y.field===x.field)===i)){
+    for(const f of t.text.filter((x,i,a)=>x.visible&&x.row!=='section'&&(['title','description','button','label','section_description'].includes(x.field)||(t.id==='mv_original_videos_vi'&&x.field==='url'))&&a.findIndex(y=>y.visible&&y.row===x.row&&y.field===x.field)===i)){
       const r={table:t.id,kind:'text',row:f.row,field:f.field};
       try{
         const sel='[data-esc-builder-cell-row="'+f.row+'"][data-esc-builder-cell-field="'+f.field+'"]';
@@ -81,15 +81,15 @@ fs.mkdirSync(out,{recursive:true});const results=[];let errors=0;
           await slider.locator('[data-slider-dot][data-slide-index="'+idx+'"]').click({timeout:8000});
           el=slider.locator('[data-home-slide][aria-hidden="false"] '+sel).first();
         } else if(t.id==='mv_original_videos_vi'){
-          const label=root.locator('[data-original-video-panel]:visible '+sel).first();
+          const label=root.locator('[data-original-video-select] ~ div '+sel).filter({visible:true}).first();
           if(await label.count())el=label;
-          else {r.deferred=true;results.push(r);continue;}
+          else {const mainLabel=root.locator('[data-original-video-panel]:visible '+sel).first();if(await mainLabel.count())el=mainLabel;else throw Error('Native video field missing');}
         }
         await el.scrollIntoViewIfNeeded();await el.click({timeout:8000});
         await p.waitForFunction(({row,field})=>{const select=document.querySelector('#esc-vb-edit-row');return select&&select.getBoundingClientRect().height>0&&[row+':'+field,row,field].includes(select.value)},f,{timeout:8000});
         const selected=await root.locator('[data-esc-builder-selected]').evaluateAll(ns=>ns.some(e=>getComputedStyle(e).outlineColor==='rgb(37, 99, 235)'));
         assert.ok(selected,'Missing text outline');r.selected=true;
-      }catch(e){r.error=String(e.message).split('\n')[0].slice(0,160);errors++}
+      }catch(e){r.error=String(e.message).split('\n')[0].slice(0,160);console.log('TEXT_FAILURE',t.id,r.row,r.field,r.error);errors++}
       results.push(r);
     }
     // Section heading selection must target the section, not arbitrary row.
@@ -102,6 +102,38 @@ fs.mkdirSync(out,{recursive:true});const results=[];let errors=0;
     console.log('BUILDER_SECTION',t.id,JSON.stringify({tested:results.filter(r=>r.table===t.id).length,failed:results.filter(r=>r.table===t.id&&r.error).length}));
   }
   assert.ok(modalStates.has('populated')&&modalStates.has('empty'),'Missing real populated or empty chooser test');
+  // Reversible live save into an intentionally vacant new homepage image row.
+  // No public form, email or customer records are modified. Native source and
+  // column schema are re-read before and after, restored in finally.
+  if(!errors){
+    const admin=await ctx.newPage(),id='mv_original_news_vi',row=1,field='image';
+    const verifyOff=async()=>{await admin.goto(origin+'/wp-admin/options-general.php?page=esc-live-build',{waitUntil:'domcontentloaded'});assert.equal(await admin.locator('input[type=checkbox][name=muavang_live_build_enabled]').isChecked(),false);};
+    const exp=async()=>{await admin.goto(origin+'/wp-admin/admin.php?page=tablepress_export',{waitUntil:'domcontentloaded'});const form=admin.locator('#tablepress-page-form');await form.waitFor();await admin.waitForTimeout(400);const v=await form.evaluate(f=>Object.fromEntries([...new FormData(f)].filter(([k,v])=>typeof v==='string')));assert.equal(v.action,'tablepress_export');v['export[format]']='json';v['export[tables_list]']=id;v['export[zip_file]']='false';const r=await ctx.request.post(origin+'/wp-admin/admin-post.php',{form:v,maxRetries:3});const x=await r.json();assert.equal(x.id,id);return x;};
+    await verifyOff();const before=await exp(),col=before.data[0].indexOf(field);assert(col>=0);assert.equal(before.data[row+2][col],'','Expected empty native test row');
+    const result={kind:'live-image-save-and-restore',id,row,field,saved:false,restored:false};
+    fs.writeFileSync(out+'/live-save-before.json',JSON.stringify(before,null,2));
+    try {
+      await p.bringToFront();
+      const slot=main.locator('[data-tablepress-preview="'+id+'"] img[data-esc-builder-image-row="'+row+'"][data-esc-builder-image-field="'+field+'"]');
+      await slot.scrollIntoViewIfNeeded();await slot.click();
+      await p.waitForFunction(({id,row,field})=>document.querySelector('#esc-vb-image-caption')?.textContent?.includes(id+' · '+field+' · dòng '+(row+1))&&!document.querySelector('#esc-vb-image-choose')?.disabled,{id,row,field},{timeout:12000});
+      await choose.click();const modal=p.locator('.media-modal:visible');await modal.waitFor();await modal.locator('li.attachment:visible').first().click();await modal.getByRole('button',{name:'Dùng hình ảnh này'}).click();await modal.waitFor({state:'hidden'});
+      const save=p.locator('#esc-vb-image-save');await p.waitForFunction(()=>!document.querySelector('#esc-vb-image-save')?.disabled,{},{timeout:15000});
+      const pending=p.waitForResponse(r=>r.request().method()==='POST'&&r.url().includes('/esc-builder/v1/save-image'),{timeout:45000});
+      await save.click();const res=await pending;assert(res.ok());const d=await res.json();assert(d.saved===true&&d.table_id===id&&d.row===row&&d.field===field,'Unexpected native save response');
+      result.saved=true;
+      const after=await exp(),expect=before.data.map(r=>r.slice());expect[row+2][col]=after.data[row+2][col];assert(expect[row+2][col]!==''&&/img/i.test(expect[row+2][col]));assert.deepEqual(after.data,expect);assert.deepEqual(after.options.esc_column_schema,before.options.esc_column_schema);fs.writeFileSync(out+'/live-save-after.json',JSON.stringify(after,null,2));result.readback=true;
+    } finally {
+      const observed=await exp(),expected=before.data.map(r=>r.slice());expected[row+2][col]=observed.data[row+2][col];assert.deepEqual(observed.data,expected,'Unexpected concurrent changes, refuse restore');assert.deepEqual(observed.options.esc_column_schema,before.options.esc_column_schema);
+      if(observed.data[row+2][col]!==''){
+        await admin.goto(origin+'/wp-admin/admin.php?page=tablepress&action=edit&table_id='+id,{waitUntil:'domcontentloaded'});await admin.waitForFunction(()=>typeof tp!=='undefined'&&tp.editor?.options?.data?.[0],{},{timeout:30000});assert.deepEqual(await admin.evaluate(()=>tp.editor.options.data.map(r=>r.slice())),observed.data);
+        await admin.evaluate(({col,row})=>tp.editor.setValueFromCoords(col,row+2,''),{col,row});assert.deepEqual(await admin.evaluate(()=>tp.editor.options.data.map(r=>r.slice())),before.data);
+        const pending=admin.waitForResponse(r=>r.request().method()==='POST'&&r.request().url().includes('admin-ajax.php')&&String(r.request().postData()||'').includes('action=tablepress_save_table'),{timeout:45000});await admin.getByRole('button',{name:/^(Save Changes|Lưu thay đổi|Lưu)$/i}).filter({visible:true}).first().click();const r=await pending;assert(r.ok());assert.equal((await r.json()).success,true);
+      }
+      const restored=await exp();assert.deepEqual(restored.data,before.data);assert.deepEqual(restored.options.esc_column_schema,before.options.esc_column_schema);result.restored=true;fs.writeFileSync(out+'/live-save-restored.json',JSON.stringify(restored,null,2));await verifyOff();await admin.close();results.push(result);console.log('NATIVE_IMAGE_SAVE_RESTORE',JSON.stringify(result));
+    }
+    assert(result.saved&&result.readback&&result.restored);
+  }
   fs.writeFileSync(out+'/field-results.json',JSON.stringify(results,null,2));console.log('BUILDER_FIELD_SELECTION',results.length,'errors',errors);
   if(errors)process.exitCode=1;
 }finally{await ctx.close();await b.close();fs.writeFileSync(out+'/field-results.json',JSON.stringify(results,null,2))}})().catch(e=>{console.error('BUILDER_QA',String(e.message).split('\n')[0].replace(/ticket=[a-f0-9]+/ig,'ticket=[redacted]').slice(0,260));process.exitCode=1});
