@@ -27,12 +27,24 @@ fs.mkdirSync(out,{recursive:true});const results=[];let errors=0;
   let modalStates=new Set();
   for(const t of state){
     const root=main.locator('[data-tablepress-preview="'+t.id+'"]');
-    for(const field of t.image.filter((x,i,a)=>x.visible&&a.findIndex(y=>y.visible&&y.row===x.row&&y.field===x.field)===i)){
+    for(const field of t.image.filter((x,i,a)=>x.visible&&x.row!=='section'&&a.findIndex(y=>y.visible&&y.row===x.row&&y.field===x.field)===i)){
       let result={table:t.id,kind:'image',...field};
       try{
         const selector='[data-esc-builder-image-row="'+field.row+'"][data-esc-builder-image-field="'+field.field+'"]';
-        const slot=root.locator(selector).filter({visible:true}).first();
-        await slot.scrollIntoViewIfNeeded();await slot.click({timeout:8000});
+        let slot=root.locator(selector).filter({visible:true}).first();
+        if(t.id==='home_00_vi'){
+          const slider=root.locator('[data-home-slider]:visible').first();
+          const all=await slider.locator('[data-home-slide]').evaluateAll(es=>es.map(e=>e.getAttribute('data-esc-builder-image-row')));
+          const idx=all.indexOf(field.row);assert.ok(idx>=0,'No banner row in active slider');
+          await slider.scrollIntoViewIfNeeded();await slider.hover();
+          await slider.locator('[data-slider-dot][data-slide-index="'+idx+'"]').click({timeout:8000});
+          slot=slider.locator(selector+'[aria-hidden="false"]').first();
+          await slot.waitFor({timeout:8000});
+          const box=await slot.boundingBox();await slot.click({position:{x:Math.floor(box.width*.72),y:Math.floor(box.height*.33)},timeout:8000});
+        }else{
+          if(t.id==='mv_original_videos_vi')slot=root.locator('[data-original-video-select] img'+selector).first();
+          await slot.scrollIntoViewIfNeeded();await slot.click({timeout:8000});
+        }
         const c=field.row==='section'?t.id:t.id+' · '+field.field+' · dòng '+(Number(field.row)+1);
         await p.waitForFunction(({c,row})=>{const cap=document.querySelector('#esc-vb-image-caption'),btn=document.querySelector('#esc-vb-image-choose');return cap?.textContent?.trim().includes(c)&&btn&&!btn.disabled&&btn.getBoundingClientRect().height>0},{c,row:field.row},{timeout:10000});
         const sel=await root.locator('[data-esc-builder-selected]').evaluateAll(ns=>ns.map(e=>({field:e.getAttribute('data-esc-builder-image-field'),row:e.getAttribute('data-esc-builder-image-row'),outline:getComputedStyle(e).outlineColor,width:getComputedStyle(e).outlineWidth})));
@@ -47,6 +59,21 @@ fs.mkdirSync(out,{recursive:true});const results=[];let errors=0;
         }
       }catch(e){result.error=String(e.message).split('\n')[0].slice(0,160);errors++}
       results.push(result);fs.writeFileSync(out+'/field-results.json',JSON.stringify(results,null,2));
+    }
+    // Report inaccessible metadata explicitly, rather than calling it a successful image field.
+    for(const m of t.image.filter(x=>x.row==='section'))results.push({table:t.id,kind:'section_image_metadata',field:m.field,needsNativeMetadataEditor:true});
+    // Verify every visible title and description can open the native exact row; these are distinct targets from wrapper hyperlinks.
+    for(const f of t.text.filter((x,i,a)=>x.visible&&x.row!=='section'&&['title','description','button','label','section_description'].includes(x.field)&&a.findIndex(y=>y.visible&&y.row===x.row&&y.field===x.field)===i)){
+      const r={table:t.id,kind:'text',row:f.row,field:f.field};
+      if(t.id==='home_00_vi' || t.id==='mv_original_videos_vi'){r.deferred=true;results.push(r);continue;}
+      try{
+        const el=root.locator('[data-esc-builder-cell-row="'+f.row+'"][data-esc-builder-cell-field="'+f.field+'"]').filter({visible:true}).first();
+        await el.scrollIntoViewIfNeeded();await el.click({timeout:8000});
+        await p.waitForFunction(({row,field})=>{const select=document.querySelector('#esc-vb-edit-row');return select&&select.getBoundingClientRect().height>0&&[row+':'+field,row,field].includes(select.value)},f,{timeout:8000});
+        const selected=await root.locator('[data-esc-builder-selected]').evaluateAll(ns=>ns.some(e=>getComputedStyle(e).outlineColor==='rgb(37, 99, 235)'));
+        assert.ok(selected,'Missing text outline');r.selected=true;
+      }catch(e){r.error=String(e.message).split('\n')[0].slice(0,160);errors++}
+      results.push(r);
     }
     // Section heading selection must target the section, not arbitrary row.
     const heading=root.locator('[data-esc-builder-cell-row="section"][data-esc-builder-cell-field="section_title"]').first();

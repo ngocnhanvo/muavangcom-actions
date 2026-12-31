@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: muavang-original-home-source-check
+  group: muavang-original-home-browser-qa
   cancel-in-progress: false
 jobs:
   browser-qa:
@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/muavangcom-astro
-          ref: 4664fbc88627d485a38672335209ce4cb2c9c01c
+          ref: 3de0ec719ad5b65fc514ad6fd8d2dca77526b3f8
           token: ${{ secrets.SOURCE_REPO_PAT }}
           persist-credentials: false
           path: app
