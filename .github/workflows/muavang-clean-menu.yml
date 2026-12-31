@@ -49,9 +49,16 @@ jobs:
             const menus=await get('wp/v2/menus?context=edit&per_page=100&_fields=id,slug,name');
             assert.deepEqual(menus.map(x=>x.id).sort(),[1767,1768]);
             const query='wp/v2/menu-items?context=edit&per_page=100&_fields=id,title,url,menus,menu_order,parent,object,object_id,type,classes,description,target,xfn,status';
-            const current=await get(query);
-            assert(current.every(x=>Array.isArray(x.menus)&&x.menus.length>0&&x.menus.every(id=>[1767,1768].includes(id))));
-            assert(current.length<=100);
+            const all=await get(query);
+            const memberships=x=>Array.isArray(x.menus)?x.menus.map(Number):x.menus==null?[]:[Number(x.menus)];
+            const current=all.filter(x=>memberships(x).some(id=>[1767,1768].includes(id)));
+            assert(all.length<100,'Paginate before cleanup');
+            assert(current.every(x=>memberships(x).every(id=>[1767,1768].includes(id))),'Unexpected shared item');
+            console.log('NAV_COUNTS',all.length,current.length,'other/orphan',all.length-current.length);
+            for(const id of [1767,1768]){
+              const scoped=await get(query+'&menus='+id);
+              assert.deepEqual(scoped.map(x=>x.id).sort((a,b)=>a-b),current.filter(x=>memberships(x).includes(id)).map(x=>x.id).sort((a,b)=>a-b),'Menu membership mismatch');
+            }
             // Only public navigation fields, no private records, no credentials.
             if(current.length){
               const file='cms-design-archive-20261231/header-menu-items.json';
@@ -67,7 +74,9 @@ jobs:
               }
             }
             const remaining=await get(query);
-            assert.equal(remaining.length,0);
+            assert.equal(remaining.filter(x=>memberships(x).some(id=>[1767,1768].includes(id))).length,0);
+            for(const id of [1767,1768])assert.equal((await get(query+'&menus='+id)).length,0);
+            assert.deepEqual(remaining.map(x=>x.id).sort((a,b)=>a-b),all.filter(x=>!current.some(y=>y.id===x.id)).map(x=>x.id).sort((a,b)=>a-b),'Unrelated items changed');
             const menuAfter=await get('wp/v2/menus?context=edit&per_page=100&_fields=id');
             assert.deepEqual(menuAfter.map(x=>x.id).sort(),[1767,1768]);
             console.log('NAV_CLEAN',current.length,'removed; 2 menu shells preserved');
