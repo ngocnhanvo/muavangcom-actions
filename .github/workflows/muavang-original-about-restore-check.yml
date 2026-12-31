@@ -56,7 +56,23 @@ jobs:
            let current=await exp();const other=before.data.map(r=>r.slice());other[row][col]=current.data[row][col];const delta=[];for(let i=0;i<current.data.length;i++)for(let j=0;j<current.data[i].length;j++)if(current.data[i][j]!==before.data[i]?.[j])delta.push([i,j,typeof current.data[i][j],typeof before.data[i]?.[j],String(current.data[i][j]).length,String(before.data[i]?.[j]).length]);
            console.log('CURRENT_NATIVE',JSON.stringify({empty:current.data[row][col]==='',delta,originalSchema:before.options.esc_column_schema,observedSchema:current.options.esc_column_schema}));
            fs.writeFileSync('evidence/current-before-restore.json',JSON.stringify(current,null,2));
-           assert.deepEqual(current.data,other,'Unrelated data changed; do not overwrite');assert.deepEqual(current.options.esc_column_schema,before.options.esc_column_schema,'Schema changed; do not overwrite');
+           assert.deepEqual(current.data,other,'Unrelated data changed; do not overwrite');
+           const schema=current.options.esc_column_schema,old=before.options.esc_column_schema;
+           // Native TablePress Save Changes initializes previously empty legacy schema.
+           // Only permit exact ordered keys, unique system-generated stable IDs, Auto types.
+           if(JSON.stringify(schema)!==JSON.stringify(old)){
+             assert(Array.isArray(old)&&old.length===0,'Refuse non-legacy schema migration');
+             assert.equal(schema.version,1);assert.deepEqual(schema.columns.map(x=>x.key),before.data[0]);
+             assert(schema.columns.every(x=>x.input_type==='auto'&&/^c_[a-f0-9]{28}$/.test(x.column_id)));
+             assert.equal(new Set(schema.columns.map(x=>x.column_id)).size,before.data[0].length);
+             assert.equal(current.data[row][col],'','Only accept native schema initialization after exact empty-cell restoration');
+           }
+           assert.equal(current.data[row][col],'','Previous restore must already be complete; no repeated write');
+           const after=JSON.parse(fs.readFileSync('prior/about-builder/live-save-after.json'));
+           const expected=before.data.map(r=>r.slice());expected[row][col]=after.data[row][col];
+           assert(/<img\b/i.test(expected[row][col]));assert.deepEqual(after.data,expected);
+           assert.deepEqual(after.options.esc_column_schema,old,'Native save changed existing metadata unexpectedly');
+
            if(current.data[row][col]!==''){
              await p.goto(origin+'/wp-admin/admin.php?page=tablepress&action=edit&table_id='+id,{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>typeof tp!=='undefined'&&tp.editor?.options?.data?.[0],{},{timeout:30000});
              const native=await p.evaluate(()=>tp.editor.options.data.map(r=>r.slice()));const diff=[];for(let i=0;i<native.length;i++)for(let j=0;j<native[i].length;j++)if(native[i][j]!==current.data[i]?.[j])diff.push([i,j,typeof native[i][j],typeof current.data[i]?.[j],String(native[i][j]).length,String(current.data[i]?.[j]).length]);console.log('NATIVE_EDITOR_DELTA',JSON.stringify({rows:native.length,expectedRows:current.data.length,diff}));
@@ -64,7 +80,7 @@ jobs:
              await p.evaluate(({col,row})=>tp.editor.setValueFromCoords(col,row,''),{col,row});assert.deepEqual(await p.evaluate(()=>tp.editor.options.data.map(r=>r.slice())),before.data);
              const pending=p.waitForResponse(r=>r.request().method()==='POST'&&r.request().url().includes('admin-ajax.php')&&String(r.request().postData()||'').includes('action=tablepress_save_table'),{timeout:45000});await p.getByRole('button',{name:/^(Save Changes|Lưu thay đổi|Lưu)$/i}).filter({visible:true}).first().click();const res=await pending;assert(res.ok());assert.equal((await res.json()).success,true);
            }
-           const restored=await exp();assert.deepEqual(restored.data,before.data);assert.deepEqual(restored.options.esc_column_schema,before.options.esc_column_schema);await off();fs.writeFileSync('evidence/restored-board.json',JSON.stringify(restored,null,2));console.log('NATIVE_BOARD_RESTORED',JSON.stringify({id,empty:true,readback:true,unrelatedCellsPreserved:true,liveBuild:false}));
+           const restored=await exp();assert.deepEqual(restored.data,before.data);assert.deepEqual(restored.options.esc_column_schema,schema,'Generated IDs changed across two native reads');await off();fs.writeFileSync('evidence/restored-board.json',JSON.stringify(restored,null,2));console.log('NATIVE_BOARD_RESTORED',JSON.stringify({id,empty:true,readback:true,unrelatedCellsPreserved:true,saveReadbackVerified:true,stableNativeSchema:true,liveBuild:false}));
           }finally{await b.close()}})().catch(e=>{console.error(e.stack);process.exitCode=1});
           JS
       - uses: actions/upload-artifact@v4
