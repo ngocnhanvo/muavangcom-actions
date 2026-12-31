@@ -1,0 +1,56 @@
+name: Mua Vang product category read-only inventory
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-original-catalog-inventory.yml']
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Read CMS and public source
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+          const origin='https://admin.muavang.ap.vn';
+                              (async()=>{const b=await chromium.launch();try{const ctx=await b.newContext(),p=await ctx.newPage();p.setDefaultTimeout(90000);
+          await p.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded'});await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);await p.locator('#wp-submit').click();await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:90000});
+          const nonce=(await (await ctx.request.get(origin+'/wp-admin/admin-ajax.php?action=rest-nonce',{maxRetries:3})).text()).trim();assert(/^[a-zA-Z0-9]{10}$/.test(nonce));
+          async function request(method,route,data,extra={}){const res=await ctx.request.fetch(origin+'/wp-json/'+route,{method,headers:{'X-WP-Nonce':nonce,...extra},data,maxRetries:method==='GET'?3:0});if(!res.ok()){const err=await res.json().catch(()=>({}));throw Error(method+' '+route.split('?')[0]+' HTTP '+res.status()+' '+String(err.code||'')+' '+JSON.stringify(err.data?.params||{}).slice(0,300))}return res.json()}
+          const api=request,get=r=>api('GET',r),post=(r,d)=>api('POST',r,d);
+          const out={};
+          out.pages=await get('wp/v2/pages?context=edit&status=publish&per_page=100&_fields=id,slug,title,acf');
+          out.terms=await get('wc/v3/products/categories?per_page=100&_fields=id,name,slug,parent,count,image');
+          out.products=(await get('wc/v3/products?status=any&per_page=100&_fields=id,name,slug,status,categories,images,regular_price,meta_data')).map(({meta_data,...x})=>({...x,source:meta_data?.filter(m=>['mv_source_id','mv_source_url'].includes(m.key))}));
+          out.menu=await get('wp/v2/menu-items?context=edit&per_page=100&_fields=id,title,url,object,object_id,parent,menus,status');
+          console.log('CMS_PAGES '+JSON.stringify(out.pages.map(x=>({id:x.id,slug:x.slug,key:x.acf?.key,action:x.acf?.action}))));
+          console.log('CMS_TERMS '+JSON.stringify(out.terms.map(({image,...x})=>x)));
+          console.log('CMS_PRODUCTS '+JSON.stringify(out.products.map(({images,...x})=>({...x,images:images?.map(i=>i.id)}))));
+          console.log('CMS_MENU '+JSON.stringify(out.menu));
+          const sp=await b.newPage({viewport:{width:1440,height:900}});
+          fs.mkdirSync('evidence',{recursive:true});out.source=[];
+          for(const [name,path] of [['parent','danh-muc-hat-giong'],['child','danh-muc-hat-giong/hat-giong-bap-nep-lai']]){
+            await sp.goto('https://bachthao.com/product-category/'+path+'/',{waitUntil:'domcontentloaded',timeout:90000});
+            const info=await sp.evaluate(()=>({title:document.title,count:document.querySelector('.woocommerce-result-count')?.innerText,items:[...document.querySelectorAll('.product-small,.products li.product')].filter(e=>e.querySelector('a.woocommerce-LoopProduct-link,a[href*="/product/"]')).map(e=>({name:e.querySelector('.name,.woocommerce-loop-product__title')?.innerText,href:e.querySelector('a[href*="/product/"]')?.href,price:e.querySelector('.price')?.innerText,image:e.querySelector('img')?.src})),next:document.querySelector('a.next.page-number')?.href}));
+            out.source.push({name,...info}); console.log('SOURCE '+JSON.stringify({name,...info}));
+            await sp.screenshot({path:'evidence/source-'+name+'.png',fullPage:true});
+          }
+          for(const [name,path] of [['home','/'],['parent','/san-pham/danh-muc-hat-giong'],['child','/san-pham/hat-giong-bap-nep-lai']]){
+           const r=await sp.goto('https://muavang.ap.vn'+path,{waitUntil:'domcontentloaded',timeout:90000});console.log('PUBLIC '+name+' '+r.status()); await sp.screenshot({path:'evidence/target-'+name+'.png',fullPage:true});
+          }
+          fs.writeFileSync('evidence/inventory.json',JSON.stringify(out,null,2));
+          }finally{await b.close()}})().catch(e=>{console.error(String(e.message).split('\n')[0]);process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-catalog-inventory
+          path: evidence/
