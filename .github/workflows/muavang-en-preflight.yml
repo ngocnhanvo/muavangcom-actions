@@ -84,6 +84,12 @@ jobs:
           cd ..
           for i in $(seq 1 30); do if curl -fsS localhost:4321/ -o /dev/null; then exit 0; fi; sleep 2; done
           exit 1
+      - name: Diagnostic SSR paths and route status
+        run: |
+          git -C app ls-files | grep -Ei 'src/.*/ssr/|src/.*router' | head -70 || true
+          node <<'JS'
+          const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();try{const p=await b.newPage();for(const route of ['/home','/news','/ssr/posts/news/null?basename=/&curUrl=/news','/ssr/posts/nhat-vang-f1-watermelon/detail?basename=/&curUrl=/nhat-vang-f1-watermelon','/ssr/products/products/null?basename=/&curUrl=/products','/ssr/posts/tin-tuc/null?basename=/&curUrl=/tin-tuc']){try{const r=await p.goto('http://127.0.0.1:4321'+route,{waitUntil:'domcontentloaded'});console.log('SSR_PROBE',JSON.stringify({route,status:r.status(),path:new URL(p.url()).pathname,lang:await p.locator('html').getAttribute('lang'),title:await p.title(),h1:await p.locator('h1').first().textContent({timeout:1000}).catch(()=>null)}))}catch(e){console.log('SSR_PROBE_ERROR',route,String(e.message).split('\n')[0])}}}finally{await b.close()}})()
+          JS
       - name: Browser parity and accessibility
         run: node harness/mv-localization/browser-qa.cjs
       - name: Lighthouse mobile and desktop representative EN layouts
