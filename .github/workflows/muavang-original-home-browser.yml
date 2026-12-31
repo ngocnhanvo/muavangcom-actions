@@ -1,0 +1,105 @@
+name: Original homepage compiled browser QA (no deployment)
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-original-home-browser.yml','harness/mv-original-home/browser-qa.cjs']
+permissions:
+  contents: read
+concurrency:
+  group: muavang-original-home-source-check
+  cancel-in-progress: false
+jobs:
+  browser-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: 9b430bf0a81bb501cf51cfef22d096d15c321e37
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+          path: app
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/design-showcase
+          ref: 14653fb9dd318eed02da30c16b63ee41cc86e3cb
+          path: reference
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - run: pnpm --dir app install --frozen-lockfile
+      - run: |
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0 lighthouse@13.9.1 axe-core@4.14.1
+          npx playwright install chromium
+      - name: Compile native published homepage only in Actions workspace
+        working-directory: app
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+          NODE_ENV: production
+          MUAVANG_FRESH_LIVE_SOURCES: 'true'
+          cacheAll: 'false'
+          cachePage: 'false'
+          cacheMenu: 'false'
+          cacheProduct: 'false'
+          cacheTablePress: 'false'
+          cacheRedirect: 'false'
+          cacheProductCategory: 'false'
+        run: |
+          set -euo pipefail
+          test -n "$ENV_FILE"
+          curl -fsS --retry 3 --max-time 60 'https://admin.muavang.ap.vn/wp-json/wp/v2/pages/82993?_fields=id,slug,status' | python3 -c 'import sys,json; x=json.load(sys.stdin); assert x["id"]==82993 and x["status"]=="publish"'
+          python3 - <<'PY'
+          import os,re
+          from pathlib import Path
+          blocked={'MUAVANG_FRESH_LIVE_SOURCES','cacheAll','cachePage','cacheMenu','cacheProduct','cacheTablePress','cacheRedirect','cacheProductCategory'}
+          rows=[]
+          for line in os.environ['ENV_FILE'].splitlines():
+              match=re.match(r'^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=',line)
+              if not match or match.group(1) not in blocked: rows.append(line)
+          rows.extend(k+'='+os.environ[k] for k in sorted(blocked))
+          Path('.env').write_text('\n'.join(rows)+'\n',encoding='utf-8')
+          PY
+          timeout --signal=TERM --kill-after=15s 900s pnpm run build-git
+          mkdir -p ../evidence
+          git rev-parse HEAD > ../evidence/source-sha.txt
+          find dist/client -name '*.html' -printf '%P\n' | sort > ../evidence/static-routes.txt
+          test -f dist/client/index.html
+          test -f dist/client/trang-chu/index.html
+      - name: Run compiled Astro and reference on isolated test ports
+        run: |
+          cd app
+          HOST=127.0.0.1 PORT=4321 NODE_ENV=production node --env-file=.env dist/server/entry.mjs >/tmp/mv-qa-server.log 2>&1 &
+          cd ..
+          python3 -m http.server 4322 --bind 127.0.0.1 --directory reference/mua-vang-goc >/tmp/mv-reference.log 2>&1 &
+          for i in $(seq 1 30); do if curl -fsS localhost:4321/ -o /dev/null && curl -fsS localhost:4322/ -o /dev/null; then exit 0; fi; sleep 2; done
+          exit 1
+      - name: Compare actual homepage screenshots, geometry, menu, images and accessibility
+        run: node harness/mv-original-home/browser-qa.cjs
+      - name: Lighthouse desktop and mobile
+        if: always()
+        run: |
+          test -f app/dist/client/index.html
+          mkdir -p evidence
+          export CHROME_PATH=$(node -e "console.log(require('playwright').chromium.executablePath())")
+          for mode in mobile desktop; do
+            preset=""
+            if [ "$mode" = desktop ]; then preset="--preset=desktop"; fi
+            npx --no-install lighthouse "http://127.0.0.1:4321/" --only-categories=accessibility,performance $preset --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" --output=json --output-path="evidence/lighthouse-$mode.json" --quiet
+          done
+          node - <<'JS'
+          const fs=require('fs');let bad=0;
+          for(const mode of ['mobile','desktop']){const r=JSON.parse(fs.readFileSync('evidence/lighthouse-'+mode+'.json'));const a=r.audits['color-contrast'];console.log('LIGHTHOUSE',mode,r.categories.accessibility.score,r.categories.performance.score,a.score,a.details?.items?.map(i=>i.node.selector));if(a?.score!==1||a.details?.items?.length)bad++}
+          if(bad)process.exitCode=1
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-home-compiled-browser-evidence
+          path: evidence/
+          retention-days: 14
