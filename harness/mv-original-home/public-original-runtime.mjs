@@ -23,7 +23,7 @@ for(const width of [390,604,768,1353,1920]){
   const before=rendered.status;
   await page.waitForTimeout(7800);
   const after=await slider.locator('[data-slider-status]').textContent().catch(()=>null);
-  const interactions={};
+  const steady=await browser.newPage({viewport:{width,height:900},deviceScaleFactor:1,reducedMotion:'reduce'});await steady.goto('https://muavang.ap.vn/',{waitUntil:'domcontentloaded'});await steady.evaluate(()=>document.fonts.ready);await steady.waitForTimeout(1200);await steady.addScriptTag({path:process.cwd()+'/node_modules/axe-core/axe.min.js'});const contrast=await steady.evaluate(async()=>{const result=await axe.run({runOnly:{type:'rule',values:['color-contrast']}});return result.violations.flatMap(v=>v.nodes.map(n=>({target:n.target,summary:n.failureSummary})));});await steady.close();const captionColors=await page.locator('.mv-jssor-button').first().evaluate(el=>({fg:getComputedStyle(el).color,bg:getComputedStyle(el).backgroundColor}));const luminance=color=>{const [r,g,b]=color.match(/[0-9]+/g).slice(0,3).map(v=>Number(v)/255).map(v=>v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4);return r*.2126+g*.7152+b*.0722;};const l=[luminance(captionColors.fg),luminance(captionColors.bg)].sort((a,b)=>a-b);if((l[1]+.05)/(l[0]+.05)<4.5)contrast.push({target:'jssor-caption-stable-color',captionColors});const interactions={};
   if(width<=960){
     try{
       await page.evaluate(()=>scrollTo(0,700));
@@ -55,9 +55,9 @@ for(const width of [390,604,768,1353,1920]){
   let refError=null;
   try{await rpage.goto(ref,{waitUntil:'domcontentloaded',timeout:30000});await rpage.evaluate(()=>document.fonts.ready);await rpage.waitForTimeout(2800);await rpage.screenshot({path:'evidence/runtime/reference-'+width+'.png',fullPage:true});}catch(e){refError=e.message}
   await rpage.close();await page.close();
-  checks.push({width,stageReady,rendered,before,after,errors,refError,interactions});
+  checks.push({width,stageReady,rendered,before,after,errors,refError,interactions,contrast,captionColors});
 }
 fs.writeFileSync('evidence/runtime/browser-results.json',JSON.stringify(checks,null,2));
 console.log(JSON.stringify(checks,null,2));
 await browser.close();
-if(checks.some(c=>!c.stageReady||c.before===c.after||c.errors.length||c.refError||c.rendered.scrollOverflow||!/UTM/i.test(c.rendered.font)||c.rendered.nativeHidden!=='hidden'||c.interactions.error||(c.width<=960?(!c.interactions.sticky||!c.interactions.drawer||!c.interactions.escape):!c.interactions.hover)||Math.abs(c.rendered.video?.height-374)>1||(c.width<=460&&c.rendered.headingBorder!=='2px')||(c.width>=604&&Math.abs(c.rendered.newsletter?.y-c.rendered.videos?.y)>2)||(c.width<=960&&["home_00","mv_original_seeds","mv_original_products","mv_original_news","mv_original_services","mv_original_newsletter","mv_original_benefits"].some((k,i,a)=>i>0&&!(c.rendered.sectionY[k]>c.rendered.sectionY[a[i-1]])))))process.exitCode=1;
+if(checks.some(c=>!c.stageReady||c.before===c.after||c.errors.length||c.contrast.length||c.refError||c.rendered.scrollOverflow||!/UTM/i.test(c.rendered.font)||c.rendered.nativeHidden!=='hidden'||c.interactions.error||(c.width<=960?(!c.interactions.sticky||!c.interactions.drawer||!c.interactions.escape):!c.interactions.hover)||Math.abs(c.rendered.video?.height-374)>1||(c.width<=460&&c.rendered.headingBorder!=='2px')||(c.width>=604&&Math.abs(c.rendered.newsletter?.y-c.rendered.videos?.y)>2)||(c.width<=960&&["home_00","mv_original_seeds","mv_original_products","mv_original_news","mv_original_services","mv_original_newsletter","mv_original_benefits"].some((k,i,a)=>i>0&&!(c.rendered.sectionY[k]>c.rendered.sectionY[a[i-1]])))))process.exitCode=1;
