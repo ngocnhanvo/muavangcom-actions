@@ -66,7 +66,7 @@ jobs:
               await p.waitForURL(u=>u.searchParams.has('post')&&u.searchParams.get('post')!==String(original),{timeout:30000});
               id=Number(new URL(p.url()).searchParams.get('post'));
               assert(id&&id!==original);
-              await p.locator('#wpcf7-title').fill(title);
+              await p.locator('#title').fill(title);
               }
             }
             console.log('FORM_CHOSEN',id,'original',original,'sameNewsletter',String(id)===newsletterId);
@@ -74,7 +74,7 @@ jobs:
             assert(!published.some(a=>new RegExp('\\b'+id+'\\b').test(a.content?.raw||'')),'Published Page uses dedicated form');
             const url=origin+'/wp-admin/admin.php?page=wpcf7&post='+id+'&action=edit';
             if(!p.url().includes('post='+id))await p.goto(url,{waitUntil:'domcontentloaded'});
-            await p.locator('#wpcf7-title').fill(title);
+            await p.locator('#title').fill(title);
             const actual=await p.locator('#wpcf7-form').inputValue();
             const read=async()=>Object.fromEntries(await Promise.all(['recipient','sender','subject','additional-headers','body','attachments'].map(async k=>[k,await p.locator('#wpcf7-mail-'+k).inputValue()])));
             const before=await read();assert(before.recipient.includes('info@muavang.com'),'Unexpected native recipient');assert(!(await p.locator('#wpcf7-mail-2-active').isChecked()));
@@ -85,7 +85,7 @@ jobs:
               await p.locator('a[href="#mail-panel"]').click();
               await p.locator('#wpcf7-mail-body').fill(before.body.replace(/^.*\[text-285\].*$/m,'Chủ đề: [your-subject]'));
               await p.locator('#wpcf7-mail-additional-headers').fill(before['additional-headers'].split(/\r?\n/).filter(s=>!/^Reply-To:\s*\[your-email\]\s*$/i.test(s.trim())).join('\n'));
-              const save=p.locator('form').filter({has:p.locator('#wpcf7-form')}).locator('input[type=submit],button[type=submit]').filter({visible:true});
+              const save=p.locator('[name=wpcf7-save]').filter({visible:true});
               assert(await save.count(),'Missing native form Save');await save.first().click();
               await p.waitForLoadState('domcontentloaded');
               await p.goto(url,{waitUntil:'domcontentloaded'});
