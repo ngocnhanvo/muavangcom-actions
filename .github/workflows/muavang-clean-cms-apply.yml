@@ -58,8 +58,9 @@ jobs:
             for(const kind of Object.keys(routes)){
               before[kind]=(await get(readPath(kind))).rows;
               const listed=before[kind].map(x=>x.id);
-              assert(plan[kind].every(x=>listed.includes(x)),kind+' content changed; stop before writes');
-              assert.equal(before[kind].length,kind==='pages'?34:plan[kind].length);
+              const allowed=kind==='pages'?[...plan.pages,82902,82901,82900,82899,82894,82891,82888,82885,82882,82879,82876,82873,82870,82867,82864,82861,82858,82855]:plan[kind];
+              assert(listed.every(x=>allowed.includes(x)),kind+' unexpected active content; stop');
+              if(kind==='pages')assert.equal(listed.filter(x=>!plan.pages.includes(x)).length,18);
             }
             const preserved=before.pages.filter(x=>!plan.pages.includes(x.id)).map(x=>x.id).sort((a,b)=>a-b);
             await p.goto(origin+'/wp-admin/admin.php?page=tablepress_export',{waitUntil:'domcontentloaded'});
@@ -84,8 +85,10 @@ jobs:
             for(const kind of Object.keys(routes)){
               let done=0;
               for(const id of plan[kind]){
+                const active=(await get(readPath(kind))).rows.some(x=>x.id===id);
+                if(!active){done++;continue;}
                 const res=await ctx.request.delete(origin+'/wp-json/'+routes[kind]+'/'+id+'?force=false',{headers,timeout:30000});
-                assert(res.ok(),kind+' '+id+' trash HTTP '+res.status());
+                if(!res.ok()){const still=(await get(readPath(kind))).rows.some(x=>x.id===id);assert(!still,kind+' '+id+' trash HTTP '+res.status());}
                 done++;
               }
               const after=(await get(readPath(kind))).rows.map(x=>x.id);
