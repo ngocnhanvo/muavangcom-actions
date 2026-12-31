@@ -38,7 +38,7 @@ jobs:
           node-version: 22
       - run: |
           test "$(git -C app rev-parse HEAD)" = ee5926297b137f81bf0e3516856f07a54c00b5d0
-          node --test app/tests/original-menu-state.test.mjs app/tests/original-home-parity.test.mjs
+          (cd app && node --test tests/original-menu-state.test.mjs tests/original-home-parity.test.mjs)
           npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
       - name: Repair exact native CMS link cells
         env:
