@@ -16,6 +16,15 @@ jobs:
       image: mcr.microsoft.com/playwright:v1.64.0-noble
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-php
+          ref: 7e7852191c77579aac4a1054672ec6a57047bdb7
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+          path: php
+      - name: Inspect deployed menu field loading implementation
+        run: grep -R -n --include='*.php' --include='*.js' 'esc-menu-item-page-id\|esc-menu-item-link-type' php/wp-content | head -60
       - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
       - name: Change only About menu native ESC link type and Page ID
         env:
@@ -44,13 +53,14 @@ jobs:
            const others=await nativeSnapshot();
            console.log('MENU_BEFORE',JSON.stringify({type:await type.inputValue(),page:await id.inputValue()}));
            await type.selectOption('page');
-           // Remote selector loads options asynchronously. Use the verified actual Page object
-           // when the native control has not materialized its option; submit via the same WP form.
-           await id.evaluate((el,wpPage)=>{const option=[...el.options].find(o=>o.value===String(wpPage.id));if(!option)el.add(new Option(wpPage.title.raw||'Giới thiệu',String(wpPage.id)));el.value=String(wpPage.id);el.dispatchEvent(new Event('change',{bubbles:true}));if(window.jQuery)window.jQuery(el).trigger('change');},page);
+           // Wait for the native AJAX selector to finish before choosing the actual Page.
+           await p.waitForFunction(()=>{const e=document.querySelector('[name="esc-menu-item-page-id[82995]"]');return e&&[...e.options].some(o=>o.value==='83033')},{},{timeout:20000});
+           await id.selectOption('83033');
+           console.log('MENU_DRAFT',JSON.stringify({type:await type.inputValue(),page:await id.inputValue()}));
            assert.equal(await type.inputValue(),'page');assert.equal(await id.inputValue(),'83033');assert.deepEqual(await nativeSnapshot(),others,'unexpected unrelated native controls altered before save');
            const saved=p.waitForNavigation({waitUntil:'domcontentloaded',timeout:90000});await p.locator('#save_menu_footer').click();await saved;
            await p.goto(origin+'/wp-admin/nav-menus.php?action=edit&menu=1767',{waitUntil:'domcontentloaded'});
-           const actual=p.locator('#menu-item-82995');await actual.waitFor();assert.equal(await actual.locator('[name="esc-menu-item-link-type[82995]"]').inputValue(),'page');assert.equal(await actual.locator('[name="esc-menu-item-page-id[82995]"]').inputValue(),'83033');assert.deepEqual(await nativeSnapshot(),others,'unrelated native menu configuration changed');
+           const actual=p.locator('#menu-item-82995');await actual.waitFor();await actual.locator('.item-edit').click();console.log('MENU_REOPEN',JSON.stringify(await actual.locator('[name="esc-menu-item-page-id[82995]"]').evaluate(e=>({value:e.value,dataset:{...e.dataset},options:[...e.options].map(o=>({value:o.value,label:o.textContent}))}))));await p.waitForFunction(()=>{const e=document.querySelector('[name="esc-menu-item-page-id[82995]"]');return e&&e.value==='83033'},{},{timeout:15000});assert.equal(await actual.locator('[name="esc-menu-item-link-type[82995]"]').inputValue(),'page');assert.equal(await actual.locator('[name="esc-menu-item-page-id[82995]"]').inputValue(),'83033');assert.deepEqual(await nativeSnapshot(),others,'unrelated native menu configuration changed');
            const after=await readMenu();assert.deepEqual(after.filter(x=>x.id!==82995),before.filter(x=>x.id!==82995),'unrelated WordPress menu items changed');const next=after.find(x=>x.id===82995);assert.equal(next.parent,target.parent);assert.equal(next.menu_order,target.menu_order);await off();
            const result={id:82995,linkType:'page',pageId:83033,order:next.menu_order,restUrl:next.url,unrelatedMenuItemsUnchanged:true,liveBuild:false,hostingDeploy:false};fs.writeFileSync('evidence/native-menu-linked.json',JSON.stringify(result,null,2));console.log('ABOUT_MENU_BOUND',JSON.stringify(result));
           }finally{await b.close()}})().catch(e=>{console.error(e.message);process.exitCode=1});
