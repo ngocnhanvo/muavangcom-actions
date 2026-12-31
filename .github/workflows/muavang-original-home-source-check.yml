@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/muavangcom-astro
-          ref: 8dde68e55d273198a4002cb417e982e7193b3b6a
+          ref: 8504de2bb2f335589cc8d36e12a52e0900892261
           token: ${{ secrets.SOURCE_REPO_PAT }}
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -32,6 +32,6 @@ jobs:
         run: |
           node --input-type=module <<'JS'
           import {createRequire} from 'node:module'; const require=createRequire(import.meta.url); const {transform}=createRequire(require.resolve('astro/package.json'))('@astrojs/compiler'); import fs from 'node:fs'; import assert from 'node:assert/strict';
-          const paths=['src/astro/pages/HomePage.astro','src/astro/tablepress/Home_00.astro',...fs.readdirSync('src/astro/tablepress').filter(n=>n.startsWith('Mv_original_')).map(n=>'src/astro/tablepress/'+n),...fs.readdirSync('src/astro/components/Home').filter(n=>n.startsWith('OriginalHome')).map(n=>'src/astro/components/Home/'+n)];
+          const paths=['src/astro/components/Layout/Header.astro','src/astro/components/Layout/Footer.astro','src/astro/tablepress/Contact_00.astro','src/astro/pages/HomePage.astro','src/astro/tablepress/Home_00.astro',...fs.readdirSync('src/astro/tablepress').filter(n=>n.startsWith('Mv_original_')).map(n=>'src/astro/tablepress/'+n),...fs.readdirSync('src/astro/components/Home').filter(n=>n.startsWith('OriginalHome')).map(n=>'src/astro/components/Home/'+n)];
           for(const filename of paths){const r=await transform(fs.readFileSync(filename,'utf8'),{filename});const errors=r.diagnostics.filter(d=>d.severity===1);assert.deepEqual(errors,[],filename);console.log('PARSED',filename)}
           JS
