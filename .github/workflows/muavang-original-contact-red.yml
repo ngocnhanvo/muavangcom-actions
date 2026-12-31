@@ -1,0 +1,18 @@
+name: Contact native source contract (red)
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-original-contact-red.yml']
+permissions:
+  contents: read
+jobs:
+  red:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: fcd26b673df799820a788e470b540f9dd7752f64
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - run: node --test tests/original-contact.test.mjs
