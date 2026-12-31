@@ -40,7 +40,7 @@ jobs:
             await p.locator('#wp-submit').click();
             await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:45000});
             async function values(url){await p.goto(origin+url,{waitUntil:'domcontentloaded'});const form=p.locator('#tablepress-page-form');await form.waitFor();await p.waitForTimeout(600);return await form.evaluate(f=>Object.fromEntries([...new FormData(f)].filter(([k,v])=>typeof v==='string').map(([k,v])=>[k,v])))}
-            async function retrieve(id){const v=await values('/wp-admin/admin.php?page=tablepress_export');assert.equal(v.action,'tablepress_export');v['export[format]']='json';v['export[tables_list]']=id;v['export[zip_file]']='false';const res=await ctx.request.post(origin+'/wp-admin/admin-post.php',{form:v});let obj;try{obj=JSON.parse((await res.body()).toString());}catch{}return obj?.id===id?obj:null;}
+            async function retrieve(id){const v=await values('/wp-admin/admin.php?page=tablepress_export');assert.equal(v.action,'tablepress_export');v['export[format]']='json';v['export[tables_list]']=id;v['export[zip_file]']='false';const res=await ctx.request.post(origin+'/wp-admin/admin-post.php',{form:v,maxRetries:3});let obj;try{obj=JSON.parse((await res.body()).toString());}catch{}return obj?.id===id?obj:null;}
             const sample=await retrieve('cart_ui_vi');assert(sample&&sample.options&&sample.visibility);
             const report=[];
             for(const spec of specs){
@@ -61,7 +61,7 @@ jobs:
               fs.writeFileSync('evidence/report.json',JSON.stringify(report,null,2));
             }
             console.log('UNATTACHED_STATIC_TABLES',report.length);
-          }finally{await browser.close()}})().catch(e=>{console.error(e.message);process.exitCode=1});
+          }finally{await browser.close()}})().catch(e=>{console.error(String(e.message).split('\n')[0]);process.exitCode=1});
           JS
       - uses: actions/upload-artifact@v4
         if: always()
