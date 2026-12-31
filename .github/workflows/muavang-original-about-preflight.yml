@@ -36,6 +36,9 @@ jobs:
           persist-credentials: false
       - name: Inspect paths and existing contracts only
         run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/astro"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/knowledge"
           echo ACTIONS
           git ls-files | grep -Ei 'cms|native|media|upload|menu|compile|publish|builder|knowledge|original-home'
           echo ASTRO
