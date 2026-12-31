@@ -1,0 +1,106 @@
+name: Prepare approved About native draft (no publication)
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-original-about-draft.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: muavang-original-home-cms
+  cancel-in-progress: false
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+      - name: Gate on exact successful native media and table import
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import os,time,json,urllib.request
+          url='https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/runs/52936991589'
+          for _ in range(120):
+              req=urllib.request.Request(url,headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json'})
+              with urllib.request.urlopen(req,timeout=20) as r: d=json.load(r)
+              if d['status']=='completed':
+                  assert d['conclusion']=='success','native media/table import failed'
+                  break
+              time.sleep(10)
+          else: raise RuntimeError('native import still running')
+          PY
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Native readback gate and draft preparation
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          mkdir -p evidence
+          node <<'JS'
+          const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict');
+          const m=JSON.parse(fs.readFileSync('harness/mv-original-about/reference-manifest.json','utf8'));
+          const origin='https://admin.muavang.ap.vn';
+          (async()=>{const browser=await chromium.launch();try{
+            const ctx=await browser.newContext({acceptDownloads:true}),p=await ctx.newPage();
+            await p.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded'});
+            await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);
+            await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);
+            await p.locator('#wp-submit').click();
+            await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:90000});
+            const nonce=(await (await ctx.request.get(origin+'/wp-admin/admin-ajax.php?action=rest-nonce',{maxRetries:3})).text()).trim();
+            assert(/^[a-zA-Z0-9]{10}$/.test(nonce));
+            async function api(method,route,data){
+              const res=await ctx.request.fetch(origin+'/wp-json/'+route,{method,headers:{'X-WP-Nonce':nonce},data,maxRetries:method==='GET'?4:0});
+              if(!res.ok())throw new Error(method+' '+route+' HTTP '+res.status());
+              return res.json();
+            }
+            const formPath='/wp-admin/admin.php?page=tablepress_export';
+            await p.goto(origin+formPath,{waitUntil:'domcontentloaded'});
+            const form=p.locator('#tablepress-page-form');await form.waitFor();await p.waitForTimeout(600);
+            const fields=await form.evaluate(f=>Object.fromEntries([...new FormData(f)].filter(([k,v])=>typeof v==='string')));
+            const tables=[];
+            for(const id of m.order){
+              const v={...fields,'export[format]':'json','export[tables_list]':id,'export[zip_file]':'false'};
+              const res=await ctx.request.post(origin+'/wp-admin/admin-post.php',{form:v,maxRetries:4});
+              let table;try{table=JSON.parse((await res.body()).toString())}catch{}
+              assert(table?.id===id,'Native table missing: '+id);
+              assert(table.data.length>=3,'empty table '+id);
+              tables.push({id,rows:table.data.length,keys:table.data[0]});
+            }
+            const home=await api('GET','wp/v2/pages/82993?context=edit&_fields=id,acf,slug,status');
+            assert.equal(home.status,'publish');
+            assert(home.acf&&Object.hasOwn(home.acf,'action')&&Object.hasOwn(home.acf,'key')&&Object.hasOwn(home.acf,'product_lang'));
+            const acf={action:m.action,key:'about',product_lang:m.locale};
+            const active=await api('GET','wp/v2/pages?context=edit&status=publish&per_page=100&_fields=id,slug,acf');
+            assert(!active.some(x=>x.acf?.key===acf.key&&x.slug!==m.slug),'Another active Page uses about key');
+            const body=m.order.map(id=>'<div class="tablepress-preview-wrap mceNonEditable" data-table-id="'+id+'"><img id="tablepress-img-'+id+'" class="tablepress-attached-image mceNonEditable" xml="lang" src="/wp-json/api/image/tablepress?id='+id+'" alt="Hình ảnh cho table '+id+'" width="300" height="200" data-table-id="'+id+'" /><span class="tablepress-preview-badge">[table id='+id+' /]</span></div>').join('\n');
+            const possible=await api('GET','wp/v2/pages?context=edit&status=draft,publish,pending,private&slug=gioi-thieu&_fields=id,slug,status,content,acf');
+            assert(possible.length<=1,'ambiguous About Page');
+            let page=possible[0];
+            if(!page)page=await api('POST','wp/v2/pages',{title:m.page_title,slug:m.slug,status:'draft',content:body,acf});
+            assert.equal(page.status,'draft','refusing modification to published Page');
+            page=await api('GET','wp/v2/pages/'+page.id+'?context=edit&_fields=id,slug,status,content,acf');
+            assert.equal(page.status,'draft');assert.equal(page.slug,m.slug);assert.equal(page.acf.action,m.action);assert.equal(page.acf.key,'about');
+            const rendered=page.content.raw;assert.deepEqual([...rendered.matchAll(/<div[^>]+class="tablepress-preview-wrap[^"]*"[^>]+data-table-id="([^"]+)"/g)].map(x=>x[1]),m.order);
+            await p.goto(origin+'/wp-admin/post.php?post='+page.id+'&action=edit',{waitUntil:'commit',timeout:90000});
+            console.log('DRAFT_REST_READBACK',page.id);
+            await p.locator('#content-tmce').waitFor({timeout:90000});await p.locator('#content-tmce').click();
+            const iframe=p.frameLocator('#content_ifr');await iframe.locator('body').waitFor({timeout:90000});
+            const actual=await iframe.locator('body').evaluate(el=>({ids:[...el.querySelectorAll('.tablepress-preview-wrap')].map(x=>x.getAttribute('data-table-id')),nested:el.querySelectorAll('.tablepress-preview-wrap .tablepress-preview-wrap').length,raw:[...el.querySelectorAll('.tablepress-preview-wrap')].map(x=>x.querySelector('img[data-table-id]')?.getAttribute('data-table-id')),outside:[...el.childNodes].filter(x=>x.nodeType===3).map(x=>x.textContent).join('')})).catch(()=>null);
+            assert(actual,'native visual editor readback unavailable');
+            assert.deepEqual(actual.ids,m.order);assert.deepEqual(actual.raw,m.order);assert.equal(actual.nested,0);assert(!/\[table\s+id=/i.test(actual.outside),'raw shortcode outside native wrapper');
+            await p.screenshot({path:'evidence/native-about-editor.png',fullPage:false});
+            fs.writeFileSync('evidence/page-draft.json',JSON.stringify({knowledge_sha:'76f821e0adee053b3e17c77413f8baf2dac23af9',id:page.id,status:page.status,locale:'vi',action:m.action,key:'about',tables,visual:actual.ids},null,2));
+            console.log('DRAFT_NATIVE_VERIFIED',page.id,actual.ids.length);
+          }finally{await browser.close()}})().catch(e=>{console.error(String(e.message).split('\n')[0]);process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-about-draft-readback
+          path: evidence/
+          retention-days: 14
