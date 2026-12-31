@@ -65,7 +65,7 @@ jobs:
           echo '52ae8ab2556481b106cae411ab98b698f10bf14b14574639af74644c912bf93c  scripts/esc-table-style-contract.mjs' | sha256sum -c -
           node --test tests/style-contract.node.mjs
           node scripts/esc-table-style-contract.mjs
-          git diff --stat 74d4eb981b6b1bd70aa9d67aeda441d3c9a78dc2 HEAD
+          git rev-parse HEAD
       - name: Compile native published homepage only in Actions workspace
         working-directory: app
         env:
