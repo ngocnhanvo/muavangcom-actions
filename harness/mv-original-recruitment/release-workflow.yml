@@ -38,7 +38,7 @@ jobs:
           steps={s["name"]:s["conclusion"] for j in first["jobs"] for s in j["steps"]}
           assert steps["Native recruitment category, Post, Page, SEO and menu"]=="success"
           assert steps["Restore only existing generic post routing contract"]=="success"
-          d=get("runs/52963548899")
+          d=get("runs/52964322929")
           assert d["status"]=="completed" and d["conclusion"]=="success"
           runs=get("workflows/muavang-production-deploy.yml/runs?per_page=20")["workflow_runs"]
           assert not any(x["status"]!="completed" for x in runs),"Production build already active"
@@ -46,13 +46,13 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: original-recruitment-qa-evidence
-          run-id: 52963548899
+          run-id: 52964322929
           github-token: ${{ github.token }}
           path: accepted-jobs
       - name: Confirm exact source and all successful acceptance cases
         run: |
           node <<'JS'
-          const fs=require('fs'),a=require('node:assert/strict');a.equal(fs.readFileSync('accepted-jobs/source-sha.txt','utf8').trim(),'bbacae725a71ddc2a6c301decf20f17c56a7ce9c');const r=require('./accepted-jobs/jobs-results.json');a.equal(r.length,16);a(r.every(x=>x.pass));for(const m of ['mobile','desktop']){const l=require('./accepted-jobs/jobs-lighthouse-'+m+'.json');a.equal(l.categories.accessibility.score,1);a.equal(l.audits['color-contrast'].score,1)}
+          const fs=require('fs'),a=require('node:assert/strict');a.equal(fs.readFileSync('accepted-jobs/source-sha.txt','utf8').trim(),'405ad54a0772c57e6caa88ad188fbd835f68b9fa');const r=require('./accepted-jobs/jobs-results.json');a.equal(r.length,16);a(r.every(x=>x.pass));for(const m of ['mobile','desktop']){const l=require('./accepted-jobs/jobs-lighthouse-'+m+'.json');a.equal(l.categories.accessibility.score,1);a.equal(l.audits['color-contrast'].score,1)}
           JS
       - uses: actions/checkout@v4
         with:
@@ -62,7 +62,7 @@ jobs:
           persist-credentials: false
           path: release-source
       - name: Verify Astro main is exact accepted source
-        run: test "$(git -C release-source rev-parse HEAD)" = bbacae725a71ddc2a6c301decf20f17c56a7ce9c
+        run: test "$(git -C release-source rev-parse HEAD)" = 405ad54a0772c57e6caa88ad188fbd835f68b9fa
       - name: Install existing Playwright driver
         run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0 axe-core@4.14.1 lighthouse@13.9.1
       - name: Recheck no active production build immediately before native trigger
