@@ -106,17 +106,7 @@ jobs:
           for(const file of files){const r=await compiler.transform(fs.readFileSync(file,'utf8'),{filename:file});if(r.diagnostics.some(x=>x.severity===1))throw new Error(file+' '+JSON.stringify(r.diagnostics));}
           console.log('ASTRO_COMPILE_OK',files.length);
           JS
-          if git grep -n -E 'MuaVangReference|MuaVangPublicPage|MuaVangPolicyHero|mvReference|mv_(ref|sub|about)_' -- src ':!*.test.*' | grep -v '^[[:space:]]*
-        working-directory: target
-        run: |
-          git config user.name github-actions[bot]
-          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git switch -c clean-base-20261231
-          git add -A
-          git commit -m "Prepare clean generic Mua Vang foundation, retain reusable services"
-          git push origin HEAD:refs/heads/clean-base-20261231
-          git rev-parse HEAD
-; then exit 1; fi
+          if git grep -n -E 'MuaVangReference|MuaVangPublicPage|MuaVangPolicyHero|mvReference|mv_(ref|sub|about)_' -- src ':!*.test.*'; then exit 1; fi
       - name: Save tested candidate only
         working-directory: target
         run: |
