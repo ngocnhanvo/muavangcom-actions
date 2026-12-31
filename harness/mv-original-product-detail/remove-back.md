@@ -6,3 +6,6 @@ QA 52986506945 SUCCESS: source tests 23/23, style contract 17, build candidate, 
 Full Build 52987022536 failed at the existing 360s FTPS deadline (exit 124), after transfer and remote size verification but before final activation. Wrapper 52986875700 failed waiting, public QA skipped. No production success claimed. Retried only failed native build job (same run 52987022536, attempt 2); no new CMS writes or duplicate native trigger. After successful activation run product detail public QA independently, without re-triggering Full Build.
 
 Retry verification workflow 52988216869 (commit 5c1a8aa7f8e2cb568e48b61c2fc70592ecc3dc5d) waits for exact native build 52987022536 attempt >=2, then runs full 28-case public product detail QA, root and other page checks, Lighthouse. This workflow does not trigger another build. User notified about upload timeout and retry. Continue following these two runs.
+
+## Final — 15:14 UTC
+Native Full Build 52987022536 attempt 2 SUCCESS (FTPS 14.8 s, signed activation step success). Public QA 52988216869 SUCCESS: PRODUCT_DETAIL_PASS 28; root/alias/about/contact/service smoke checks passed; Lighthouse mobile and desktop accessibility 100, performance 99. Exact accepted Astro SHA 1b06e2937e7f40a81e839c32985a699f013f88ca. Done; no further trigger or changes needed.
