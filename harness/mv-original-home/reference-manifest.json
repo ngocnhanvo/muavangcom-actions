@@ -1,0 +1,1328 @@
+{
+  "schema": 1,
+  "reference_commit": "14653fb9dd318eed02da30c16b63ee41cc86e3cb",
+  "source_sha256": "f5e02f78e4543cc1d1de0435ac25407c60ee13c5cef15fcd5bc45a736c3dfa52",
+  "locale": "vi",
+  "design_mode": "homepage-reference",
+  "order": [
+    "mv_original_banner_vi",
+    "mv_original_seeds_vi",
+    "mv_original_products_vi",
+    "mv_original_news_vi",
+    "mv_original_services_vi",
+    "mv_original_newsletter_vi",
+    "mv_original_videos_vi",
+    "mv_original_benefits_vi"
+  ],
+  "banner": [
+    {
+      "image": {
+        "asset": "assets/8a94bd2787-dsc9333-1755.jpg",
+        "original": "dsc9333-1755.jpg",
+        "alt": "GIỐNG LÚA LAI  - YGH 1603 F1",
+        "sha256": "4e75a0dfeb90cedeaa6b93589bb778f733877e245b557c08013ae16f743a70c6",
+        "dimensions": [
+          1600,
+          675
+        ],
+        "notfound": false
+      },
+      "title": "GIỐNG LÚA LAI - YGH 1603 F1",
+      "description": "GIỐNG LÚA LAI 3 DÓNG YGH 1603 là có thời gian sinh trưởng ngắn, có thể gieo cấy 2 vụ/ năm, năng suất cao và ổn định.– Thời gian sinh trưởng:+ Miền Bắc: vụ Xuân...",
+      "url": "https://muavang.com/GI%E1%BB%90NG%20L%C3%9AA%20LAI%20-%20GHY%201603%20F1",
+      "button": "Liên hệ",
+      "button_url": "https://muavang.com/lien-he.html"
+    },
+    {
+      "image": {
+        "asset": "assets/90fdc6d19b-dsc2525-4852.JPG",
+        "original": "dsc2525-4852.JPG",
+        "alt": "BẮP NGỌT LAI- RỒNG VÀNG F1",
+        "sha256": "d558dc048bb7c9ef096bd533ec0a9ae49ec30b77d4c2dc7deaa274d895d705d6",
+        "dimensions": [
+          1600,
+          1068
+        ],
+        "notfound": false
+      },
+      "title": "BẮP NGỌT LAI- RỒNG VÀNG F1",
+      "description": "RỒNG VÀNG F1 là giống bắp ngọt lai đơn, xuất xứ Thái Lan, được nhập nội, phát triển và đăng ký bởi Công ty CP giống cây trồng Trồng Mùa Vàng. Giống được...",
+      "url": "./",
+      "button": "Liên hệ",
+      "button_url": "https://muavang.com/lien-he.html"
+    },
+    {
+      "image": {
+        "asset": "assets/228739d491-manh-img0698-9188.jpg",
+        "original": "manh-img0698-9188.jpg",
+        "alt": "GIỐNG BẮP NẾP LAI - BẠCH LONG F1",
+        "sha256": "801afb870b4b276abde4b577d0215506ff4b8188faef0c05b2a6add2b4435ba2",
+        "dimensions": [
+          640,
+          480
+        ],
+        "notfound": false
+      },
+      "title": "GIỐNG BẮP NẾP LAI - BẠCH LONG F1",
+      "description": "Bạch Long F1 là giống băp nếp lai đơn được nhập nội, phát triển và đăng ký bởi Công ty CP giống cây trồng Trồng Mùa Vàng. Giống được BNN & PTNT công nhận là...",
+      "url": "https://muavang.com/GI%E1%BB%90NG%20B%E1%BA%AEP%20N%E1%BA%BEP%20LAI%20-%20B%E1%BA%A0CH%20LONG%20F1",
+      "button": "Liên hệ",
+      "button_url": "https://muavang.com/lien-he.html"
+    },
+    {
+      "image": {
+        "asset": "assets/aa9090ec05-20200131093312-3121-9570.jpg",
+        "original": "20200131093312-3121-9570.jpg",
+        "alt": "GIỐNG CẢI THÌA - SONG LONG F1",
+        "sha256": "74240ca541f96dc6fe9587d1089275c04c240fcf4ffb1da946e77620537d28a9",
+        "dimensions": [
+          1600,
+          721
+        ],
+        "notfound": false
+      },
+      "title": "GIỐNG CẢI THÌA - SONG LONG F1",
+      "description": "Song Long F1 là dòng cải thìa xanh đậm, ưu thế lai , ăn ngon, kháng bệnh năng suất cao, cho thu hoạch ở giai đoạn 27-30 ngày sau gieo. Mật độ khoảng cách: Cấy theo hàng:...",
+      "url": "./",
+      "button": "Liên hệ",
+      "button_url": "https://muavang.com/lien-he.html"
+    },
+    {
+      "image": {
+        "asset": "assets/be7524efd4-dsc0751-8224.JPG",
+        "original": "dsc0751-8224.JPG",
+        "alt": "GIỐNG ỚT NGỌT  HÀ LAN - GP 03 F1",
+        "sha256": "9c4f1c5d1d099e498d2c966d149df6b526dec7e0967a3cedf11f92c11ddd08f0",
+        "dimensions": [
+          1600,
+          1071
+        ],
+        "notfound": false
+      },
+      "title": "GIỐNG ỚT NGỌT HÀ LAN - GP 03 F1",
+      "description": "GIỐNG ỚT NGỌT HÀ LAN -CHÍN ĐỎ - GP 03 F1 được nhập khẩu nguyên gói (1000 hạt/gói) từ Hà Lan, lai tại bởi Cty Dutch Genetics- Hà Lan . Trái đều, trọng lượng: 250...",
+      "url": "https://muavang.com/GI%E1%BB%90NG%20%E1%BB%9AT%20NG%E1%BB%8CT%20H%C3%80%20LAN-%20GP%2003%20F1",
+      "button": "Liên hệ",
+      "button_url": "https://muavang.com/lien-he.html"
+    },
+    {
+      "image": {
+        "asset": "assets/fc6e80da67-20200113165745-6980.jpg",
+        "original": "20200113165745-6980.jpg",
+        "alt": "BẮP TÍM DẺO - RỒNG ĐỎ JZN 219 F1",
+        "sha256": "5ae30b39c9e86b0caa3e0b6f0d385eab525885bb03e46b474a02502d8540ccbf",
+        "dimensions": [
+          1600,
+          721
+        ],
+        "notfound": false
+      },
+      "title": "BẮP TÍM DẺO - RỒNG ĐỎ JZN 219 F1",
+      "description": "Giống bắp nếp RỒNG ĐỎ JZN 219 F1 đã được chấp nhận đơn đăng ký BHGCT số: 2019_194 ngày 31/12/2019 bởi Văn Phòng BHGCT, CTT, BNN& PTNT.",
+      "url": "./",
+      "button": "Liên hệ",
+      "button_url": "https://muavang.com/lien-he.html"
+    },
+    {
+      "image": {
+        "asset": "assets/07a4ddcf15-dsc7498-3540.jpg",
+        "original": "dsc7498-3540.jpg",
+        "alt": "GIỐNG BẮP NẾP - CẨM TÚ F1",
+        "sha256": "5fedf25bf84bba428c54714cb3c18019e84f874572a2676834e68051e9da6db1",
+        "dimensions": [
+          2200,
+          1028
+        ],
+        "notfound": false
+      },
+      "title": "GIỐNG BẮP NẾP - CẨM TÚ F1",
+      "description": "Cẩm Tú F1 là giống băp nếp lai đơn được nhập nội, phát triển và đăng ký bởi Công ty CP giống cây trồng Trồng Mùa Vàng. Giống được BNN & PTNT công nhận cho...",
+      "url": "./",
+      "button": "Liên hệ",
+      "button_url": "https://muavang.com/lien-he.html"
+    },
+    {
+      "image": {
+        "asset": "assets/6d37103432-img2521-8480.jpg",
+        "original": "img2521-8480.jpg",
+        "alt": "GIỐNG ỚT CHỈ THIÊN LAI - GAGAN F1",
+        "sha256": "fce1185aef224a1c8d66c4d641b3a7f001407933a4b1bd9807a1d63b5f7c3537",
+        "dimensions": [
+          1600,
+          837
+        ],
+        "notfound": false
+      },
+      "title": "GIỐNG ỚT CHỈ THIÊN LAI - GAGAN F1",
+      "description": "GAGAN F1 là giống ớt chỉ thiên ưu thế lai, siêu năng suất, trái dài 6-7 cm, cây khoẻ, kháng bệnh, chịu mưa, chịu bão, cho thu hoạch trái ở 75-80 ngày sau trồng, trái...",
+      "url": "./",
+      "button": "Liên hệ",
+      "button_url": "https://muavang.com/lien-he.html"
+    },
+    {
+      "image": {
+        "asset": "assets/46cfd68257-dsc2157-3190.jpg",
+        "original": "dsc2157-3190.jpg",
+        "alt": "GIỐNG BẮP CẢI - SAKURA 75 F1",
+        "sha256": "ebe98cf4e73968d5a430c0d7d0bb4017288b756248fb816fa880d783a6133e28",
+        "dimensions": [
+          1600,
+          904
+        ],
+        "notfound": false
+      },
+      "title": "GIỐNG BẮP CẢI - SAKURA 75 F1",
+      "description": "Sakura 75 F1 là giống bắp cải ưa mát, xuất xứ Nhận Bản, thích hợp cho vụ chính tại miền bắc, giống cho thu hoạch ở giai đoạn 75-80 ngày sau trồng. Bắp bán dẹt,...",
+      "url": "./",
+      "button": "Liên hệ",
+      "button_url": "https://muavang.com/lien-he.html"
+    },
+    {
+      "image": {
+        "asset": "assets/f284d83cc1-dsc4986-3101-2743.jpg",
+        "original": "dsc4986-3101-2743.jpg",
+        "alt": "TOÀ XÂY LAI - ĐÔNG PHONG F1",
+        "sha256": "326ac6ccf1e5ce500a1fe33967f950d60762d52c924b875b8cfa2868f932b346",
+        "dimensions": [
+          2200,
+          1467
+        ],
+        "notfound": false
+      },
+      "title": "TOÀ XÂY LAI - ĐÔNG PHONG F1",
+      "description": "ông Phong F1 là giống cải toà xây lai đầu tiên, tạo được ưu thế lai cao, cây khoẻ, cuốn bắp chặt, bẹ dầy, 1,5 -3,0 kg/bắp, muối dưa vàng thơm. Giống cho thu hoạch...",
+      "url": "./",
+      "button": "Liên hệ",
+      "button_url": "https://muavang.com/lien-he.html"
+    },
+    {
+      "image": {
+        "asset": "assets/2a6fb073bf-img0030-8297.jpg",
+        "original": "img0030-8297.jpg",
+        "alt": "GIỐNG DƯA LEO -MÙA VÀNG 914 F1",
+        "sha256": "40e7f74ad8cb9a0435749c795417295400544e1268b528ff3fadf76dd559f3bb",
+        "dimensions": [
+          1600,
+          927
+        ],
+        "notfound": false
+      },
+      "title": "GIỐNG DƯA LEO -MÙA VÀNG 914 F1",
+      "description": "GIỐNG DƯA LEO LAI - MÙA VÀNG 914 F1 được nhập nguyên gói từ Thái Lan, thích hôp cho vụ mát, trái xanh đậm, trái dài: 18-20 cm, cho thu trái sau 35 ngày sau gieo hạt. Giống...",
+      "url": "./",
+      "button": "Liên hệ",
+      "button_url": "https://muavang.com/lien-he.html"
+    },
+    {
+      "image": {
+        "asset": "assets/1dae71dfe6-img2499-1742.jpg",
+        "original": "img2499-1742.jpg",
+        "alt": "GIỐNG ỚT CHỈ THIÊN - NUN 2074 F1",
+        "sha256": "08db59e7d252c38d7a6ea9c79d81d412d08f0509bdb49718ae1713f7060f0f68",
+        "dimensions": [
+          1600,
+          913
+        ],
+        "notfound": false
+      },
+      "title": "GIỐNG ỚT CHỈ THIÊN - NUN 2074 F1",
+      "description": "NUN 2074 F1 là giống ớt chỉ thiên ưu thế lai, siêu năng suất, trái dài 6-7 cm, cây khoẻ, kháng bệnh, chịu mưa, chịu bão, cho thu hoạch trái ở 75-80 ngày sau trồng,...",
+      "url": "./",
+      "button": "Liên hệ",
+      "button_url": "https://muavang.com/lien-he.html"
+    },
+    {
+      "image": {
+        "asset": "assets/9a3824f632-20200131093237-5551-9643.jpg",
+        "original": "20200131093237-5551-9643.jpg",
+        "alt": "CẢI THÌA- SUMMER GREEN F1",
+        "sha256": "993e3f01d33bc4f2d885c620cd8b7f9007ded8e352637ce30fa5f1397b96bcee",
+        "dimensions": [
+          2200,
+          991
+        ],
+        "notfound": false
+      },
+      "title": "CẢI THÌA- SUMMER GREEN F1",
+      "description": "Summer Green F1 là giống cải thìa thết hệ mới, dễ trồng, cây khoẻ, chịu nhiệt, chịu mưa, kháng bệnh cao, năng suất cao, rau có màu xanh nhạt. Giống cho thu hoạch...",
+      "url": "./",
+      "button": "Liên hệ",
+      "button_url": "https://muavang.com/lien-he.html"
+    },
+    {
+      "image": {
+        "asset": "assets/f17fccda52-20200131093117-9585-0805.jpg",
+        "original": "20200131093117-9585-0805.jpg",
+        "alt": "GIỐNG CẢI THÌA  - SUPER GREEN F1",
+        "sha256": "d35a03b64a35432e565d49bc8a35f45179c5fc206610e4b05ca393ae4c6f9e4a",
+        "dimensions": [
+          1600,
+          721
+        ],
+        "notfound": false
+      },
+      "title": "GIỐNG CẢI THÌA - SUPER GREEN F1",
+      "description": "Super Green F1 là giống cải thìa thết hệ mới, cây khoẻ, chịu nhiệt, chịu mưa, kháng bệnh cao, năng suất cao nhất trong các dòng cải thìa xanh nhạt. Giống cho thu...",
+      "url": "./",
+      "button": "Liên hệ",
+      "button_url": "https://muavang.com/lien-he.html"
+    },
+    {
+      "image": {
+        "asset": "assets/4a27536073-20200131081805-9012-5066.jpg",
+        "original": "20200131081805-9012-5066.jpg",
+        "alt": "GIỐNG CẢI THÌA  - SONG  MÃ F1",
+        "sha256": "4b02303c04525fbe59713d9dc0427a3381a00ab0805b184d5506bc43a533e4b5",
+        "dimensions": [
+          1600,
+          721
+        ],
+        "notfound": false
+      },
+      "title": "GIỐNG CẢI THÌA - SONG MÃ F1",
+      "description": "Song Mã F1 là giống cải thìa thết hệ mới, cây khoẻ, chịu nhiệt, chịu mưa, kháng bệnh cao, bẹ dày, củ lớn, năng suất cao nhất rau màu xanh non. Giống cho thu hoạch...",
+      "url": "./",
+      "button": "Liên hệ",
+      "button_url": "https://muavang.com/lien-he.html"
+    },
+    {
+      "image": {
+        "asset": "assets/e38e132d17-dscn2626-3477.JPG",
+        "original": "dscn2626-3477.JPG",
+        "alt": "LỄ RA MẮT GIỐNG SU HÀO UFO F1",
+        "sha256": "7bf96b387460657ab75e858604ea845e1e1914a382d03c572b3a4fbf6bab7732",
+        "dimensions": [
+          1600,
+          1200
+        ],
+        "notfound": false
+      },
+      "title": "LỄ RA MẮT GIỐNG SU HÀO UFO F1",
+      "description": "22-09-2012 - RA MẮT GIỐNG SU HÀO UFO F1 TẠI KHÁCH SẠN NĂM SAO- MƯỜNG THANH HÀ NỘI UFO F1 là giống sua hào chịu nhiệt, cây khoẻ, kháng bệnh. Giống được lai tạo...",
+      "url": "./",
+      "button": "Liên hệ",
+      "button_url": "https://muavang.com/lien-he.html"
+    }
+  ],
+  "categories": [
+    {
+      "title": "Danh Mục Hạt Giống",
+      "rows": [
+        {
+          "category_id": 1777,
+          "title": "HẠT GIỐNG BẮP NẾP LAI",
+          "source_url": "https://muavang.com/hat-giong-ngo-nep",
+          "image": {
+            "asset": "assets/fcec47bcda-jpg1900_275x220.jpeg",
+            "original": "jpg1900_275x220.jpeg",
+            "alt": "HẠT GIỐNG BẮP NẾP LAI",
+            "sha256": "af3d75abfc896be2db3f2a958d67fe5a4a9a24736198e6f5a8ace928f546a652",
+            "dimensions": [
+              275,
+              220
+            ],
+            "notfound": false
+          },
+          "button": "Xem thêm"
+        },
+        {
+          "category_id": 1778,
+          "title": "HẠT GIỐNG BẮP NGỌT LAI",
+          "source_url": "https://muavang.com/hat-giong-bap-my",
+          "image": {
+            "asset": "assets/b8c38c54bb-jpg9981_275x220.jpeg",
+            "original": "jpg9981_275x220.jpeg",
+            "alt": "HẠT GIỐNG BẮP NGỌT LAI",
+            "sha256": "3f61b3bcd9f797a01642fc2fee2f3c8a97c4f47ea02761107adaa36634549b74",
+            "dimensions": [
+              275,
+              220
+            ],
+            "notfound": false
+          },
+          "button": "Xem thêm"
+        },
+        {
+          "category_id": 1782,
+          "title": "HẠT GIỐNG RAU LAI F1",
+          "source_url": "https://muavang.com/hat-giong-rau-cu",
+          "image": {
+            "asset": "assets/d7b5fcd25b-jpg3247_275x220.jpeg",
+            "original": "jpg3247_275x220.jpeg",
+            "alt": "HẠT GIỐNG RAU LAI F1",
+            "sha256": "c8ba61f75d41597bd8c349229ca788a1092833bddaf3b297d8562902cd706c44",
+            "dimensions": [
+              275,
+              220
+            ],
+            "notfound": false
+          },
+          "button": "Xem thêm"
+        },
+        {
+          "category_id": 1781,
+          "title": "HẠT GIỐNG LÚA",
+          "source_url": "https://muavang.com/hat-giong-lua",
+          "image": {
+            "asset": "assets/e2b361fc99-jpg2043_275x220.jpeg",
+            "original": "jpg2043_275x220.jpeg",
+            "alt": "HẠT GIỐNG LÚA",
+            "sha256": "ab25bb555c74d1586bc7850dd08c9024e7749ebed8bf20a0d145d7e2d688d69a",
+            "dimensions": [
+              275,
+              220
+            ],
+            "notfound": false
+          },
+          "button": "Xem thêm"
+        },
+        {
+          "category_id": 1780,
+          "title": "HẠT GIỐNG HOA CAO CẤP",
+          "source_url": "https://muavang.com/hat-giong-hoa",
+          "image": {
+            "asset": "assets/119af35363-jpg8159_275x220.jpeg",
+            "original": "jpg8159_275x220.jpeg",
+            "alt": "HẠT GIỐNG HOA CAO CẤP",
+            "sha256": "9a5f0f010c0cbd72d1f97e1e1bfb102d82192c2c7d32e7482f8dd94954285dd7",
+            "dimensions": [
+              275,
+              220
+            ],
+            "notfound": false
+          },
+          "button": "Xem thêm"
+        },
+        {
+          "category_id": 1779,
+          "title": "HẠT GIỐNG CỎ CHO GIA SÚC",
+          "source_url": "https://muavang.com/hat-giong-co",
+          "image": {
+            "asset": "assets/a005fe91d9-jpg7123_275x220.jpeg",
+            "original": "jpg7123_275x220.jpeg",
+            "alt": "HẠT GIỐNG CỎ CHO GIA SÚC",
+            "sha256": "b5ed44745e1a43ed63b687a1c355775c6817057315c731742ac9b7c6f62b2cf6",
+            "dimensions": [
+              275,
+              220
+            ],
+            "notfound": false
+          },
+          "button": "Xem thêm"
+        }
+      ]
+    },
+    {
+      "title": "Danh Mục Sản Phẩm",
+      "rows": [
+        {
+          "category_id": 1790,
+          "title": "PHÂN BÓN CAO CẤP",
+          "source_url": "https://muavang.com/phan-bon",
+          "image": {
+            "asset": "assets/9bbe7b31e2-jpg5783_275x220.jpeg",
+            "original": "jpg5783_275x220.jpeg",
+            "alt": "PHÂN BÓN CAO CẤP",
+            "sha256": "c64712318156811205dbe8a843d9439712b448903fc97d192a812445d077d067",
+            "dimensions": [
+              275,
+              220
+            ],
+            "notfound": false
+          },
+          "button": "Xem thêm"
+        },
+        {
+          "category_id": 1793,
+          "title": "THUỐC BẢO VỆ THỰC VẬT",
+          "source_url": "https://muavang.com/thuoc-tru-sau",
+          "image": {
+            "asset": "assets/4c9fda8a40-jpg5725_275x220.jpeg",
+            "original": "jpg5725_275x220.jpeg",
+            "alt": "THUỐC BẢO VỆ THỰC VẬT",
+            "sha256": "77b9b1ec99937968e4adca99901013a6791766d2726454eb50ed267b954bf694",
+            "dimensions": [
+              275,
+              220
+            ],
+            "notfound": false
+          },
+          "button": "Xem thêm"
+        },
+        {
+          "category_id": 1787,
+          "title": "NÔNG SẢN HỮU CƠ",
+          "source_url": "https://muavang.com/may-cong-nghiep",
+          "image": {
+            "asset": "assets/5140f2109c-jpg7562_275x220.jpeg",
+            "original": "jpg7562_275x220.jpeg",
+            "alt": "NÔNG SẢN HỮU CƠ",
+            "sha256": "448df23774aebff92120248f970bb6eb1909f66db40ef7a3e3534bd72451a852",
+            "dimensions": [
+              275,
+              220
+            ],
+            "notfound": false
+          },
+          "button": "Xem thêm"
+        }
+      ]
+    }
+  ],
+  "news": {
+    "title": "Tin tức nổi bật",
+    "rows": [
+      {
+        "title": "SẢN PHẨM MỚI - GIỐNG BẮP THẢO DƯỢC SIÊU NGỌT...",
+        "full_title": "SẢN PHẨM MỚI - GIỐNG BẮP THẢO DƯỢC SIÊU NGỌT - RED CROWN (VƯƠNG MIỆN ĐỎ)F1",
+        "source_url": "https://muavang.com/san-pham-moi-giong-bap-thao-duoc-sieu-ngot-red-crown-vuong-mien-dof1",
+        "image": {
+          "asset": "assets/notfound.svg",
+          "original": "notfound.svg",
+          "alt": "SẢN PHẨM MỚI - GIỐNG BẮP THẢO DƯỢC SIÊU NGỌT - RED CROWN (VƯƠNG MIỆN ĐỎ)F1",
+          "sha256": "c0e3a82c914ed0927dfdd470c50ba41b2cbb1b4cae8ade17738e607cbb9b1999",
+          "dimensions": null,
+          "notfound": true
+        }
+      },
+      {
+        "title": "GIỐNG CẢI BẸ TRẮNG - BẠCH THẢO 111 F1",
+        "full_title": "GIỐNG CẢI BẸ TRẮNG - BẠCH THẢO 111 F1",
+        "source_url": "https://muavang.com/giong-cai-be-trang-bach-thao-111-f1",
+        "image": {
+          "asset": "assets/notfound.svg",
+          "original": "notfound.svg",
+          "alt": "GIỐNG CẢI BẸ TRẮNG - BẠCH THẢO 111 F1",
+          "sha256": "c0e3a82c914ed0927dfdd470c50ba41b2cbb1b4cae8ade17738e607cbb9b1999",
+          "dimensions": null,
+          "notfound": true
+        }
+      },
+      {
+        "title": "GIỐNG CẢI BẸ TRẮNG - SONG HỶ F1",
+        "full_title": "GIỐNG CẢI BẸ TRẮNG - SONG HỶ F1",
+        "source_url": "https://muavang.com/giong-cai-be-trang-song-hy-f1",
+        "image": {
+          "asset": "assets/notfound.svg",
+          "original": "notfound.svg",
+          "alt": "GIỐNG CẢI BẸ TRẮNG - SONG HỶ F1",
+          "sha256": "c0e3a82c914ed0927dfdd470c50ba41b2cbb1b4cae8ade17738e607cbb9b1999",
+          "dimensions": null,
+          "notfound": true
+        }
+      },
+      {
+        "title": "GIỐNG CẢI THÌA LAI- SONG LONG F1",
+        "full_title": "GIỐNG CẢI THÌA LAI- SONG LONG F1",
+        "source_url": "https://muavang.com/giong-cai-thia-lai-song-long-f1",
+        "image": {
+          "asset": "assets/notfound.svg",
+          "original": "notfound.svg",
+          "alt": "GIỐNG CẢI THÌA LAI- SONG LONG F1",
+          "sha256": "c0e3a82c914ed0927dfdd470c50ba41b2cbb1b4cae8ade17738e607cbb9b1999",
+          "dimensions": null,
+          "notfound": true
+        }
+      },
+      {
+        "title": "GIỐNG CÀ RỐT NHẬT KAIZEN F1",
+        "full_title": "GIỐNG CÀ RỐT NHẬT KAIZEN F1",
+        "source_url": "https://muavang.com/giong-ca-rot-nhat-kaizen-f1",
+        "image": {
+          "asset": "assets/notfound.svg",
+          "original": "notfound.svg",
+          "alt": "GIỐNG CÀ RỐT NHẬT KAIZEN F1",
+          "sha256": "c0e3a82c914ed0927dfdd470c50ba41b2cbb1b4cae8ade17738e607cbb9b1999",
+          "dimensions": null,
+          "notfound": true
+        }
+      },
+      {
+        "title": "GIỐNG CẢI THÌA LAI - SONG MÃ F1",
+        "full_title": "GIỐNG CẢI THÌA LAI - SONG MÃ F1",
+        "source_url": "https://muavang.com/giong-cai-thia-lai-song-ma-f1",
+        "image": {
+          "asset": "assets/notfound.svg",
+          "original": "notfound.svg",
+          "alt": "GIỐNG CẢI THÌA LAI - SONG MÃ F1",
+          "sha256": "c0e3a82c914ed0927dfdd470c50ba41b2cbb1b4cae8ade17738e607cbb9b1999",
+          "dimensions": null,
+          "notfound": true
+        }
+      },
+      {
+        "title": "GIỐNG CẢI TOÀ XÂY LAI - ĐÔNG PHONG F1",
+        "full_title": "GIỐNG CẢI TOÀ XÂY LAI - ĐÔNG PHONG F1",
+        "source_url": "https://muavang.com/giong-cai-toa-xay-lai-dong-phong-f1",
+        "image": {
+          "asset": "assets/notfound.svg",
+          "original": "notfound.svg",
+          "alt": "GIỐNG CẢI TOÀ XÂY LAI - ĐÔNG PHONG F1",
+          "sha256": "c0e3a82c914ed0927dfdd470c50ba41b2cbb1b4cae8ade17738e607cbb9b1999",
+          "dimensions": null,
+          "notfound": true
+        }
+      },
+      {
+        "title": "GIỐNG BẮP NẾP DẺO TRẮNG PHA TÍM - CẨM TÚ F1",
+        "full_title": "GIỐNG BẮP NẾP  DẺO TRẮNG PHA TÍM - CẨM TÚ F1",
+        "source_url": "https://muavang.com/giong-bap-nep-trang-pha-tim-cam-tu-f1",
+        "image": {
+          "asset": "assets/notfound.svg",
+          "original": "notfound.svg",
+          "alt": "GIỐNG BẮP NẾP  DẺO TRẮNG PHA TÍM - CẨM TÚ F1",
+          "sha256": "c0e3a82c914ed0927dfdd470c50ba41b2cbb1b4cae8ade17738e607cbb9b1999",
+          "dimensions": null,
+          "notfound": true
+        }
+      },
+      {
+        "title": "GIỐNG BẮP NGỌT LAI - RỒNG VÀNG F1",
+        "full_title": "GIỐNG BẮP NGỌT LAI - RỒNG VÀNG F1",
+        "source_url": "https://muavang.com/giong-bap-ngot-lai-rong-vang-f1",
+        "image": {
+          "asset": "assets/notfound.svg",
+          "original": "notfound.svg",
+          "alt": "GIỐNG BẮP NGỌT LAI - RỒNG VÀNG F1",
+          "sha256": "c0e3a82c914ed0927dfdd470c50ba41b2cbb1b4cae8ade17738e607cbb9b1999",
+          "dimensions": null,
+          "notfound": true
+        }
+      },
+      {
+        "title": "GIỐNG ỚT CHỈ THIÊN LAI - MAX UP (S 300) F1",
+        "full_title": "GIỐNG ỚT CHỈ THIÊN LAI - MAX UP (S 300) F1",
+        "source_url": "https://muavang.com/giong-ot-chi-thien-lai-max-up-s-300-f1",
+        "image": {
+          "asset": "assets/notfound.svg",
+          "original": "notfound.svg",
+          "alt": "GIỐNG ỚT CHỈ THIÊN LAI - MAX UP (S 300) F1",
+          "sha256": "c0e3a82c914ed0927dfdd470c50ba41b2cbb1b4cae8ade17738e607cbb9b1999",
+          "dimensions": null,
+          "notfound": true
+        }
+      },
+      {
+        "title": "GIỐNG BẮP NẾP- BẠCH NGỌT F1",
+        "full_title": "GIỐNG BẮP NẾP- BẠCH NGỌT F1",
+        "source_url": "https://muavang.com/giong-bap-nep-bach-ngot-f1",
+        "image": {
+          "asset": "assets/notfound.svg",
+          "original": "notfound.svg",
+          "alt": "GIỐNG BẮP NẾP- BẠCH NGỌT F1",
+          "sha256": "c0e3a82c914ed0927dfdd470c50ba41b2cbb1b4cae8ade17738e607cbb9b1999",
+          "dimensions": null,
+          "notfound": true
+        }
+      },
+      {
+        "title": "GIỐNG SU HÀO TÍM HÀN QUỐC - HAPKIDO F1",
+        "full_title": "GIỐNG SU HÀO TÍM HÀN QUỐC - HAPKIDO F1",
+        "source_url": "https://muavang.com/giong-su-hao-tim-han-quoc-hapkido-f1",
+        "image": {
+          "asset": "assets/notfound.svg",
+          "original": "notfound.svg",
+          "alt": "GIỐNG SU HÀO TÍM HÀN QUỐC - HAPKIDO F1",
+          "sha256": "c0e3a82c914ed0927dfdd470c50ba41b2cbb1b4cae8ade17738e607cbb9b1999",
+          "dimensions": null,
+          "notfound": true
+        }
+      },
+      {
+        "title": "GIÔNG ỚT CAY LAI - GH 0081 PR F1",
+        "full_title": "GIÔNG ỚT CAY LAI - GH 0081 PR F1",
+        "source_url": "https://muavang.com/giong-hot-cay-lai-gh-0081-pr-f1",
+        "image": {
+          "asset": "assets/notfound.svg",
+          "original": "notfound.svg",
+          "alt": "GIÔNG ỚT CAY LAI - GH 0081 PR F1",
+          "sha256": "c0e3a82c914ed0927dfdd470c50ba41b2cbb1b4cae8ade17738e607cbb9b1999",
+          "dimensions": null,
+          "notfound": true
+        }
+      },
+      {
+        "title": "GIỐNG ỚT CAY LAI- SONG SINH F1",
+        "full_title": "GIỐNG ỚT CAY LAI- SONG SINH F1",
+        "source_url": "https://muavang.com/giong-ot-cay-lai-song-sinh-f1",
+        "image": {
+          "asset": "assets/notfound.svg",
+          "original": "notfound.svg",
+          "alt": "GIỐNG ỚT CAY LAI- SONG SINH F1",
+          "sha256": "c0e3a82c914ed0927dfdd470c50ba41b2cbb1b4cae8ade17738e607cbb9b1999",
+          "dimensions": null,
+          "notfound": true
+        }
+      },
+      {
+        "title": "GIỐNG CẢI NGỌT LAI NHIỆT ĐỚI - PHUKET F1",
+        "full_title": "GIỐNG CẢI NGỌT LAI NHIỆT ĐỚI - PHUKET F1",
+        "source_url": "https://muavang.com/giong-cai-ngot-lai-nhiet-doi-phuket-f1",
+        "image": {
+          "asset": "assets/notfound.svg",
+          "original": "notfound.svg",
+          "alt": "GIỐNG CẢI NGỌT LAI NHIỆT ĐỚI - PHUKET F1",
+          "sha256": "c0e3a82c914ed0927dfdd470c50ba41b2cbb1b4cae8ade17738e607cbb9b1999",
+          "dimensions": null,
+          "notfound": true
+        }
+      },
+      {
+        "title": "GIỐNG CẢI THÌA -SUPER GREEN F1",
+        "full_title": "GIỐNG CẢI THÌA -SUPER GREEN F1",
+        "source_url": "https://muavang.com/giong-cai-thia-super-green-f1",
+        "image": {
+          "asset": "assets/notfound.svg",
+          "original": "notfound.svg",
+          "alt": "GIỐNG CẢI THÌA -SUPER GREEN F1",
+          "sha256": "c0e3a82c914ed0927dfdd470c50ba41b2cbb1b4cae8ade17738e607cbb9b1999",
+          "dimensions": null,
+          "notfound": true
+        }
+      },
+      {
+        "title": "GIỐNG ĐẬU BẮP - KING 111 F1",
+        "full_title": "GIỐNG ĐẬU BẮP - KING 111 F1",
+        "source_url": "https://muavang.com/giong-dau-bap-king-111-f1",
+        "image": {
+          "asset": "assets/notfound.svg",
+          "original": "notfound.svg",
+          "alt": "GIỐNG ĐẬU BẮP - KING 111 F1",
+          "sha256": "c0e3a82c914ed0927dfdd470c50ba41b2cbb1b4cae8ade17738e607cbb9b1999",
+          "dimensions": null,
+          "notfound": true
+        }
+      },
+      {
+        "title": "GIỐNG BẮP NẾP TÍM DẺO - RỒNG ĐỎ JZN 219 F1",
+        "full_title": "GIỐNG BẮP NẾP TÍM DẺO - RỒNG ĐỎ JZN 219 F1",
+        "source_url": "https://muavang.com/giong-bap-nep-tim-deo-rong-do-f1",
+        "image": {
+          "asset": "assets/notfound.svg",
+          "original": "notfound.svg",
+          "alt": "GIỐNG BẮP NẾP TÍM DẺO - RỒNG ĐỎ JZN 219 F1",
+          "sha256": "c0e3a82c914ed0927dfdd470c50ba41b2cbb1b4cae8ade17738e607cbb9b1999",
+          "dimensions": null,
+          "notfound": true
+        }
+      },
+      {
+        "title": "GIỐNG DƯA HẤU - THÁI ĐỎ F1",
+        "full_title": "GIỐNG DƯA HẤU - THÁI ĐỎ F1",
+        "source_url": "https://muavang.com/giong-dua-hau-thai-do-f1",
+        "image": {
+          "asset": "assets/notfound.svg",
+          "original": "notfound.svg",
+          "alt": "GIỐNG DƯA HẤU - THÁI ĐỎ F1",
+          "sha256": "c0e3a82c914ed0927dfdd470c50ba41b2cbb1b4cae8ade17738e607cbb9b1999",
+          "dimensions": null,
+          "notfound": true
+        }
+      },
+      {
+        "title": "GIỐNG DƯA HẤU -NHẬT VÀNG F1",
+        "full_title": "GIỐNG DƯA HẤU -NHẬT VÀNG F1",
+        "source_url": "https://muavang.com/san-pham-moi-giong-dua-hau-nhat-vang-f1",
+        "image": {
+          "asset": "assets/notfound.svg",
+          "original": "notfound.svg",
+          "alt": "GIỐNG DƯA HẤU -NHẬT VÀNG F1",
+          "sha256": "c0e3a82c914ed0927dfdd470c50ba41b2cbb1b4cae8ade17738e607cbb9b1999",
+          "dimensions": null,
+          "notfound": true
+        }
+      },
+      {
+        "title": "GIỐNG CẢI NHÚN - THIÊN THANH F1",
+        "full_title": "GIỐNG CẢI NHÚN - THIÊN THANH F1",
+        "source_url": "https://muavang.com/giong-cai-nhun-thien-thanh-f1",
+        "image": {
+          "asset": "assets/notfound.svg",
+          "original": "notfound.svg",
+          "alt": "GIỐNG CẢI NHÚN - THIÊN THANH F1",
+          "sha256": "c0e3a82c914ed0927dfdd470c50ba41b2cbb1b4cae8ade17738e607cbb9b1999",
+          "dimensions": null,
+          "notfound": true
+        }
+      },
+      {
+        "title": "GIỐNG CẢI NHÚN- BẠCH VÂN F1",
+        "full_title": "GIỐNG CẢI NHÚN- BẠCH VÂN F1",
+        "source_url": "https://muavang.com/giong-cai-nhun-bach-van-f1",
+        "image": {
+          "asset": "assets/notfound.svg",
+          "original": "notfound.svg",
+          "alt": "GIỐNG CẢI NHÚN- BẠCH VÂN F1",
+          "sha256": "c0e3a82c914ed0927dfdd470c50ba41b2cbb1b4cae8ade17738e607cbb9b1999",
+          "dimensions": null,
+          "notfound": true
+        }
+      },
+      {
+        "title": "GIỐNG DƯA HẤU- TÂY SƠN F1",
+        "full_title": "GIỐNG DƯA HẤU- TÂY SƠN F1",
+        "source_url": "https://muavang.com/giong-dua-hau-lai-tay-son-f1",
+        "image": {
+          "asset": "assets/notfound.svg",
+          "original": "notfound.svg",
+          "alt": "GIỐNG DƯA HẤU- TÂY SƠN F1",
+          "sha256": "c0e3a82c914ed0927dfdd470c50ba41b2cbb1b4cae8ade17738e607cbb9b1999",
+          "dimensions": null,
+          "notfound": true
+        }
+      },
+      {
+        "title": "GIỐNG DƯA HẤU - THÁI TỬ F1",
+        "full_title": "GIỐNG DƯA HẤU - THÁI TỬ F1",
+        "source_url": "https://muavang.com/giong-dua-hau-soc-mo-thai-tu-f1",
+        "image": {
+          "asset": "assets/notfound.svg",
+          "original": "notfound.svg",
+          "alt": "GIỐNG DƯA HẤU - THÁI TỬ F1",
+          "sha256": "c0e3a82c914ed0927dfdd470c50ba41b2cbb1b4cae8ade17738e607cbb9b1999",
+          "dimensions": null,
+          "notfound": true
+        }
+      }
+    ]
+  },
+  "services": {
+    "title": "Dịch vụ của chúng tôi",
+    "rows": [
+      {
+        "title": "DỊC VỤ CHĂM SÓC CÂY CẢNH",
+        "full_title": "DỊC VỤ CHĂM SÓC CÂY CẢNH",
+        "description": "Hiện nay con người có xu hướng sống với thiên nhiên nhiều hơn vì thế các kiến trúc sân vườn được tạo ra khá nhiều....",
+        "source_url": "https://muavang.com/dich-vu-cham-soc-cay-bonsai",
+        "image": {
+          "asset": "assets/notfound.svg",
+          "original": "notfound.svg",
+          "alt": "DỊC VỤ CHĂM SÓC CÂY CẢNH",
+          "sha256": "c0e3a82c914ed0927dfdd470c50ba41b2cbb1b4cae8ade17738e607cbb9b1999",
+          "dimensions": null,
+          "notfound": true
+        },
+        "button": "Xem thêm"
+      },
+      {
+        "title": "KHUYẾN NÔNG - TRUYỀN THÔNG KỸ THUẬT NÔNG...",
+        "full_title": "KHUYẾN NÔNG - TRUYỀN THÔNG KỸ THUẬT NÔNG NGHIỆP",
+        "description": "Theo Cục BVTV, diện tích vải niên vụ 2020 toàn tỉnh Bắc Giang khoảng trên 28.000 ha, thời gian thu hoạch dự kiến từ ngày 20/5...",
+        "source_url": "https://muavang.com/truyen-thong-khuyen-nong",
+        "image": {
+          "asset": "assets/notfound.svg",
+          "original": "notfound.svg",
+          "alt": "KHUYẾN NÔNG - TRUYỀN THÔNG KỸ THUẬT NÔNG NGHIỆP",
+          "sha256": "c0e3a82c914ed0927dfdd470c50ba41b2cbb1b4cae8ade17738e607cbb9b1999",
+          "dimensions": null,
+          "notfound": true
+        },
+        "button": "Xem thêm"
+      },
+      {
+        "title": "SÁCH KHOA HỌC KỸ THUẬT NÔNG NGHIỆP",
+        "full_title": "SÁCH KHOA HỌC KỸ THUẬT NÔNG NGHIỆP",
+        "description": "Sách Nông Nghiệp",
+        "source_url": "https://muavang.com/sach-nong-nghiep",
+        "image": {
+          "asset": "assets/notfound.svg",
+          "original": "notfound.svg",
+          "alt": "SÁCH KHOA HỌC KỸ THUẬT NÔNG NGHIỆP",
+          "sha256": "c0e3a82c914ed0927dfdd470c50ba41b2cbb1b4cae8ade17738e607cbb9b1999",
+          "dimensions": null,
+          "notfound": true
+        },
+        "button": "Xem thêm"
+      },
+      {
+        "title": "TƯ VẤN KHOA HỌC NÔNG NGHIỆP",
+        "full_title": "TƯ VẤN KHOA HỌC NÔNG NGHIỆP",
+        "description": "Tư Vấn Khoa Học",
+        "source_url": "https://muavang.com/tu-van-khoa-hoc",
+        "image": {
+          "asset": "assets/notfound.svg",
+          "original": "notfound.svg",
+          "alt": "TƯ VẤN KHOA HỌC NÔNG NGHIỆP",
+          "sha256": "c0e3a82c914ed0927dfdd470c50ba41b2cbb1b4cae8ade17738e607cbb9b1999",
+          "dimensions": null,
+          "notfound": true
+        },
+        "button": "Xem thêm"
+      }
+    ]
+  },
+  "newsletter": {
+    "title": "Đăng ký nhận tin",
+    "subtitle": "Gửi yêu cầu của bạn",
+    "fields": [
+      {
+        "id": "ten_lienhe",
+        "type": "text",
+        "label": "Họ và tên"
+      },
+      {
+        "id": "dienthoai_lienhe",
+        "type": "text",
+        "label": "Điện thoại"
+      },
+      {
+        "id": "diachi_lienhe",
+        "type": "text",
+        "label": "Địa chỉ"
+      },
+      {
+        "id": "email_lienhe",
+        "type": "text",
+        "label": "Email"
+      },
+      {
+        "id": "noidung_lienhe",
+        "type": "textarea",
+        "label": "Nội dung"
+      },
+      {
+        "id": null,
+        "type": "submit",
+        "label": "Đăng ký ngay"
+      }
+    ]
+  },
+  "video": {
+    "title": "Video clip",
+    "rows": [
+      {
+        "title": "GIỚI THIỆU GIỐNG BẮP NẾP CẨM TÚ F1 TRONG MÙA MƯA TẠI AN GIANG NĂM 2020",
+        "url": "https://www.youtube.com/watch?v=D3WYmHEjOww",
+        "image": {
+          "asset": "assets/e2aece15ed-0.jpg",
+          "original": "0.jpg",
+          "alt": "GIỚI THIỆU GIỐNG BẮP NẾP CẨM TÚ F1 TRONG MÙA MƯA TẠI AN GIANG NĂM 2020",
+          "sha256": "65cf58e8829dd34c0d5bd96ac0d81d71b593fa1533c533783d2d030b3d7f08c3",
+          "dimensions": [
+            480,
+            360
+          ],
+          "notfound": false
+        }
+      },
+      {
+        "title": "ĐIỂM TRÍNH DIỄN GIỐNG BẮP NGỌT - RÔNG VÀNG F1 TẠI GÒ CÔNG, TIỀN GIANG VỤ HÈ THU NĂM 2019",
+        "url": "https://www.youtube.com/watch?v=DzW_RQmWxSM",
+        "image": {
+          "asset": "assets/3119a1a9d1-0.jpg",
+          "original": "0.jpg",
+          "alt": "ĐIỂM TRÍNH DIỄN GIỐNG BẮP NGỌT - RÔNG VÀNG F1 TẠI GÒ CÔNG, TIỀN GIANG VỤ HÈ THU NĂM 2019",
+          "sha256": "7cad54706d236f5d4a9ece3aeff6a9699de7012dfd4148ed84b0a01849459b9b",
+          "dimensions": [
+            480,
+            360
+          ],
+          "notfound": false
+        }
+      },
+      {
+        "title": "ĐIỂM TRÌNH DIỄN GIỐNG BẮP NẾP TÍM DẺO- RỒNG ĐỎ JZN 219 F1 VỤ ĐỘNG XUÂN 2019 -2020 TẠI CHỢ MỚI, AN G",
+        "url": "https://www.youtube.com/watch?v=bhOgPsl9oAE",
+        "image": {
+          "asset": "assets/ec0e7384ce-0.jpg",
+          "original": "0.jpg",
+          "alt": "ĐIỂM TRÌNH DIỄN GIỐNG BẮP NẾP TÍM DẺO- RỒNG ĐỎ JZN 219 F1 VỤ ĐỘNG XUÂN 2019 -2020 TẠI CHỢ MỚI, AN G",
+          "sha256": "b617b0255d758ea789b5704525b8449b38fa8df6045a24cb74134a0ca70e98cc",
+          "dimensions": [
+            480,
+            360
+          ],
+          "notfound": false
+        }
+      },
+      {
+        "title": "GIÔNG BẮP NẾP  LẠI BẠCH LONG F1 TẠI ĐIỂM TRÌNH DIỄN  TẠI TIỀN GIANG",
+        "url": "https://www.youtube.com/watch?v=XC8zb9NPNSI",
+        "image": {
+          "asset": "assets/f19ea94b35-0.jpg",
+          "original": "0.jpg",
+          "alt": "GIÔNG BẮP NẾP  LẠI BẠCH LONG F1 TẠI ĐIỂM TRÌNH DIỄN  TẠI TIỀN GIANG",
+          "sha256": "5e559864c68b30a3ffcd9956b007d07caa376852ee6b665850ef2f6b3656f0c0",
+          "dimensions": [
+            480,
+            360
+          ],
+          "notfound": false
+        }
+      },
+      {
+        "title": "ĐIỀM TRÌNH DIỄN CẢI TOÀ XÂY LAI -ĐÔNG PHONG F1",
+        "url": "https://www.youtube.com/watch?v=aYeAqAju5P0",
+        "image": {
+          "asset": "assets/55e9ee3722-0.jpg",
+          "original": "0.jpg",
+          "alt": "ĐIỀM TRÌNH DIỄN CẢI TOÀ XÂY LAI -ĐÔNG PHONG F1",
+          "sha256": "dac14537849df9ee63ef9a163c8027bf2848f8d22aa7eef2e24320f4732d500c",
+          "dimensions": [
+            480,
+            360
+          ],
+          "notfound": false
+        }
+      },
+      {
+        "title": "ĐIỂM TRÌNH DIỄN GIỐNG BẮP NẾP PHÁ TÍM DẺO - CẨM TÚ F1",
+        "url": "https://www.youtube.com/watch?v=klDEe9nQEZ8",
+        "image": {
+          "asset": "assets/6370758051-0.jpg",
+          "original": "0.jpg",
+          "alt": "ĐIỂM TRÌNH DIỄN GIỐNG BẮP NẾP PHÁ TÍM DẺO - CẨM TÚ F1",
+          "sha256": "6c522a16a9dc8432d5cb9c29fd6dfcf524f548ee17d7fa21b34261db55a6e844",
+          "dimensions": [
+            480,
+            360
+          ],
+          "notfound": false
+        }
+      }
+    ]
+  },
+  "benefits": {
+    "title": "Vì sao chọn chúng tôi?",
+    "description": "Chuyên cung cầp các loại hạt giống chất lượng cao, thuốc bảo vệ thực vật, phân bón và nông sản an toàn",
+    "background": {
+      "asset": "assets/b1a14f5e2e-bgvs-0373.png",
+      "original": "bgvs-0373.png",
+      "alt": "",
+      "sha256": "d62676a34e702472d525bfaa54fe7cb9d95b34a9b5a5fc9d5f294a7116d4865b",
+      "dimensions": [
+        1366,
+        330
+      ],
+      "notfound": false
+    },
+    "rows": [
+      {
+        "title": "CHÍNH SÁCH QUY ĐỊNH CHUNG",
+        "source_url": "https://muavang.com/chinh-sach-quy-dinh-chung",
+        "image": {
+          "asset": "assets/2e6881ef00-vs1-8354.png",
+          "original": "vs1-8354.png",
+          "alt": "CHÍNH SÁCH QUY ĐỊNH CHUNG",
+          "sha256": "ad72f891c730d96f09bb4885f60377998dbe196ae40ae13a98a7cffb59a2b86a",
+          "dimensions": [
+            45,
+            45
+          ],
+          "notfound": false
+        }
+      },
+      {
+        "title": "CHÍNH SÁCH BẢO MẬT",
+        "source_url": "https://muavang.com/chinh-sach-bao-mat",
+        "image": {
+          "asset": "assets/0ce44eed59-vs2-7426.png",
+          "original": "vs2-7426.png",
+          "alt": "CHÍNH SÁCH BẢO MẬT",
+          "sha256": "8b8c92ae35cafa376358edc20f90b3f7ff2535b4571abacb24c6647d5d2ddeb9",
+          "dimensions": [
+            44,
+            43
+          ],
+          "notfound": false
+        }
+      },
+      {
+        "title": "SẢN PHẨM CHÂT LƯỢNG CAO, TƯ VẤN KỸ THUẬT, GIÁ THÀNH HỢP LÝ",
+        "source_url": "https://muavang.com/san-pham-chat-luong-cao-tu-van-ky-thuat-gia-thanh-hop-ly",
+        "image": {
+          "asset": "assets/534d1ec847-vs3-0935.png",
+          "original": "vs3-0935.png",
+          "alt": "SẢN PHẨM CHÂT LƯỢNG CAO, TƯ VẤN KỸ THUẬT, GIÁ THÀNH HỢP LÝ",
+          "sha256": "de77e32f2d7bdebc54f47c749e6126cd16fac031090953c66bfb4d80d517f042",
+          "dimensions": [
+            47,
+            47
+          ],
+          "notfound": false
+        }
+      },
+      {
+        "title": "HOTLINE ĐĂT HÀNG MỌI LÚC, MỌI NƠI",
+        "source_url": "https://muavang.com/hotline-dat-hang-moi-luc-moi-noi",
+        "image": {
+          "asset": "assets/78a873f4aa-vs4-6755.png",
+          "original": "vs4-6755.png",
+          "alt": "HOTLINE ĐĂT HÀNG MỌI LÚC, MỌI NƠI",
+          "sha256": "d11a92420936349bbf6e620fa12846aa15896d3a1917a4100794be6d41c1ca68",
+          "dimensions": [
+            35,
+            35
+          ],
+          "notfound": false
+        }
+      }
+    ]
+  },
+  "header": {
+    "logo": {
+      "asset": "assets/c4eaea2d69-01-logo-mua-vang-8645.png",
+      "original": "01-logo-mua-vang-8645.png",
+      "alt": "Logo",
+      "sha256": "2ec3a4a24e8c246db6302baf302ab9a77e26b60e03f4a5efc439bc098ffec23f",
+      "dimensions": [
+        200,
+        120
+      ],
+      "notfound": false
+    },
+    "welcome": "Chào mừng quý khách đến với trang thông tin thương mại điện tử của CÔNG TY CỔ PHẦN GIỐNG CÂY TRỒNG MÙA VÀNG - Hotline: 0988 385 386 - Email: info@muavang.com - www.muavang.com",
+    "menu": [
+      {
+        "title": "Trang chủ",
+        "source_url": "./",
+        "parent": null,
+        "order": 1,
+        "secondary": false
+      },
+      {
+        "title": "Giới thiệu",
+        "source_url": "https://muavang.com/gioi-thieu.html",
+        "parent": null,
+        "order": 2,
+        "secondary": false
+      },
+      {
+        "title": "Sản phẩm",
+        "source_url": "https://muavang.com/san-pham.html",
+        "parent": null,
+        "order": 3,
+        "secondary": false
+      },
+      {
+        "title": "Danh Mục Hạt Giống",
+        "source_url": "https://muavang.com/danh-muc-hat-giong",
+        "parent": 3,
+        "order": 4,
+        "secondary": false
+      },
+      {
+        "title": "HẠT GIỐNG BẮP NẾP LAI",
+        "source_url": "https://muavang.com/hat-giong-ngo-nep",
+        "parent": 4,
+        "order": 5,
+        "secondary": false
+      },
+      {
+        "title": "HẠT GIỐNG BẮP NGỌT LAI",
+        "source_url": "https://muavang.com/hat-giong-bap-my",
+        "parent": 4,
+        "order": 6,
+        "secondary": false
+      },
+      {
+        "title": "HẠT GIỐNG RAU LAI F1",
+        "source_url": "https://muavang.com/hat-giong-rau-cu",
+        "parent": 4,
+        "order": 7,
+        "secondary": false
+      },
+      {
+        "title": "HẠT GIỐNG LÚA",
+        "source_url": "https://muavang.com/hat-giong-lua",
+        "parent": 4,
+        "order": 8,
+        "secondary": false
+      },
+      {
+        "title": "HẠT GIỐNG HOA CAO CẤP",
+        "source_url": "https://muavang.com/hat-giong-hoa",
+        "parent": 4,
+        "order": 9,
+        "secondary": false
+      },
+      {
+        "title": "HẠT GIỐNG CỎ CHO GIA SÚC",
+        "source_url": "https://muavang.com/hat-giong-co",
+        "parent": 4,
+        "order": 10,
+        "secondary": false
+      },
+      {
+        "title": "Danh Mục Sản Phẩm",
+        "source_url": "https://muavang.com/danh-muc-san-pham",
+        "parent": 3,
+        "order": 11,
+        "secondary": false
+      },
+      {
+        "title": "PHÂN BÓN CAO CẤP",
+        "source_url": "https://muavang.com/phan-bon",
+        "parent": 11,
+        "order": 12,
+        "secondary": false
+      },
+      {
+        "title": "THUỐC BẢO VỆ THỰC VẬT",
+        "source_url": "https://muavang.com/thuoc-tru-sau",
+        "parent": 11,
+        "order": 13,
+        "secondary": false
+      },
+      {
+        "title": "NÔNG SẢN HỮU CƠ",
+        "source_url": "https://muavang.com/may-cong-nghiep",
+        "parent": 11,
+        "order": 14,
+        "secondary": false
+      },
+      {
+        "title": "Tin tức",
+        "source_url": "https://muavang.com/tin-tuc.html",
+        "parent": null,
+        "order": 15,
+        "secondary": false
+      },
+      {
+        "title": "Kiến thức nhà nông",
+        "source_url": "https://muavang.com/kien-thuc.html",
+        "parent": null,
+        "order": 16,
+        "secondary": false
+      },
+      {
+        "title": "Dịch vụ",
+        "source_url": "https://muavang.com/dich-vu.html",
+        "parent": null,
+        "order": 17,
+        "secondary": true
+      },
+      {
+        "title": "Việc làm",
+        "source_url": "https://muavang.com/viec-lam.html",
+        "parent": null,
+        "order": 18,
+        "secondary": true
+      },
+      {
+        "title": "Liên hệ",
+        "source_url": "https://muavang.com/lien-he.html",
+        "parent": null,
+        "order": 19,
+        "secondary": true
+      }
+    ],
+    "social": [
+      {
+        "url": "https://www.facebook.com/H%E1%BA%A0T-GI%E1%BB%90NG-M%C3%99A-V%C3%80NG-100536775030788",
+        "image": {
+          "asset": "assets/2d6c371b7a-facebooklogo2019-2048x2048-0280.png",
+          "original": "facebooklogo2019-2048x2048-0280.png",
+          "alt": "",
+          "sha256": "3ff05bea7fc60aa32c0b928806e2fc006b8e5da5898cb3bec8d98e100d3fd9e4",
+          "dimensions": [
+            2048,
+            2048
+          ],
+          "notfound": false
+        }
+      },
+      {
+        "url": "https://zalo.me/84982925926",
+        "image": {
+          "asset": "assets/13863544fc-download-8434.png",
+          "original": "download-8434.png",
+          "alt": "",
+          "sha256": "02dae8a0367300b9023807a41d983703b59c99d1e82744d2a0f069b4a4e8a753",
+          "dimensions": [
+            225,
+            225
+          ],
+          "notfound": false
+        }
+      },
+      {
+        "url": "https://www.youtube.com/channel/UCKcqBQ8kytkqxu-BCi-gVpg?view_as=subscriber",
+        "image": {
+          "asset": "assets/54f47755bb-kindpng44634-0111.png",
+          "original": "kindpng44634-0111.png",
+          "alt": "",
+          "sha256": "9734f050c266370fed27492738ec7e253c749cd4be69301e6ab61b3ef60a9ade",
+          "dimensions": [
+            607,
+            606
+          ],
+          "notfound": false
+        }
+      },
+      {
+        "url": "http://online.gov.vn/Home/WebDetails/68519",
+        "image": {
+          "asset": "assets/57c8bb433c-dathongbaobct-1489.png",
+          "original": "dathongbaobct-1489.png",
+          "alt": "",
+          "sha256": "33de09bfe28c03cb91163fe28f95b7b3fd73c9142298359353a85d5bc55bcd3b",
+          "dimensions": [
+            300,
+            114
+          ],
+          "notfound": false
+        }
+      }
+    ]
+  },
+  "footer": {
+    "content": "Công Ty Cổ Phần Giống Cây Trồng Mùa Vàng Địa Chỉ: 10 A3 Đào Trinh Nhất, phường Linh Tây, Tp. Thủ Đức, Hồ Chí Minh Điện Thoại: 028 6658 7941 Di Động: 0988 385 386; 0982 925 926 Zalo/wechat/WhatsApp/LINE: 0982 925 926 Email: info@muavang.com Website: www.muavang.com Số ĐKKD 0311536347 do Sở KHĐT Tp. HCM cấp ngày 13/02/2012",
+    "logo": {
+      "asset": "assets/c4eaea2d69-01-logo-mua-vang-8645.png",
+      "original": "01-logo-mua-vang-8645.png",
+      "alt": "Logo",
+      "sha256": "2ec3a4a24e8c246db6302baf302ab9a77e26b60e03f4a5efc439bc098ffec23f",
+      "dimensions": [
+        200,
+        120
+      ],
+      "notfound": false
+    },
+    "copyright": "Copyright © 2026 CÔNG TY CỔ PHẦN GIỐNG CÂY TRỒNG MÙA VÀNG. All rights reserved. Design by NINA.VN",
+    "social": [
+      {
+        "url": "https://www.linkedin.com/company/golden-harvest-seed-corporation",
+        "image": {
+          "asset": "assets/dcf60e1d23-linkedin-512-5486.png",
+          "original": "linkedin-512-5486.png",
+          "alt": "",
+          "sha256": "7e4d279d8a47cd19677b6c63cedab4c564255cf02e558a64c0a3173324dede52",
+          "dimensions": [
+            512,
+            512
+          ],
+          "notfound": false
+        }
+      },
+      {
+        "url": "https://www.facebook.com/Golden-Harvest-Seed-Corporation-253734818083702",
+        "image": {
+          "asset": "assets/fb696b1a38-facebooklogo2019-2048x2048-4531.png",
+          "original": "facebooklogo2019-2048x2048-4531.png",
+          "alt": "",
+          "sha256": "3ff05bea7fc60aa32c0b928806e2fc006b8e5da5898cb3bec8d98e100d3fd9e4",
+          "dimensions": [
+            2048,
+            2048
+          ],
+          "notfound": false
+        }
+      },
+      {
+        "url": "https://www.youtube.com/channel/UCKcqBQ8kytkqxu-BCi-gVpg?view_as=subscriber",
+        "image": {
+          "asset": "assets/6cb6a33a94-kindpng44634-5745.png",
+          "original": "kindpng44634-5745.png",
+          "alt": "",
+          "sha256": "9734f050c266370fed27492738ec7e253c749cd4be69301e6ab61b3ef60a9ade",
+          "dimensions": [
+            607,
+            606
+          ],
+          "notfound": false
+        }
+      }
+    ]
+  }
+}
