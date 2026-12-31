@@ -4,7 +4,7 @@ const out=[];let bad=0;
 const actual=process.env.MV_PRODUCTION_QA==='1'?'https://muavang.ap.vn/':'http://127.0.0.1:4321/',reference='http://127.0.0.1:4322/';
 const roles=m.order.map(x=>x.replace(/_vi$/,''));
 (async()=>{const browser=await chromium.launch();try{
-  for(const width of [1440,1200,1024,900,768,390,320]){
+  for(const width of [1440,1200,1024,960,768,604,390,320]){
     const ctx=await browser.newContext({viewport:{width,height:width>=768?900:844},reducedMotion:'reduce'}),p=await ctx.newPage();
     const row={width,errors:[]},fail=(msg)=>row.errors.push(msg); p.setDefaultTimeout(15000);
     try{
@@ -27,8 +27,8 @@ const roles=m.order.map(x=>x.replace(/_vi$/,''));
       for(const item of state.mounts){if(!item.rect?.h)fail('zero height '+item.role);if(item.img.some(i=>i.loaded&&i.w===0))fail('broken image '+item.role)}
       const seeds=state.mounts.find(x=>x.role==='mv_original_seeds'),products=state.mounts.find(x=>x.role==='mv_original_products'),news=state.mounts.find(x=>x.role==='mv_original_news');
       if(seeds?.apiRecords!==6||products?.apiRecords!==3||news?.items!==24)fail('category/news count mismatch');
-      if(width>=900&&seeds&&news&&news.rect.x<=seeds.rect.x)fail('desktop news sidebar missing');
-      if(width<900&&seeds&&products&&products.rect.y<=seeds.rect.y)fail('mobile native mount order wrong');
+      if(width>=961&&seeds&&news&&news.rect.x<=seeds.rect.x)fail('desktop news sidebar missing');
+      if(width<=960&&seeds&&products&&products.rect.y<=seeds.rect.y)fail('mobile native mount order wrong');
       await p.screenshot({path:'evidence/actual-'+width+'.png',fullPage:true,animations:'disabled'});
       await p.screenshot({path:'evidence/actual-top-'+width+'.png',animations:'disabled'});
       const ref=await ctx.newPage();await ref.goto(reference,{waitUntil:'domcontentloaded',timeout:60000});await ref.waitForTimeout(1300);await ref.screenshot({path:'evidence/reference-'+width+'.png',fullPage:true,animations:'disabled'});await ref.close();
@@ -42,7 +42,7 @@ const roles=m.order.map(x=>x.replace(/_vi$/,''));
       await p.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
       const axe=await p.evaluate(()=>window.axe.run({runOnly:{type:'rule',values:['color-contrast']}}));
       row.contrast=axe.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}));if(row.contrast.length)fail('contrast violations');
-      if(width>=900){
+      if(width>=961){
         const parent=p.locator('#main-header [data-menu-trigger]').first();if(await parent.count()&&await parent.isVisible()){
           await parent.hover();await p.waitForTimeout(300);row.menu={hoverExpanded:await parent.getAttribute('aria-expanded')};if(row.menu.hoverExpanded!=='true')fail('desktop hover did not open');const nested=p.locator('#main-header [data-submenu-trigger]:visible').first();if(await nested.count()){await nested.hover();await p.waitForTimeout(300);row.menu.nestedExpanded=await nested.getAttribute('aria-expanded');if(row.menu.nestedExpanded!=='true')fail('nested submenu hover did not open')}else fail('nested submenu missing');const box=await p.locator('#main-header [data-menu-panel]:visible').first().boundingBox();if(box&&(box.x<0||box.x+box.width>width+1))fail('menu overflow');await p.keyboard.press('Escape');await p.waitForTimeout(250);row.menu.escapeExpanded=await parent.getAttribute('aria-expanded');if(row.menu.escapeExpanded!=='false')fail('Escape did not close menu');await p.mouse.move(2,46);await parent.hover();await p.waitForTimeout(300);if(await parent.getAttribute('aria-expanded')!=='true')fail('menu did not reopen');await p.mouse.click(2,46);await p.waitForTimeout(300);row.menu.outsideExpanded=await parent.getAttribute('aria-expanded');if(row.menu.outsideExpanded!=='false')fail('outside click did not close menu');
         }else fail('desktop submenu trigger missing');
