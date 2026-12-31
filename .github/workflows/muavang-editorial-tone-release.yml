@@ -1,0 +1,155 @@
+name: MuaVang related-post palette release and public QA
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-editorial-tone-release.yml']
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: muavang-original-editorial-release
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'ngocnhanvo/muavangcom-actions' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Await and verify exact pre-production acceptance
+        run: |
+          python3 - <<'PY'
+          import json,os,urllib.request,time
+          root="https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/"
+          def get(path):
+              req=urllib.request.Request(root+path,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
+              with urllib.request.urlopen(req,timeout=20) as r: return json.load(r)
+          for i in range(180):
+              d=get("runs/52993784421")
+              if d["status"]=="completed":
+                  assert d["conclusion"]=="success","Editorial pre-production did not pass"
+                  break
+              time.sleep(10)
+          else: raise RuntimeError("Pre-production timed out")
+          runs=get("workflows/muavang-production-deploy.yml/runs?per_page=20")["workflow_runs"]
+          assert not any(x["status"]!="completed" for x in runs),"Production build already active"
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          name: original-editorial-tone-qa
+          run-id: 52993784421
+          github-token: ${{ github.token }}
+          path: evidence
+      - name: Confirm exact accepted source and visual evidence
+        run: |
+          node <<'JS'
+          const fs=require('fs'),a=require('node:assert/strict');
+          a.equal(fs.readFileSync('evidence/source-sha.txt','utf8').trim(),'544c1f1bd20c62ccea6338efb124900e1c20add9');
+          const before=require('./evidence/tone-before.json'),r=require('./evidence/tone-results.json');
+          a.equal(before.length,1);a.equal(r.length,15);a(r.every(x=>x.pass));
+          JS
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: main
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+          path: release-source
+      - name: Verify Astro main is exact accepted source
+        run: test "$(git -C release-source rev-parse HEAD)" = 544c1f1bd20c62ccea6338efb124900e1c20add9
+      - name: Install existing Playwright driver
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0 axe-core@4.14.1 lighthouse@13.9.1
+      - name: Recheck no active production build immediately before native trigger
+        run: |
+          python3 - <<'PY'
+          import json, os, datetime, urllib.request
+          url="https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/workflows/muavang-production-deploy.yml/runs?per_page=20"
+          req=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
+          with urllib.request.urlopen(req,timeout=20) as r: runs=json.load(r)["workflow_runs"]
+          assert not any(x["status"]!="completed" for x in runs),"Production build already active"
+          with open(os.environ["GITHUB_ENV"],"a") as f: f.write("MV_BUILD_START="+datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")+"\n")
+          PY
+      - name: Trigger native WordPress Build Website (zero-log rebuild with lock)
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+          CODE_ONLY_REBUILD: '1'
+        run: node scripts/muavang-original-home-trigger-build.cjs
+      - name: Await real production build
+        run: |
+          python3 - <<'PY'
+          import os, json, time, urllib.request
+          url="https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/workflows/muavang-production-deploy.yml/runs?event=repository_dispatch&per_page=20"
+          for i in range(140):
+              req=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
+              with urllib.request.urlopen(req,timeout=20) as r: runs=json.load(r)["workflow_runs"]
+              matching=[x for x in runs if x["created_at"]>=os.environ["MV_BUILD_START"]]
+              if matching:
+                  assert len(matching)==1,"Ambiguous native build"
+                  run=matching[0]
+                  if run["status"]=="completed":
+                      assert run["conclusion"]=="success","Native build failed"
+                      print("MUAVANG_NATIVE_FULL_BUILD_PASS="+str(run["id"]))
+                      with open(os.environ["GITHUB_ENV"],"a") as f: f.write("MV_PROD_RUN="+str(run["id"])+"\n")
+                      break
+              time.sleep(8)
+          else: raise RuntimeError("Production build did not finish in time")
+          PY
+      - name: Verify public root and actual alias
+        run: |
+          mkdir -p evidence
+          python3 - <<'PY'
+          import urllib.request,json
+          from html.parser import HTMLParser
+          class Mounts(HTMLParser):
+              def __init__(self): super().__init__(); self.ids=[]
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if 'data-tablepress-preview' in a: self.ids.append(a['data-tablepress-preview'])
+          expected=json.load(open('harness/mv-original-home/reference-manifest.json'))['order']
+          for suffix in ('/','/trang-chu'):
+              with urllib.request.urlopen('https://muavang.ap.vn'+suffix,timeout=30) as r:
+                  assert r.status==200
+                  p=Mounts();p.feed(r.read().decode())
+              assert [x for x in p.ids if x in expected]==expected, (suffix,p.ids)
+          about=json.load(open('harness/mv-original-about/reference-manifest.json'))['order']
+          with urllib.request.urlopen('https://muavang.ap.vn/gioi-thieu',timeout=30) as r:
+              assert r.status==200
+              p=Mounts();p.feed(r.read().decode())
+          assert [x for x in p.ids if x in about]==about, p.ids
+          for section,slugs in [('contact',['lien-he']),('service',['dich-vu','tu-van-khoa-hoc','sach-nong-nghiep','truyen-thong-khuyen-nong','dich-vu-cham-soc-cay-bonsai'])]:
+              expected=json.load(open('harness/mv-original-'+section+'/reference-manifest.json'))['order']
+              for slug in slugs:
+                  with urllib.request.urlopen('https://muavang.ap.vn/'+slug,timeout=30) as r:
+                      assert r.status==200
+                      p=Mounts();p.feed(r.read().decode())
+                  assert [x for x in p.ids if x in expected]==expected,(slug,p.ids)
+          PY
+
+      - name: Verify actual public palette, hover, accessibility and responsive layout
+        env:
+          MV_PRODUCTION_QA: '1'
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),axe=require('axe-core');
+          const baseline=process.env.TONE_BASELINE==='1',prod=process.env.MV_PRODUCTION_QA==='1'||baseline,base=prod?'https://muavang.ap.vn':'http://127.0.0.1:4321',green='rgb(15, 104, 56)',white='rgb(255, 255, 255)',hover='rgb(7, 81, 36)';
+          const slugs=baseline?['giong-dua-hau-thai-tu-f1']:['giong-dua-hau-thai-tu-f1','giong-dua-hau-tay-son-f1','giong-dua-hau-nhat-vang-f1','giong-cai-nhun-thien-thanh-f1','giong-cai-nhun-bach-van-f1'];
+          (async()=>{const b=await chromium.launch();try{let results=[];for(const width of baseline?[1440]:[1440,390,320])for(const slug of slugs){const p=await b.newPage({viewport:{width,height:900},reducedMotion:'reduce'});const url=prod?'/'+slug:'/ssr/posts/'+slug+'/detail?basename=/&curUrl=/'+slug;const r=await p.goto(base+url,{waitUntil:'domcontentloaded',timeout:90000});assert.equal(r.status(),200);await p.locator('main h1').waitFor();await p.evaluate(()=>document.fonts.ready);const section=p.locator('[data-related-posts]');await section.waitFor();const title=await p.locator('main h1').evaluate(e=>getComputedStyle(e).color);const heading=await section.locator('h2').evaluate(e=>getComputedStyle(e).color);const cards=section.locator('[data-related-post]');assert(await cards.count()>0);const details=[];for(const card of await cards.all()){const cta=card.locator('a').last(),h3=card.locator('h3'),date=card.locator('div.absolute').first();const values={title:await h3.evaluate(e=>getComputedStyle(e).color),cta:await cta.evaluate(e=>getComputedStyle(e).backgroundColor),ctaText:await cta.evaluate(e=>getComputedStyle(e).color),date:await date.evaluate(e=>getComputedStyle(e).backgroundColor)};if(!baseline){assert.equal(values.title,green);assert.equal(values.cta,green);assert.equal(values.ctaText,white);assert.equal(values.date,green);if(width===1440){await cta.hover();await p.waitForFunction(({href,hover})=>{const els=[...document.querySelectorAll('[data-related-post] a')];const a=els.find(e=>e.href===href&&e.matches(':hover')&&e.textContent.trim()==='Xem chi tiết');return a&&getComputedStyle(a).backgroundColor===hover},{href:await cta.evaluate(e=>e.href),hover},{timeout:5000});await p.mouse.move(1,1);await p.waitForFunction(({href,green})=>[...document.querySelectorAll('[data-related-post] a')].some(e=>e.href===href&&e.textContent.trim()==='Xem chi tiết'&&getComputedStyle(e).backgroundColor===green),{href:await cta.evaluate(e=>e.href),green});}}details.push(values);}
+          assert.equal(title,green);if(baseline){assert(heading!==green||details.some(c=>c.cta!==green||c.title!==green||c.date!==green),'Baseline does not reproduce reported color mismatch');}else{assert.equal(heading,green);assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await p.evaluate(axe.source);const violations=await p.evaluate(async()=> (await axe.run('[data-related-posts]',{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}})).violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})));assert.equal(violations.length,0,JSON.stringify(violations));}await section.screenshot({path:'evidence/'+(baseline?'before':'after')+'-'+slug+'-'+width+'.png'});results.push({slug,width,title,heading,details,pass:true});await p.close()}fs.writeFileSync('evidence/'+(baseline?'tone-before':'tone-results')+'.json',JSON.stringify(results,null,2));console.log(baseline?'RELATED_COLOR_REPRODUCED':'RELATED_COLOR_PASS',results.length,JSON.stringify(results[0]));}finally{await b.close()}})().catch(e=>{console.error(e.message);process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-editorial-tone-production
+          path: evidence/
+          retention-days: 14
