@@ -1,0 +1,118 @@
+name: Publish verified native Service CMS and correct VI menu (no hosting deploy)
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-original-service-publish-cms.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: muavang-original-home-cms
+  cancel-in-progress: false
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+      - name: Gate on exact successful native Service table import
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import os,time,json,urllib.request
+          url='https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/runs/52957493260'
+          for _ in range(120):
+              req=urllib.request.Request(url,headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json'})
+              with urllib.request.urlopen(req,timeout=20) as r: d=json.load(r)
+              if d['status']=='completed':
+                  assert d['conclusion']=='success','native service import failed'
+                  break
+              time.sleep(10)
+          else: raise RuntimeError('native import still running')
+          PY
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Publish verified Service CMS and update only existing menu
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          mkdir -p evidence
+          node <<'JS'
+          const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+          const m=JSON.parse(fs.readFileSync('harness/mv-original-service/reference-manifest.json','utf8')),origin='https://admin.muavang.ap.vn';
+          const hash=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
+          (async()=>{const b=await chromium.launch();try{
+           const ctx=await b.newContext(),p=await ctx.newPage();p.setDefaultTimeout(90000);
+           await p.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded'});await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);await p.locator('#wp-submit').click();await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:90000});
+           const nonce=(await (await ctx.request.get(origin+'/wp-admin/admin-ajax.php?action=rest-nonce',{maxRetries:3})).text()).trim();assert(/^[a-zA-Z0-9]{10}$/.test(nonce));
+           async function api(method,route,data){const res=await ctx.request.fetch(origin+'/wp-json/'+route,{method,headers:{'X-WP-Nonce':nonce},data,maxRetries:method==='GET'?3:0});assert(res.ok(),method+' '+route+' HTTP '+res.status());return res.json()}
+           async function off(){await p.goto(origin+'/wp-admin/options-general.php?page=esc-live-build',{waitUntil:'commit'});const c=p.locator('input[name=muavang_live_build_enabled][type=checkbox]');await c.waitFor({state:'attached'});assert.equal(await c.isChecked(),false)}
+           await off();
+           const targets=[{slug:m.slug,title:m.page_title,key:m.key,description:m.seo_description,seo:m.seo_title},...m.detailPages.map(x=>({...x,seo:x.title+' | Mùa Vàng'}))];
+           const targetSlugs=new Set(targets.map(x=>x.slug));
+           const acfKey=new Set(targets.map(x=>x.key));
+           const all=async()=>(await api('GET','wp/v2/pages?context=edit&status=publish&per_page=100&_fields=id,slug,content,acf')).filter(x=>!targetSlugs.has(x.slug)).sort((a,b)=>a.id-b.id);
+           const before=hash(await all());assert(!(await all()).some(x=>acfKey.has(x.acf?.key)),'unexpected existing page key');
+           const body=m.order.map(id=>'<div class="tablepress-preview-wrap mceNonEditable" data-table-id="'+id+'"><img id="tablepress-img-'+id+'" class="tablepress-attached-image mceNonEditable" xml="lang" src="/wp-json/api/image/tablepress?id='+id+'" alt="Hình ảnh cho table '+id+'" width="300" height="200" data-table-id="'+id+'" /><span class="tablepress-preview-badge">[table id='+id+' /]</span></div>').join('\n');
+           const reports=[];
+           for(const x of targets){
+             const matches=await api('GET','wp/v2/pages?context=edit&status=draft,publish,pending,private&slug='+x.slug+'&_fields=id,status,slug,content,acf,yoast_head_json,title');
+             assert(matches.length<=1,'ambiguous service page '+x.slug);
+             let page=matches[0];
+             if(!page)page=await api('POST','wp/v2/pages',{title:x.title,slug:x.slug,status:'draft',content:body,acf:{action:m.action,key:x.key,product_lang:m.locale}});
+             let id=page.id;
+             page=await api('GET','wp/v2/pages/'+id+'?context=edit&_fields=id,status,slug,content,acf,title,yoast_head_json');
+             assert.equal(page.slug,x.slug);assert.equal(page.acf.action,m.action);assert.equal(page.acf.key,x.key);assert.equal(page.acf.product_lang.value,'vi');
+             assert.deepEqual([...page.content.raw.matchAll(/data-table-id="([^"]+)"/g)].map(z=>z[1]),m.order.flatMap(z=>[z,z]));
+             await p.goto(origin+'/wp-admin/post.php?post='+id+'&action=edit',{waitUntil:'domcontentloaded'});
+             await p.locator('#content-tmce').waitFor();await p.locator('#content-tmce').click();
+             const vis=await p.frameLocator('#content_ifr').locator('body').evaluate(el=>({ids:[...el.querySelectorAll('.tablepress-preview-wrap')].map(z=>z.getAttribute('data-table-id')),nested:el.querySelectorAll('.tablepress-preview-wrap .tablepress-preview-wrap').length,raw:[...el.querySelectorAll('.tablepress-preview-wrap')].map(z=>z.querySelector('img[data-table-id]')?.getAttribute('data-table-id')),outside:[...el.childNodes].filter(z=>z.nodeType===3).map(z=>z.textContent).join('')}));
+             assert.deepEqual(vis.ids,m.order);assert.deepEqual(vis.raw,m.order);assert.equal(vis.nested,0);assert(!/\[table\s+id=/i.test(vis.outside));
+             if(await p.locator('#yoast_wpseo_title').inputValue()!==x.seo||await p.locator('#yoast_wpseo_metadesc').inputValue()!==x.description){
+               await p.locator('#yoast_wpseo_title').evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}))},x.seo);
+               await p.locator('#yoast_wpseo_metadesc').evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}))},x.description);
+               const submit=p.locator(page.status==='draft'?'#save-post':'#publish');
+               await Promise.all([p.waitForNavigation({waitUntil:'domcontentloaded',timeout:90000}),submit.click()]);
+             }
+             assert.equal(await p.locator('#yoast_wpseo_title').inputValue(),x.seo);assert.equal(await p.locator('#yoast_wpseo_metadesc').inputValue(),x.description);
+             page=await api('GET','wp/v2/pages/'+id+'?context=edit&_fields=id,status,slug,content,acf,title,yoast_head_json');
+             assert.deepEqual([...page.content.raw.matchAll(/data-table-id="([^"]+)"/g)].map(z=>z[1]),m.order.flatMap(z=>[z,z]));
+             assert.equal(page.acf.key,x.key);
+             if(page.status==='draft')await api('POST','wp/v2/pages/'+id,{status:'publish'});else assert.equal(page.status,'publish');
+             page=await api('GET','wp/v2/pages/'+id+'?context=edit&_fields=id,status,slug,content,acf,title,yoast_head_json');
+             assert.equal(page.status,'publish');assert.equal(page.slug,x.slug);assert.equal(page.yoast_head_json?.title,x.seo);assert.equal(page.yoast_head_json?.description,x.description);
+             reports.push({id,slug:x.slug,key:x.key,status:page.status,action:m.action,nativeOrder:vis.ids,seo:x.seo});
+             fs.writeFileSync('evidence/service-pages.json',JSON.stringify(reports,null,2));console.log('SERVICE_NATIVE_PAGE',id,x.slug);
+           }
+           assert.equal(hash(await all()),before,'unrelated Pages changed');
+           const id=reports[0].id;
+           const readMenu=()=>api('GET','wp/v2/menu-items?context=edit&menus=1767&per_page=100');
+           const menu=await readMenu(),candidates=menu.filter(x=>(x.title.raw||x.title.rendered)==='Dịch vụ');assert.equal(candidates.length,1,'unique service menu');
+           const target=candidates[0],others=menu.filter(x=>x.id!==target.id);assert.equal(target.parent,0);
+           await p.goto(origin+'/wp-admin/nav-menus.php?action=edit&menu=1767',{waitUntil:'domcontentloaded'});
+           const item=p.locator('#menu-item-'+target.id);await item.waitFor();await item.locator('.item-edit').click();
+           const type=item.locator('[name="esc-menu-item-link-type['+target.id+']"]'),pageId=item.locator('[name="esc-menu-item-page-id['+target.id+']"]'),form=p.locator('#update-nav-menu');
+           const nativeSnapshot=()=>form.evaluate((f,mid)=>[...new FormData(f)].filter(([n])=>/^esc-menu-item-/.test(n)&&!n.includes('['+mid+']')).map(([k,v])=>[k,String(v)]),target.id);
+           const restOthers=await nativeSnapshot();
+           if(await type.inputValue()!=='page'||await pageId.inputValue()!==String(id)){
+             await type.selectOption('page');await p.waitForFunction(({mid,id})=>{const e=document.querySelector('[name="esc-menu-item-page-id['+mid+']"]');return e&&[...e.options].some(o=>o.value===String(id))},{mid:target.id,id},{timeout:20000});
+             await pageId.selectOption(String(id));assert.equal(await pageId.inputValue(),String(id));assert.deepEqual(await nativeSnapshot(),restOthers);
+             const saved=p.waitForNavigation({waitUntil:'domcontentloaded',timeout:90000});await p.locator('#save_menu_footer').click();await saved;
+           }
+           await p.goto(origin+'/wp-admin/nav-menus.php?action=edit&menu=1767',{waitUntil:'domcontentloaded'});const actual=p.locator('#menu-item-'+target.id);await actual.waitFor();await actual.locator('.item-edit').click();
+           await p.waitForFunction(({mid,id})=>document.querySelector('[name="esc-menu-item-page-id['+mid+']"]')?.value===String(id),{mid:target.id,id},{timeout:20000});
+           assert.equal(await actual.locator('[name="esc-menu-item-link-type['+target.id+']"]').inputValue(),'page');assert.deepEqual(await nativeSnapshot(),restOthers);
+           assert.deepEqual((await readMenu()).filter(x=>x.id!==target.id),others);
+           await off();
+           const report={pages:reports,menu:{id:target.id,pageId:id,linkType:'page'},liveBuild:false,hostingDeploy:false};fs.writeFileSync('evidence/service-cms-published.json',JSON.stringify(report,null,2));console.log('SERVICE_CMS_PUBLISHED',JSON.stringify(report));
+          }finally{await b.close()}})().catch(e=>{console.error(String(e.message).split('\n')[0],String(e.stack||'').split('\n').filter(x=>/\[stdin\]/.test(x)).slice(0,2).join(' '));process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-service-published-cms
+          path: evidence/
+          retention-days: 14
