@@ -120,7 +120,13 @@ jobs:
           for mode in mobile desktop; do
             preset=""
             if [ "$mode" = desktop ]; then preset="--preset=desktop"; fi
-            npx --no-install lighthouse "http://127.0.0.1:4321/gioi-thieu" --only-categories=accessibility,performance $preset --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" --output=json --output-path="evidence/lighthouse-$mode.json" --quiet
+            ok=0
+            for attempt in 1 2; do
+              if npx --no-install lighthouse "http://127.0.0.1:4321/gioi-thieu" --only-categories=accessibility,performance $preset --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" --output=json --output-path="evidence/lighthouse-$mode.json" --quiet >"/tmp/about-lighthouse-$mode-$attempt.log" 2>&1; then ok=1; cat "/tmp/about-lighthouse-$mode-$attempt.log"; break; fi
+              cat "/tmp/about-lighthouse-$mode-$attempt.log"
+              grep -q 'NO_NAVSTART' "/tmp/about-lighthouse-$mode-$attempt.log" || exit 1
+            done
+            test "$ok" = 1
           done
           node - <<'JS'
           const fs=require('fs');let bad=0;
