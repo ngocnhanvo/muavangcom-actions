@@ -1,0 +1,62 @@
+name: Publish approved native homepage CMS only (no hosting deploy)
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-original-home-publish-cms.yml']
+permissions:
+  contents: read
+concurrency:
+  group: muavang-original-home-cms
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Verify native CMS and publish Page only, without Full/Live Build
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          mkdir -p evidence
+          node <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),crypto=require('node:crypto');
+          const m=JSON.parse(fs.readFileSync('harness/mv-original-home/reference-manifest.json','utf8')),origin='https://admin.muavang.ap.vn',id=82993;
+          const hash=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
+          (async()=>{const browser=await chromium.launch();try{
+            const ctx=await browser.newContext(),p=await ctx.newPage();
+            await p.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded',timeout:90000});
+            await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);
+            await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);
+            await p.locator('#wp-submit').click();await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:45000});
+            const nonce=(await (await ctx.request.get(origin+'/wp-admin/admin-ajax.php?action=rest-nonce',{maxRetries:3})).text()).trim();assert(/^[a-zA-Z0-9]{10}$/.test(nonce));
+            async function api(method,route,data){const r=await ctx.request.fetch(origin+'/wp-json/'+route,{method,headers:{'X-WP-Nonce':nonce},data,maxRetries:method==='GET'?4:0,timeout:60000});assert(r.ok(),method+' HTTP '+r.status());return r.json()}
+            async function checkOff(){await p.goto(origin+'/wp-admin/options-general.php?page=esc-live-build',{waitUntil:'commit',timeout:90000});const c=p.locator('input[type=checkbox][name=muavang_live_build_enabled]');await c.waitFor({state:'attached',timeout:60000});assert.equal(await c.isChecked(),false,'Live Build must remain disabled');}
+            await checkOff();
+            const pages=await api('GET','wp/v2/pages?context=edit&status=publish&per_page=100&_fields=id,slug,content,acf');
+            const others=pages.filter(x=>x.id!==id).sort((a,b)=>a.id-b.id);assert.equal(others.length,18);
+            let page=await api('GET','wp/v2/pages/'+id+'?context=edit&_fields=id,status,slug,content,acf');
+            assert.equal(page.slug,'trang-chu');assert.equal(page.acf.action,'HomePage');assert.equal(page.acf.key,'home');assert.equal(page.acf.product_lang.value,'vi');
+            assert.deepEqual([...page.content.raw.matchAll(/data-table-id="([^"]+)"/g)].map(x=>x[1]),m.order.flatMap(x=>[x,x]));
+            const before=hash(page.content.raw);
+            const menu=await api('GET','wp/v2/menu-items?context=edit&menus=1767&per_page=100');assert.equal(menu.length,19);
+            for(const x of m.header.menu){const item=menu.find(i=>i.menu_order===x.order);assert(item);assert.equal(item.title.raw||item.title.rendered,x.title);assert.equal(item.url,x.source_url==='./'?'https://muavang.ap.vn/':x.source_url);}
+            if(page.status==='draft')await api('POST','wp/v2/pages/'+id,{status:'publish'});else assert.equal(page.status,'publish');
+            page=await api('GET','wp/v2/pages/'+id+'?context=edit&_fields=id,status,slug,content,acf');
+            assert.equal(page.status,'publish');assert.equal(hash(page.content.raw),before);
+            const after=(await api('GET','wp/v2/pages?context=edit&status=publish&per_page=100&_fields=id,slug,content,acf')).filter(x=>x.id!==id).sort((a,b)=>a.id-b.id);
+            assert.equal(hash(after),hash(others),'unrelated Pages changed');await checkOff();
+            fs.writeFileSync('evidence/cms-publish.json',JSON.stringify({page:id,status:'publish',locale:'vi',nativeOrder:m.order,existingPages:after.map(x=>({id:x.id,slug:x.slug})),unchanged:true,liveBuild:false,hostingDeployed:false},null,2));
+            console.log('CMS_ONLY_HOMEPAGE_PUBLISHED',id,'OTHER_PAGES_UNCHANGED',after.length,'LIVE_BUILD_OFF');
+          }finally{await browser.close()}})().catch(e=>{console.error(String(e.message).split('\n')[0],String(e.stack||'').split('\n').filter(x=>/\[stdin\]:\d+/.test(x)).slice(0,3).join(' '));process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-home-cms-published
+          path: evidence/
+          retention-days: 14
