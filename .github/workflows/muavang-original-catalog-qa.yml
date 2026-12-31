@@ -1,0 +1,136 @@
+name: Mua Vang catalog exact source pre-production QA
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-original-catalog-qa.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: muavang-original-home-cms
+  cancel-in-progress: false
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: 65e9f53f282d30cde0552f4f68b13082a0e16432
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+          path: app
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - run: pnpm --dir app install --frozen-lockfile
+      - run: |
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0 lighthouse@13.9.1 axe-core@4.14.1
+          npx playwright install chromium
+      - name: Source and reuse contract
+        working-directory: app
+        run: |
+          node --test tests/original-catalog.test.mjs tests/original-recruitment.test.mjs tests/original-home-parity.test.mjs tests/original-home-builder-ownership.test.mjs tests/style-contract.node.mjs tests/muavang-category-compile.node.test.mjs
+          node scripts/esc-table-style-contract.mjs
+      - name: Verify prior CMS and rewrite acceptance
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json,os,urllib.request
+          u='https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/runs/52974926951/jobs'
+          req=urllib.request.Request(u,headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json'})
+          with urllib.request.urlopen(req,timeout=30) as r: rows=json.load(r)['jobs']
+          steps={s['name']:s['conclusion'] for j in rows for s in j['steps']}
+          assert steps['Verify source membership, native catalog records and menu']=='success'
+          assert steps['Restore native product rewrite contract']=='success'
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          name: original-catalog-evidence
+          run-id: 52974926951
+          github-token: ${{ github.token }}
+          path: evidence
+      - name: Build exact accepted source with native CMS
+        working-directory: app
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+          NODE_ENV: production
+          MUAVANG_FRESH_LIVE_SOURCES: 'true'
+          cacheAll: 'false'
+          cachePage: 'false'
+          cacheMenu: 'false'
+          cacheProduct: 'false'
+          cacheTablePress: 'false'
+          cacheRedirect: 'false'
+          cacheProductCategory: 'false'
+        run: |
+          set -euo pipefail
+          test -n "$ENV_FILE"
+          python3 - <<'PY'
+          import os,re
+          from pathlib import Path
+          blocked={'MUAVANG_FRESH_LIVE_SOURCES','cacheAll','cachePage','cacheMenu','cacheProduct','cacheTablePress','cacheRedirect','cacheProductCategory'}
+          rows=[]
+          for line in os.environ['ENV_FILE'].splitlines():
+              match=re.match(r'^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=',line)
+              if not match or match.group(1) not in blocked: rows.append(line)
+          rows.extend(k+'='+os.environ[k] for k in sorted(blocked))
+          Path('.env').write_text('\n'.join(rows)+'\n',encoding='utf-8')
+          PY
+          timeout --signal=TERM --kill-after=15s 900s pnpm run build-git
+          mkdir -p ../evidence
+          git rev-parse HEAD > ../evidence/source-sha.txt
+          find dist/client -name '*.html' -printf '%P\n' | sort > ../evidence/static-routes.txt
+          test -f dist/client/index.html
+          test -f dist/client/trang-chu/index.html
+          test -f dist/client/dich-vu/index.html
+          test -f dist/client/gioi-thieu/index.html
+      - name: Start local server
+        run: |
+          cd app
+          HOST=127.0.0.1 PORT=4321 NODE_ENV=production node --env-file=.env dist/server/entry.mjs >/tmp/mv-jobs.log 2>&1 &
+          cd ..
+          for i in $(seq 1 30); do if curl -fsS localhost:4321/ -o /dev/null; then exit 0; fi; sleep 2; done
+          exit 1
+      - name: Diagnose native page cache and SSR routing
+        run: |
+          cd app
+          node <<'JS'
+          const fs=require('fs'),path=require('path'),assert=require('assert/strict');
+          const root='dist/client/data';
+          console.log('CATALOG_JSON_FILES',fs.readdirSync(root).filter(x=>/cms-|san-pham|products/i.test(x)));
+          const common=JSON.parse(fs.readFileSync(root+'/cms-common.json','utf8'));
+          const pagePath=root+'/page-san-pham.json';
+          console.log('PAGE_INDEX',(common.pages||[]).filter(p=>p.slug==='san-pham').map(p=>({id:p.id,slug:p.slug,key:p.key,action:p.action,lang:p.lang})));
+          console.log('PAGE_CACHE',fs.existsSync(pagePath)?(({id,slug,key,action,lang})=>({id,slug,key,action,lang}))(JSON.parse(fs.readFileSync(pagePath,'utf8'))):'missing');
+          console.log('CATEGORY_ROOTS',(common.productCategories||[]).map(({id,slug,parent})=>({id,slug,parent})).filter(p=>p.parent===0||p.slug==='san-pham'||p.slug==='danh-muc-hat-giong'));
+          console.log('PRODUCT_CACHE_COUNT',JSON.parse(fs.readFileSync(root+'/cms-products.json','utf8')).length);
+          const line=fs.readFileSync('.env','utf8').split(/\r?\n/).find(x=>/^rootDir=/.test(x));console.log('ROOT_DIR_KIND',line?.match(/^rootDir=['"]?([^'"]*)/)?.[1]?.startsWith('dist')?'dist':'non-dist-or-unset');
+          JS
+          for route in '/san-pham' '/san-pham/danh-muc-hat-giong' '/ssr/products/san-pham/null?basename=/&curUrl=/san-pham' '/ssr/products/san-pham/1?basename=/&curUrl=/san-pham' '/ssr/products/san-pham/null?basename=/&curUrl=/san-pham/danh-muc-hat-giong&catSlug=danh-muc-hat-giong'; do
+            printf '%s ' "$route"; curl -sS -o /dev/null -w '%{http_code}\n' "http://127.0.0.1:4321$route";
+          done
+          tail -n 25 /tmp/mv-jobs.log | sed -E 's/(https?:\/\/[^ ]+)/(URL)/g'
+      - name: Verify catalog hierarchy and responsive navigation
+        run: node scripts/muavang-original-catalog-qa.cjs
+      - name: Lighthouse mobile and desktop
+        run: |
+          export CHROME_PATH=$(node -e "console.log(require('playwright').chromium.executablePath())")
+          for mode in mobile desktop; do
+            preset=""
+            if [ "$mode" = desktop ]; then preset="--preset=desktop"; fi
+            npx --no-install lighthouse 'http://127.0.0.1:4321/ssr/products/san-pham/null?basename=/&curUrl=/san-pham/danh-muc-hat-giong&catSlug=danh-muc-hat-giong' --only-categories=accessibility,performance $preset --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" --output=json --output-path="evidence/catalog-lighthouse-$mode.json" --quiet
+          done
+          node -e "for(const m of ['mobile','desktop']){const r=require('./evidence/catalog-lighthouse-'+m+'.json');if(r.categories.accessibility.score!==1||r.audits['color-contrast'].score!==1)process.exitCode=1;console.log(m,r.categories.accessibility.score,r.categories.performance.score)}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-catalog-evidence
+          path: evidence/
+          retention-days: 14
