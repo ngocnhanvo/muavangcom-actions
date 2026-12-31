@@ -1,0 +1,63 @@
+name: Contact native rich description correction
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-original-contact-rich.yml']
+permissions:
+  contents: read
+concurrency:
+  group: muavang-original-home-cms
+  cancel-in-progress: false
+jobs:
+  native-import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Verify and update only the new form explanation
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        run: |
+          mkdir -p evidence
+          node <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),crypto=require('node:crypto');
+          const origin='https://admin.muavang.ap.vn';
+          (async()=>{const browser=await chromium.launch();try{
+            const ctx=await browser.newContext(),p=await ctx.newPage();
+            await p.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded'});
+            await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);
+            await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);
+            await p.locator('#wp-submit').click();
+            await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:90000});
+            await p.goto(origin+'/wp-admin/options-general.php?page=esc-live-build',{waitUntil:'domcontentloaded'});
+            assert.equal(await p.locator('input[type=checkbox][name=muavang_live_build_enabled]').isChecked(),false);
+            const tableId='mv_original_contact_form_vi';
+            async function retrieve(){await p.goto(origin+'/wp-admin/admin.php?page=tablepress_export',{waitUntil:'domcontentloaded'});const form=p.locator('#tablepress-page-form');await form.waitFor();await p.waitForTimeout(600);const v=await form.evaluate(f=>Object.fromEntries([...new FormData(f)].filter(([k,v])=>typeof v==='string')));v['export[format]']='json';v['export[tables_list]']=tableId;v['export[zip_file]']='false';const res=await ctx.request.post(origin+'/wp-admin/admin-post.php',{form:v,maxRetries:3});assert(res.ok());return res.json()}
+            const spec=JSON.parse(fs.readFileSync('harness/mv-original-contact/reference-manifest.json','utf8')).specs[1],expected=[spec.keys,spec.labels,...spec.rows.map(x=>x.slice())];
+            const before=await retrieve();assert.equal(before.id,tableId);const col=before.data[0].indexOf('description');assert.equal(col,2);
+            const plain=expected.map(x=>x.slice());plain[2][col]=expected[2][col].replace(/^<p>|<\/p>$/g,'');
+            if(before.data[2][col]!==expected[2][col]){
+              assert.deepEqual(before.data,plain,'Unexpected native changes; do not overwrite');
+              await p.goto(origin+'/wp-admin/admin.php?page=tablepress&action=edit&table_id='+tableId,{waitUntil:'domcontentloaded'});
+              await p.waitForFunction(()=>typeof tp!=='undefined'&&tp.editor?.options?.data?.[0],{},{timeout:30000});
+              assert.deepEqual(await p.evaluate(()=>tp.editor.options.data.map(r=>r.slice())),before.data);
+              await p.evaluate(({col,value})=>tp.editor.setValueFromCoords(col,2,value),{col,value:expected[2][col]});
+              assert.deepEqual(await p.evaluate(()=>tp.editor.options.data.map(r=>r.slice())),expected);
+              const pending=p.waitForResponse(r=>r.request().method()==='POST'&&r.url().includes('admin-ajax.php')&&String(r.request().postData()||'').includes('action=tablepress_save_table'),{timeout:45000});
+              await p.getByRole('button',{name:/^(Save Changes|Lưu thay đổi|Lưu)$/i}).filter({visible:true}).first().click();const res=await pending;assert(res.ok());assert.equal((await res.json()).success,true);
+            }
+            const after=await retrieve();assert.deepEqual(after.data,expected);assert.deepEqual(after.options.esc_column_schema,before.options.esc_column_schema);fs.writeFileSync('evidence/native-rich-description.json',JSON.stringify({table:after.id,source:after.data[2][col],formId:after.data[2][4],schemaPreserved:true},null,2));console.log('NATIVE_RICH_CONTACT_PASS');
+          }finally{await browser.close()}})().catch(e=>{console.error(String(e.message).split('\n')[0]);process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: contact-native-rich-description
+          path: evidence/
