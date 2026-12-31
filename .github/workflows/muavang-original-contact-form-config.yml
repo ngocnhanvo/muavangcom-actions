@@ -48,11 +48,16 @@ jobs:
             const list=origin+'/wp-admin/admin.php?page=wpcf7';
             await p.goto(list,{waitUntil:'domcontentloaded'});
             const title='Mùa Vàng — Liên hệ (VI)';
-            const existing=p.locator('tr').filter({has:p.getByText(title,{exact:true})});
+            console.log('FORM_LIST',JSON.stringify(await p.locator('a.row-title').evaluateAll(es=>es.map(e=>({title:e.textContent.trim(),id:new URL(e.href).searchParams.get('post')})))));
+            const existing=p.locator('tr').filter({has:p.locator('a.row-title').filter({hasText:/^Mùa Vàng — Liên hệ \(VI\)$/})});
             assert((await existing.count())<=1,'duplicate dedicated title');
             if(await existing.count()){
               const href=await existing.locator('a.row-title').getAttribute('href');id=Number(new URL(href,origin).searchParams.get('post'));
             }else{
+              const copied=await p.locator('a.row-title').evaluateAll((es,original)=>{const rows=es.map(e=>({title:e.textContent.trim(),id:Number(new URL(e.href).searchParams.get('post'))}));const source=rows.find(x=>x.id===original);return rows.filter(x=>x.id!==original&&x.title.startsWith(source?.title||'INVALID')&&/copy|sao chép|bản sao/i.test(x.title))},original);
+              assert(copied.length<=1,'ambiguous prior copies');
+              if(copied.length){id=copied[0].id;await p.goto(origin+'/wp-admin/admin.php?page=wpcf7&post='+id+'&action=edit',{waitUntil:'domcontentloaded'});}
+              else{
               const row=p.locator('tr').filter({has:p.locator('a.row-title[href*="post='+original+'&"]')});
               assert.equal(await row.count(),1,'original form missing');
               const dup=row.locator('a').filter({hasText:/^(Duplicate|Nhân bản|Sao chép)$/i});
@@ -62,7 +67,9 @@ jobs:
               id=Number(new URL(p.url()).searchParams.get('post'));
               assert(id&&id!==original);
               await p.locator('#wpcf7-title').fill(title);
+              }
             }
+            console.log('FORM_CHOSEN',id,'original',original,'sameNewsletter',String(id)===newsletterId);
             assert(id&&id!==original&&String(id)!==newsletterId,'dedicated form ID invalid');
             assert(!published.some(a=>new RegExp('\\b'+id+'\\b').test(a.content?.raw||'')),'Published Page uses dedicated form');
             const url=origin+'/wp-admin/admin.php?page=wpcf7&post='+id+'&action=edit';
@@ -96,12 +103,15 @@ jobs:
             const table=await retrieve();assert.equal(table.id,tableId);assert.equal(table.data[0][4],'form_id');assert.equal(table.data[2][0],'form');
             assert([String(original),String(id)].includes(table.data[2][4]),'unknown form binding');
             if(table.data[2][4]!==String(id)){
-              table.data[2][4]=String(id);
-              const v=await values('/wp-admin/admin.php?page=tablepress_import');
-              const form={...v,'import[source]':'file-upload','import[type]':'replace','import[legacy_import]':'false','import[existing_table]':tableId,'import_file_upload[]':{name:tableId+'.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(table))}};
-              const res=await ctx.request.post(origin+'/wp-admin/admin-post.php',{multipart:form});
-              assert.equal(new URL(res.url()).searchParams.get('message'),'success_import','native replace failed');
-              assert.deepEqual((await retrieve()).data,table.data,'native form table readback mismatch');
+              const expected=table.data.map(row=>row.slice());expected[2][4]=String(id);
+              await p.goto(origin+'/wp-admin/admin.php?page=tablepress&action=edit&table_id='+tableId,{waitUntil:'domcontentloaded'});
+              await p.waitForFunction(()=>typeof tp!=='undefined'&&tp.editor?.options?.data?.[0],{},{timeout:30000});
+              assert.deepEqual(await p.evaluate(()=>tp.editor.options.data.map(r=>r.slice())),table.data);
+              await p.evaluate(v=>tp.editor.setValueFromCoords(4,2,v),String(id));
+              assert.deepEqual(await p.evaluate(()=>tp.editor.options.data.map(r=>r.slice())),expected);
+              const pending=p.waitForResponse(r=>r.request().method()==='POST'&&r.url().includes('admin-ajax.php')&&String(r.request().postData()||'').includes('action=tablepress_save_table'),{timeout:45000});
+              await p.getByRole('button',{name:/^(Save Changes|Lưu thay đổi|Lưu)$/i}).filter({visible:true}).first().click();const saved=await pending;assert(saved.ok());assert.equal((await saved.json()).success,true);
+              const reread=await retrieve();assert.deepEqual(reread.data,expected);assert.deepEqual(reread.options.esc_column_schema,table.options.esc_column_schema);
             }
             const report={id,fieldContract:'name and phone and message required; email and subject optional',nativeTurnstileActive:true,newsletterSeparate:true,recipientPreserved:true,mail2Disabled:true,mailTagsVerified:true,noEmailSent:true,formSha256:crypto.createHash('sha256').update(tags).digest('hex')};
             fs.writeFileSync('evidence/form-contract.json',JSON.stringify(report,null,2));console.log('CONTACT_FORM_CONTRACT',JSON.stringify(report));
