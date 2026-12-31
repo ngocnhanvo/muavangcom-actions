@@ -38,7 +38,7 @@ jobs:
           steps={s["name"]:s["conclusion"] for j in first["jobs"] for s in j["steps"]}
           assert steps["Verify source membership, native catalog records and menu"]=="success"
           assert steps["Restore native product rewrite contract"]=="success"
-          d=get("runs/52979494589")
+          d=get("runs/52980000492")
           assert d["status"]=="completed" and d["conclusion"]=="success"
           runs=get("workflows/muavang-production-deploy.yml/runs?per_page=20")["workflow_runs"]
           assert not any(x["status"]!="completed" for x in runs),"Production build already active"
@@ -46,13 +46,13 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: original-product-detail-evidence
-          run-id: 52979494589
+          run-id: 52980000492
           github-token: ${{ github.token }}
           path: accepted-detail
       - name: Confirm exact source and all successful acceptance cases
         run: |
           node <<'JS'
-          const fs=require('fs'),a=require('node:assert/strict');a.equal(fs.readFileSync('accepted-detail/source-sha.txt','utf8').trim(),'11975dca1819639ae20496643319217dc97e4a35');const r=require('./accepted-detail/detail-results.json');a.equal(r.length,28);a(r.every(x=>x.pass));for(const m of ['mobile','desktop']){const l=require('./accepted-detail/detail-lighthouse-'+m+'.json');a.equal(l.categories.accessibility.score,1);a.equal(l.audits['color-contrast'].score,1)}
+          const fs=require('fs'),a=require('node:assert/strict');a.equal(fs.readFileSync('accepted-detail/source-sha.txt','utf8').trim(),'fff7f216b4e35d9476b710c7653cf3838e061f14');const r=require('./accepted-detail/detail-results.json');a.equal(r.length,28);a(r.every(x=>x.pass));for(const m of ['mobile','desktop']){const l=require('./accepted-detail/detail-lighthouse-'+m+'.json');a.equal(l.categories.accessibility.score,1);a.equal(l.audits['color-contrast'].score,1)}
           JS
       - uses: actions/checkout@v4
         with:
@@ -62,7 +62,7 @@ jobs:
           persist-credentials: false
           path: release-source
       - name: Verify Astro main is exact accepted source
-        run: test "$(git -C release-source rev-parse HEAD)" = 11975dca1819639ae20496643319217dc97e4a35
+        run: test "$(git -C release-source rev-parse HEAD)" = fff7f216b4e35d9476b710c7653cf3838e061f14
       - name: Install existing Playwright driver
         run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0 axe-core@4.14.1 lighthouse@13.9.1
       - name: Verify and enrich native Cẩm Tú F1 description from the reference
@@ -74,7 +74,7 @@ jobs:
           const {chromium}=require('playwright'),a=require('node:assert/strict'),fs=require('node:fs');
           const origin='https://admin.muavang.ap.vn',old='<p>Giống bắp nếp lai đơn. Liên hệ để được tư vấn thời vụ và điều kiện canh tác.</p>',desc='<p>Cẩm Tú F1 là giống ngô nếp lai đơn do Công ty CP giống cây trồng Trồng Mùa Vàng nhập nội, phát triển và đăng ký.</p><p>Theo thông tin sản phẩm tham khảo, giống đã được Bộ Nông nghiệp và Phát triển nông thôn chấp thuận sản xuất thử ở Đông Nam Bộ, Đồng bằng sông Cửu Long, Đồng bằng sông Hồng và Bắc Trung Bộ theo quyết định 87-QĐ-TT-CLT (26/03/2019) và văn bản 505/TT-CLT (02/05/2019).</p>';
           (async()=>{const b=await chromium.launch();try{const ctx=await b.newContext(),p=await ctx.newPage();await p.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded'});await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);await p.locator('#wp-submit').click();await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:90000});const nonce=(await (await ctx.request.get(origin+'/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();a(/^[a-zA-Z0-9]{10}$/.test(nonce));const url=origin+'/wp-json/wc/v3/products/83075',headers={'X-WP-Nonce':nonce};const get=async()=>{const r=await ctx.request.get(url,{headers});a(r.ok());return r.json()};const prior=await get();a.equal(prior.slug,'bap-nep-lai-cam-tu-f1');a(prior.meta_data.some(x=>x.key==='mv_source_id'&&String(x.value)==='71'));a.equal(prior.regular_price,'');a.equal(prior.sale_price,'');a.equal(prior.purchasable,false);
-          const norm=s=>String(s).replace(/\s+/g,' ').trim();if(norm(prior.description)===norm(old)){const r=await ctx.request.post(url,{headers,data:{description:desc}});a(r.ok(),'Native description update '+r.status());}else{a.equal(norm(prior.description),norm(desc),'Native description changed by editor; preserve it and stop');}const post=await get();a.equal(norm(post.description),norm(desc));for(const key of ['id','slug','name','sku','short_description','regular_price','sale_price','status','purchasable','stock_status','categories','images'])a.deepEqual(post[key],prior[key],'Unexpected change '+key);fs.mkdirSync('evidence',{recursive:true});fs.writeFileSync('evidence/detail-native-cms.json',JSON.stringify({id:post.id,source:'https://bachthao.com/product/bap-nep-lai-cam-tu-f1/',descriptionVerified:true,nativeFieldsPreserved:true}));}finally{await b.close()}})().catch(e=>{console.error(e.message);process.exitCode=1});
+          const norm=s=>String(s).replace(/>\s+</g,'><').replace(/\s+/g,' ').trim();if(norm(prior.description)===norm(old)){const r=await ctx.request.post(url,{headers,data:{description:desc}});a(r.ok(),'Native description update '+r.status());}else{a.equal(norm(prior.description),norm(desc),'Native description changed by editor; preserve it and stop');}const post=await get();a.equal(norm(post.description),norm(desc));for(const key of ['id','slug','name','sku','short_description','regular_price','sale_price','status','purchasable','stock_status','categories','images'])a.deepEqual(post[key],prior[key],'Unexpected change '+key);fs.mkdirSync('evidence',{recursive:true});fs.writeFileSync('evidence/detail-native-cms.json',JSON.stringify({id:post.id,source:'https://bachthao.com/product/bap-nep-lai-cam-tu-f1/',descriptionVerified:true,nativeFieldsPreserved:true}));}finally{await b.close()}})().catch(e=>{console.error(e.message);process.exitCode=1});
           JS
       - name: Recheck no active production build immediately before native trigger
         run: |
