@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/muavangcom-astro
-          ref: 9b430bf0a81bb501cf51cfef22d096d15c321e37
+          ref: f797a2dcb556685c2412d626ea4322b8655f642e
           token: ${{ secrets.SOURCE_REPO_PAT }}
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -26,6 +26,8 @@ jobs:
         with:
           version: 10
       - run: pnpm install --frozen-lockfile
+      - name: Check original homepage regression contracts
+        run: node --test tests/original-home-parity.test.mjs tests/original-home-rails.test.mjs tests/original-home-tools.test.mjs tests/original-home-builder-ownership.test.mjs scripts/original-home-contract.test.mjs
       - name: Compile only with project settings (never FTP or deployment)
         env:
           ENV_FILE: ${{ secrets.ENV_FILE }}
