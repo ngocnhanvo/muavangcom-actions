@@ -1,0 +1,106 @@
+name: Mua Vang recruitment exact-source pre-production QA
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-original-recruitment-qa.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: muavang-original-home-cms
+  cancel-in-progress: false
+jobs:
+  recruitment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: bbacae725a71ddc2a6c301decf20f17c56a7ce9c
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+          path: app
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - run: pnpm --dir app install --frozen-lockfile
+      - run: |
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0 lighthouse@13.9.1 axe-core@4.14.1
+          npx playwright install chromium
+      - name: Source and reuse contract
+        working-directory: app
+        run: |
+          node --test tests/original-recruitment.test.mjs tests/original-home-parity.test.mjs tests/original-home-builder-ownership.test.mjs tests/style-contract.node.mjs tests/original-service.test.mjs
+          node scripts/esc-table-style-contract.mjs
+      - name: Build exact accepted source with native CMS
+        working-directory: app
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+          NODE_ENV: production
+          MUAVANG_FRESH_LIVE_SOURCES: 'true'
+          cacheAll: 'false'
+          cachePage: 'false'
+          cacheMenu: 'false'
+          cacheProduct: 'false'
+          cacheTablePress: 'false'
+          cacheRedirect: 'false'
+          cacheProductCategory: 'false'
+        run: |
+          set -euo pipefail
+          test -n "$ENV_FILE"
+          python3 - <<'PY'
+          import os,re
+          from pathlib import Path
+          blocked={'MUAVANG_FRESH_LIVE_SOURCES','cacheAll','cachePage','cacheMenu','cacheProduct','cacheTablePress','cacheRedirect','cacheProductCategory'}
+          rows=[]
+          for line in os.environ['ENV_FILE'].splitlines():
+              match=re.match(r'^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=',line)
+              if not match or match.group(1) not in blocked: rows.append(line)
+          rows.extend(k+'='+os.environ[k] for k in sorted(blocked))
+          Path('.env').write_text('\n'.join(rows)+'\n',encoding='utf-8')
+          PY
+          timeout --signal=TERM --kill-after=15s 900s pnpm run build-git
+          mkdir -p ../evidence
+          git rev-parse HEAD > ../evidence/source-sha.txt
+          find dist/client -name '*.html' -printf '%P\n' | sort > ../evidence/static-routes.txt
+          test -f dist/client/index.html
+          test -f dist/client/trang-chu/index.html
+          test -f dist/client/dich-vu/index.html
+          test -f dist/client/gioi-thieu/index.html
+      - name: Start local server
+        run: |
+          cd app
+          test -f dist/client/data/page-viec-lam.json
+          test -f dist/client/data/cms-common.json
+          rootDir=dist/ HOST=127.0.0.1 PORT=4321 NODE_ENV=production node --env-file=.env dist/server/entry.mjs >/tmp/mv-jobs.log 2>&1 &
+          cd ..
+          for i in $(seq 1 30); do if curl -fsS localhost:4321/ -o /dev/null; then exit 0; fi; sleep 2; done
+          exit 1
+      - name: Verify responsive listing and detail, original chrome and native data
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),axe=require('axe-core');
+          const prod=process.env.MV_PRODUCTION_QA==='1',base=prod?'https://muavang.ap.vn':'http://127.0.0.1:4321',slug='chung-toi-luon-trai-tham-va-don-nhan-tai',path=prod?'/viec-lam':'/ssr/posts/viec-lam/null?basename=/&curUrl=/viec-lam',detail=prod?'/'+slug:'/ssr/posts/'+slug+'/detail?basename=/&curUrl=/'+slug;
+          (async()=>{const b=await chromium.launch();try{const results=[];for(const width of [1440,1200,1024,960,768,520,390,320])for(const route of [path,detail]){const p=await b.newPage({viewport:{width,height:900},reducedMotion:'reduce'});const r=await p.goto(base+route,{waitUntil:'domcontentloaded',timeout:90000});assert.equal(r.status(),200,route+' HTTP '+r.status());await p.locator('main h1').waitFor();assert.equal(await p.locator('main h1').count(),1);assert.equal(await p.locator('.mv-original-header-parity').count(),1);assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));const heading=(await p.locator('main h1').innerText()).toLocaleLowerCase('vi');if(route===path){assert.equal(heading,'việc làm');const card=p.locator('main #posts-grid article');assert.equal(await card.count(),1);assert((await card.locator('a').getAttribute('href')).includes(slug));const img=card.locator('img');await img.evaluate(async i=>{i.loading='eager';await i.decode()});assert(await img.evaluate(i=>i.naturalWidth>0&&!i.currentSrc.includes('placeholders')));}else{assert(heading.includes('đón nhân tài'));assert(await p.locator('#article-content').innerText());assert.equal(await p.locator('#article-content a[href="/lien-he"]').count(),1);}await p.evaluate(()=>document.fonts.ready);assert(await p.locator('main').evaluate(e=>getComputedStyle(e).fontFamily.includes('UTM')));await p.evaluate(axe.source);const violations=await p.evaluate(async()=> (await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}})).violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})));assert.equal(violations.length,0,JSON.stringify(violations));await p.screenshot({path:'evidence/jobs-'+(route===path?'list':'detail')+'-'+width+'.png',fullPage:true});results.push({width,route:route===path?'list':'detail',pass:true});fs.writeFileSync('evidence/jobs-results.json',JSON.stringify(results,null,2));await p.close()}console.log('JOBS_BROWSER_PASS',results.length)}finally{await b.close()}})().catch(e=>{console.error(e.message);process.exitCode=1});
+          
+          JS
+      - name: Lighthouse mobile and desktop
+        run: |
+          export CHROME_PATH=$(node -e "console.log(require('playwright').chromium.executablePath())")
+          for mode in mobile desktop; do
+            preset=""
+            if [ "$mode" = desktop ]; then preset="--preset=desktop"; fi
+            npx --no-install lighthouse 'http://127.0.0.1:4321/ssr/posts/viec-lam/null?basename=/&curUrl=/viec-lam' --only-categories=accessibility,performance $preset --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" --output=json --output-path="evidence/jobs-lighthouse-$mode.json" --quiet
+          done
+          node -e "for(const m of ['mobile','desktop']){const r=require('./evidence/jobs-lighthouse-'+m+'.json');if(r.categories.accessibility.score!==1||r.audits['color-contrast'].score!==1)process.exitCode=1;console.log(m,r.categories.accessibility.score,r.categories.performance.score)}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-recruitment-qa-evidence
+          path: evidence/
+          retention-days: 14
