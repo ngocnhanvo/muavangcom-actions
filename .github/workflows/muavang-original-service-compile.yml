@@ -35,7 +35,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/muavangcom-astro
-          ref: 3937df8040827956d3f24c2821177984c1bf9787
+          ref: f7bb36ff3633ae481df7f222a006611ed1d19790
           token: ${{ secrets.SOURCE_REPO_PAT }}
           persist-credentials: false
           path: app
@@ -155,3 +155,5 @@ jobs:
           retention-days: 14
 
 # Native service QA runs without hosting deployment.
+
+# Ensure visible original cart badge text is included in its accessible name (no visual change).
