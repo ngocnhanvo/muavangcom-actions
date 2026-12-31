@@ -1,0 +1,107 @@
+name: Publish verified native Contact CMS and correct VI menu (no hosting deploy)
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-original-contact-publish-cms.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: muavang-original-home-cms
+  cancel-in-progress: false
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+      - name: Gate on exact successful native Contact draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import os,time,json,urllib.request
+          url='https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/runs/52947367612'
+          for _ in range(120):
+              req=urllib.request.Request(url,headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json'})
+              with urllib.request.urlopen(req,timeout=20) as r: d=json.load(r)
+              if d['status']=='completed':
+                  assert d['conclusion']=='success','native Contact draft failed'
+                  break
+              time.sleep(10)
+          else: raise RuntimeError('native import still running')
+          PY
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Publish verified Contact CMS and update only existing menu
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          mkdir -p evidence
+          node <<'JS'
+          const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+          const m=JSON.parse(fs.readFileSync('harness/mv-original-contact/reference-manifest.json','utf8')),origin='https://admin.muavang.ap.vn';
+          const hash=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
+          (async()=>{const b=await chromium.launch();try{
+           const ctx=await b.newContext(),p=await ctx.newPage();p.setDefaultTimeout(90000);
+           await p.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded'});await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);await p.locator('#wp-submit').click();await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:90000});
+           const nonce=(await (await ctx.request.get(origin+'/wp-admin/admin-ajax.php?action=rest-nonce',{maxRetries:3})).text()).trim();assert(/^[a-zA-Z0-9]{10}$/.test(nonce));
+           async function api(method,route,data){const res=await ctx.request.fetch(origin+'/wp-json/'+route,{method,headers:{'X-WP-Nonce':nonce},data,maxRetries:method==='GET'?3:0});assert(res.ok(),method+' '+route+' HTTP '+res.status());return res.json()}
+           async function off(){await p.goto(origin+'/wp-admin/options-general.php?page=esc-live-build',{waitUntil:'commit'});const c=p.locator('input[name=muavang_live_build_enabled][type=checkbox]');await c.waitFor({state:'attached'});assert.equal(await c.isChecked(),false)}
+           await off();
+           const matches=await api('GET','wp/v2/pages?context=edit&status=draft,publish&slug='+m.slug+'&_fields=id,status,slug,content,acf,yoast_head_json,title');
+           assert.equal(matches.length,1);const id=matches[0].id;assert.equal(id,83040);let page=matches[0];assert.equal(page.acf.action,m.action);assert.equal(page.acf.key,'contact');assert.equal(page.acf.product_lang.value,'vi');
+           assert.deepEqual([...page.content.raw.matchAll(/data-table-id="([^"]+)"/g)].map(x=>x[1]),m.order.flatMap(x=>[x,x]));
+           const prev=hash(page.content.raw),all=async()=>(await api('GET','wp/v2/pages?context=edit&status=publish&per_page=100&_fields=id,slug,content,acf')).filter(x=>x.id!==id).sort((a,b)=>a.id-b.id),before=hash(await all());
+           const readMenu=()=>api('GET','wp/v2/menu-items?context=edit&menus=1767&per_page=100');
+           const menu=await readMenu(),others=menu.filter(x=>(x.title.raw||x.title.rendered)!=='Liên hệ');const candidates=menu.filter(x=>(x.title.raw||x.title.rendered)==='Liên hệ');assert.equal(candidates.length,1,'unique menu Contact');
+           const target=candidates[0];assert.equal(target.parent,0);assert.equal(target.id,83012);
+           await p.goto(origin+'/wp-admin/post.php?post='+id+'&action=edit',{waitUntil:'domcontentloaded'});
+           await p.locator('#content-tmce').waitFor();await p.locator('#content-tmce').click();
+           const vis=await p.frameLocator('#content_ifr').locator('body').evaluate(el=>({ids:[...el.querySelectorAll('.tablepress-preview-wrap')].map(x=>x.getAttribute('data-table-id')),nested:el.querySelectorAll('.tablepress-preview-wrap .tablepress-preview-wrap').length}));
+           assert.deepEqual(vis.ids,m.order);assert.equal(vis.nested,0);
+           // Native Yoast hidden inputs are the fields submitted by the classic editor.
+           await p.locator('#yoast_wpseo_title').evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}))},m.seo_title);
+           await p.locator('#yoast_wpseo_metadesc').evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}))},m.seo_description);
+           const submit=p.locator(page.status==='draft'?'#save-post':'#publish');
+           await submit.waitFor({state:'visible'});await Promise.all([p.waitForNavigation({waitUntil:'domcontentloaded',timeout:90000}),submit.click()]);
+           assert.equal(await p.locator('#yoast_wpseo_title').inputValue(),m.seo_title,'SEO title not saved');
+           assert.equal(await p.locator('#yoast_wpseo_metadesc').inputValue(),m.seo_description,'SEO description not saved');
+           // Recheck native editor after saving; refusal if WordPress altered table mounts.
+           page=await api('GET','wp/v2/pages/'+id+'?context=edit&_fields=id,status,slug,content,acf,title,yoast_head_json');
+           assert.deepEqual([...page.content.raw.matchAll(/data-table-id="([^"]+)"/g)].map(x=>x[1]),m.order.flatMap(x=>[x,x]));
+           assert.equal(page.acf.action,m.action);assert.equal(page.acf.key,'contact');
+           if(page.status==='draft')await api('POST','wp/v2/pages/'+id,{status:'publish'});else assert.equal(page.status,'publish');
+           page=await api('GET','wp/v2/pages/'+id+'?context=edit&_fields=id,status,slug,content,acf,title,yoast_head_json');
+           assert.equal(page.status,'publish');assert.equal(page.slug,m.slug);assert.equal(page.yoast_head_json?.title,m.seo_title);assert.equal(page.yoast_head_json?.description,m.seo_description);
+           assert.equal(hash(await all()),before,'unrelated Pages changed');
+           const expected='https://muavang.ap.vn/lien-he';
+           if(target.url!==expected){assert.equal(target.type,'custom','unexpected menu item type');await api('POST','wp/v2/menu-items/'+target.id,{url:expected});}
+           const after=await readMenu(),updated=after.find(x=>x.id===target.id);assert.equal(updated.url,expected);assert.equal(updated.menu_order,target.menu_order);assert.equal(updated.parent,target.parent);assert.deepEqual(after.filter(x=>x.id!==target.id),others,'unrelated menu items changed');
+           await p.goto(origin+'/wp-admin/nav-menus.php?action=edit&menu=1767',{waitUntil:'domcontentloaded'});
+           const item=p.locator('#menu-item-83012');await item.waitFor();await item.locator('.item-edit').click();
+           const type=item.locator('[name="esc-menu-item-link-type[83012]"]'),pageId=item.locator('[name="esc-menu-item-page-id[83012]"]');
+           const form=p.locator('#update-nav-menu');
+           const nativeSnapshot=()=>form.evaluate(f=>[...new FormData(f)].filter(([n])=>/^esc-menu-item-/.test(n)&&!n.includes('[83012]')).map(([k,v])=>[k,String(v)]));
+           const restOthers=await nativeSnapshot();
+           await type.selectOption('page');
+           await p.waitForFunction(()=>{const e=document.querySelector('[name="esc-menu-item-page-id[83012]"]');return e&&[...e.options].some(o=>o.value==='83040')},{},{timeout:20000});
+           await pageId.selectOption('83040');assert.equal(await pageId.inputValue(),'83040');assert.deepEqual(await nativeSnapshot(),restOthers);
+           const saved=p.waitForNavigation({waitUntil:'domcontentloaded',timeout:90000});await p.locator('#save_menu_footer').click();await saved;
+           await p.goto(origin+'/wp-admin/nav-menus.php?action=edit&menu=1767',{waitUntil:'domcontentloaded'});
+           const actual=p.locator('#menu-item-83012');await actual.waitFor();await actual.locator('.item-edit').click();
+           await p.waitForFunction(()=>document.querySelector('[name="esc-menu-item-page-id[83012]"]')?.value==='83040',{},{timeout:20000});
+           assert.equal(await actual.locator('[name="esc-menu-item-link-type[83012]"]').inputValue(),'page');assert.deepEqual(await nativeSnapshot(),restOthers);
+           assert.deepEqual((await readMenu()).filter(x=>x.id!==target.id),others);
+           await off();
+           const report={id,status:page.status,slug:page.slug,action:m.action,key:'contact',locale:m.locale,seo:page.yoast_head_json?.title,description:page.yoast_head_json?.description,nativeOrder:vis.ids,menu:{id:target.id,url:expected,linkType:'page',pageId:83040},liveBuild:false,hostingDeploy:false};fs.writeFileSync('evidence/contact-cms-published.json',JSON.stringify(report,null,2));console.log('ABOUT_CMS_PUBLISHED',JSON.stringify(report));
+          }finally{await b.close()}})().catch(e=>{console.error(String(e.message).split('\n')[0],String(e.stack||'').split('\n').filter(x=>/\[stdin\]/.test(x)).slice(0,2).join(' '));process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-contact-published-cms
+          path: evidence/
+          retention-days: 14
