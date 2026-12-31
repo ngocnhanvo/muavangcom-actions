@@ -1,0 +1,31 @@
+name: Create Mua Vang English native pages and ESC Tables
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-en-pages-tables.yml']
+permissions:
+  contents: read
+concurrency:
+  group: muavang-original-home-cms
+  cancel-in-progress: false
+jobs:
+  entities:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - run: node --check harness/mv-localization/create-en-pages-tables.cjs
+      - name: Native CMS and readback
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node harness/mv-localization/create-en-pages-tables.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: muavang-en-pages-tables
+          path: evidence/
+          retention-days: 14
