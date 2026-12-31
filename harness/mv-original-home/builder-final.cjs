@@ -1,0 +1,107 @@
+'use strict';
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
+const reference=require('./reference-manifest.json'),origin='https://admin.muavang.ap.vn',publicOrigin='https://muavang.ap.vn',out='evidence/builder';
+fs.mkdirSync(out,{recursive:true});const results=[];let errors=0;
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1440,height:950},reducedMotion:'reduce'});try{
+  let previews=[];
+  await ctx.route(publicOrigin+'/**',async route=>{
+    const req=route.request(),u=new URL(req.url());
+    if(!['GET','HEAD'].includes(req.method()))return route.abort();
+    try{const response=await route.fetch({url:'http://127.0.0.1:4321'+u.pathname+u.search,maxRedirects:0,timeout:45000});
+      if(u.pathname.startsWith('/esc-builder/preview/'))previews.push({status:response.status(),source:response.headers()['x-esc-builder-source']||''});
+      await route.fulfill({response});
+    }catch{return route.abort();}
+  });
+  const p=await ctx.newPage();p.setDefaultTimeout(15000);
+  await p.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded',timeout:60000});await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);await p.locator('#wp-submit').click();await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:45000});
+  await p.goto(origin+'/wp-admin/edit.php?post_type=page&page=esc-visual-builder&esc_vb_page=82993',{waitUntil:'domcontentloaded',timeout:90000});
+  assert.equal(await p.locator('#esc-vb-page').inputValue(),'82993');
+  const target=p.frameLocator('#esc-vb-frame'),main=target.locator('main');
+  await main.waitFor({timeout:90000});
+  assert.ok(previews.some(x=>x.status===200&&x.source==='wordpress-live'),'Build preview was not verified against live WordPress');
+  const mounts=main.locator('[data-tablepress-preview]');
+  assert.deepEqual(await mounts.evaluateAll(ns=>ns.map(n=>n.getAttribute('data-tablepress-preview'))),reference.order);
+  const state=await main.evaluate(el=>[...el.querySelectorAll('[data-tablepress-preview]')].map(root=>({id:root.getAttribute('data-tablepress-preview'),image:[...root.querySelectorAll('[data-esc-builder-image-row][data-esc-builder-image-field]')].map(e=>({row:e.getAttribute('data-esc-builder-image-row'),field:e.getAttribute('data-esc-builder-image-field'),tag:e.tagName,visible:e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0,placeholder:(e.querySelector('img')||e).getAttribute('src')?.includes('notfound.svg')||false})),text:[...root.querySelectorAll('[data-esc-builder-cell-row][data-esc-builder-cell-field]')].map(e=>({row:e.getAttribute('data-esc-builder-cell-row'),field:e.getAttribute('data-esc-builder-cell-field'),visible:e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0,empty:!e.textContent.trim()}))})));
+  fs.writeFileSync(out+'/field-inventory.json',JSON.stringify(state,null,2));fs.writeFileSync(out+'/preview.json',JSON.stringify(previews,null,2));console.log('BUILDER_NATIVE_PREVIEW',JSON.stringify(state.map(x=>({id:x.id,images:x.image.length,text:x.text.length}))));
+  const caption=p.locator('#esc-vb-image-caption'),choose=p.locator('#esc-vb-image-choose');
+  let modalStates=new Set();
+  for(const t of state){
+    const root=main.locator('[data-tablepress-preview="'+t.id+'"]');
+    for(const field of t.image.filter((x,i,a)=>x.visible&&x.row!=='section'&&a.findIndex(y=>y.visible&&y.row===x.row&&y.field===x.field)===i)){
+      let result={table:t.id,kind:'image',...field};
+      try{
+        const selector='[data-esc-builder-image-row="'+field.row+'"][data-esc-builder-image-field="'+field.field+'"]';
+        let slot=root.locator(selector).filter({visible:true}).first();
+        if(t.id==='home_00_vi'){
+          const slider=root.locator('[data-home-slider]:visible').first();
+          const all=await slider.locator('[data-home-slide]').evaluateAll(es=>es.map(e=>e.getAttribute('data-esc-builder-image-row')));
+          const idx=all.indexOf(field.row);assert.ok(idx>=0,'No banner row in active slider');
+          await slider.scrollIntoViewIfNeeded();await slider.hover();
+          await slider.locator('[data-slider-dot][data-slide-index="'+idx+'"]').click({timeout:8000});
+          slot=slider.locator(selector+'[aria-hidden="false"]').first();
+          await slot.waitFor({timeout:8000});
+          const box=await slot.boundingBox();await slot.click({position:{x:Math.floor(box.width*.72),y:Math.floor(box.height*.33)},timeout:8000});
+        }else{
+          if(t.id==='mv_original_videos_vi')slot=root.locator('[data-original-video-select] img'+selector).first();
+          await slot.scrollIntoViewIfNeeded();await slot.click({timeout:8000});
+        }
+        const c=field.row==='section'?t.id:t.id+' · '+field.field+' · dòng '+(Number(field.row)+1);
+        await p.waitForFunction(({c,row})=>{const cap=document.querySelector('#esc-vb-image-caption'),btn=document.querySelector('#esc-vb-image-choose');return cap?.textContent?.trim().includes(c)&&btn&&!btn.disabled&&btn.getBoundingClientRect().height>0},{c,row:field.row},{timeout:10000});
+        const sel=await root.locator('[data-esc-builder-selected]').evaluateAll(ns=>ns.map(e=>({field:e.getAttribute('data-esc-builder-image-field'),row:e.getAttribute('data-esc-builder-image-row'),outline:getComputedStyle(e).outlineColor,width:getComputedStyle(e).outlineWidth})));
+        assert.ok(sel.some(x=>x.outline==='rgb(37, 99, 235)'&&parseFloat(x.width)>0),'No actual blue field outline');
+        result.selected=true;
+        const stateKey=field.placeholder?'empty':'populated';
+        if(!modalStates.has(stateKey)){
+          await choose.click();const modal=p.locator('.media-modal:visible');await modal.waitFor({timeout:20000});
+          await modal.locator('li.attachment:visible').first().waitFor({timeout:30000});
+          await modal.locator('li.attachment:visible').first().click();
+          await modal.getByRole('button',{name:/Dùng hình ảnh này|Use this image|Select/i}).filter({visible:true}).last().click();
+          await modal.waitFor({state:'hidden',timeout:10000});
+          const save=p.locator('#esc-vb-image-save');await save.waitFor();
+          await p.waitForFunction(()=>!document.querySelector('#esc-vb-image-save')?.disabled,{},{timeout:10000});
+          await p.locator('#esc-vb-image-cancel').click();
+          result.mediaModal=true;result.draftCancel=true;modalStates.add(stateKey);
+        }
+      }catch(e){result.error=String(e.message).split('\n')[0].slice(0,160);errors++}
+      results.push(result);fs.writeFileSync(out+'/field-results.json',JSON.stringify(results,null,2));
+    }
+    // Report inaccessible metadata explicitly, rather than calling it a successful image field.
+    for(const m of t.image.filter(x=>x.row==='section'))results.push({table:t.id,kind:'section_image_metadata',field:m.field,needsNativeMetadataEditor:true});
+    // Verify every visible title and description can open the native exact row; these are distinct targets from wrapper hyperlinks.
+    for(const f of t.text.filter((x,i,a)=>x.visible&&x.row!=='section'&&['title','description','button','label','section_description'].includes(x.field)&&a.findIndex(y=>y.visible&&y.row===x.row&&y.field===x.field)===i)){
+      const r={table:t.id,kind:'text',row:f.row,field:f.field};
+      try{
+        const sel='[data-esc-builder-cell-row="'+f.row+'"][data-esc-builder-cell-field="'+f.field+'"]';
+        let el=root.locator(sel).filter({visible:true}).first();
+        if(t.id==='home_00_vi'){
+          const slider=root.locator('[data-home-slider]:visible').first();
+          const all=await slider.locator('[data-home-slide]').evaluateAll(es=>es.map(e=>e.getAttribute('data-esc-builder-image-row')));
+          const idx=all.indexOf(f.row);assert.ok(idx>=0);
+          await slider.scrollIntoViewIfNeeded();await slider.hover();
+          await slider.locator('[data-slider-dot][data-slide-index="'+idx+'"]').click({timeout:8000});
+          el=slider.locator('[data-home-slide][aria-hidden="false"] '+sel).first();
+        } else if(t.id==='mv_original_videos_vi'){
+          const label=root.locator('[data-original-video-panel]:visible '+sel).first();
+          if(await label.count())el=label;
+          else {r.deferred=true;results.push(r);continue;}
+        }
+        await el.scrollIntoViewIfNeeded();await el.click({timeout:8000});
+        await p.waitForFunction(({row,field})=>{const select=document.querySelector('#esc-vb-edit-row');return select&&select.getBoundingClientRect().height>0&&[row+':'+field,row,field].includes(select.value)},f,{timeout:8000});
+        const selected=await root.locator('[data-esc-builder-selected]').evaluateAll(ns=>ns.some(e=>getComputedStyle(e).outlineColor==='rgb(37, 99, 235)'));
+        assert.ok(selected,'Missing text outline');r.selected=true;
+      }catch(e){r.error=String(e.message).split('\n')[0].slice(0,160);errors++}
+      results.push(r);
+    }
+    // Section heading selection must target the section, not arbitrary row.
+    const heading=root.locator('[data-esc-builder-cell-row="section"][data-esc-builder-cell-field="section_title"]').first();
+    if(await heading.count()&&await heading.isVisible()){
+      const r={table:t.id,kind:'section_title'};
+      try{await heading.scrollIntoViewIfNeeded();await heading.click({timeout:8000});await root.locator('[data-esc-builder-selected]').first().waitFor({timeout:10000});const selected=await root.locator('[data-esc-builder-selected]').evaluateAll(ns=>ns.some(e=>getComputedStyle(e).outlineColor==='rgb(37, 99, 235)'));assert.ok(selected,'No blue section title selection');r.selected=true}catch(e){r.error=String(e.message).split('\n')[0].slice(0,160);errors++}
+      results.push(r);
+    }
+    console.log('BUILDER_SECTION',t.id,JSON.stringify({tested:results.filter(r=>r.table===t.id).length,failed:results.filter(r=>r.table===t.id&&r.error).length}));
+  }
+  assert.ok(modalStates.has('populated')&&modalStates.has('empty'),'Missing real populated or empty chooser test');
+  fs.writeFileSync(out+'/field-results.json',JSON.stringify(results,null,2));console.log('BUILDER_FIELD_SELECTION',results.length,'errors',errors);
+  if(errors)process.exitCode=1;
+}finally{await ctx.close();await b.close();fs.writeFileSync(out+'/field-results.json',JSON.stringify(results,null,2))}})().catch(e=>{console.error('BUILDER_QA',String(e.message).split('\n')[0].replace(/ticket=[a-f0-9]+/ig,'ticket=[redacted]').slice(0,260));process.exitCode=1});
