@@ -1,0 +1,210 @@
+{
+  "knowledge_sha": "76f821e0adee053b3e17c77413f8baf2dac23af9",
+  "mockup_sha": "5ed27096d69889af4f467612868831b0a51c643c",
+  "astro_base": "db99a584c5e51197d78e8fd43c3fa58a164d0bff",
+  "locale": "vi",
+  "slug": "gioi-thieu",
+  "action": "OriginalAboutPage",
+  "page_title": "Giới thiệu",
+  "seo_title": "Giới thiệu | Mùa Vàng",
+  "seo_description": "Tìm hiểu Công ty Cổ phần Giống Cây Trồng Mùa Vàng, sứ mệnh, giá trị cốt lõi, đội ngũ sáng lập và những dấu mốc phát triển.",
+  "order": [
+    "mv_original_about_intro_vi",
+    "mv_original_about_purpose_vi",
+    "mv_original_about_values_vi",
+    "mv_original_about_board_vi",
+    "mv_original_about_timeline_vi"
+  ],
+  "specs": [
+    {
+      "id": "mv_original_about_intro_vi",
+      "title": "Giới thiệu công ty",
+      "desc": "",
+      "keys": [
+        "title",
+        "description",
+        "image",
+        "caption"
+      ],
+      "labels": [
+        "Tiêu đề",
+        "Nội dung giới thiệu",
+        "Hình ảnh",
+        "Chú thích ảnh"
+      ],
+      "rows": [
+        [
+          "Công ty Cổ phần Giống Cây Trồng Mùa Vàng",
+          "<p>Được thành lập năm 2012 bởi những chuyên gia có kinh nghiệm trong nghiên cứu, sản xuất và kinh doanh giống cây trồng, Mùa Vàng hướng đến việc mang lại nguồn giống chất lượng cao cho nhà nông.</p><p>Chúng tôi kết hợp giống cây trồng với hướng dẫn kỹ thuật, ứng dụng khoa học và dịch vụ tận tâm để giúp người trồng nâng cao hiệu quả sản xuất. Mùa Vàng đặt lợi ích của khách hàng, người lao động và các đối tác trong sự phát triển hài hòa.</p>",
+          "assets/e38e132d17-dscn2626-3477.JPG",
+          "Lễ ra mắt giống su hào UFO F1"
+        ]
+      ]
+    },
+    {
+      "id": "mv_original_about_purpose_vi",
+      "title": "Tầm nhìn và sứ mệnh",
+      "desc": "",
+      "keys": [
+        "title",
+        "description"
+      ],
+      "labels": [
+        "Tiêu đề",
+        "Nội dung"
+      ],
+      "rows": [
+        [
+          "Tầm nhìn",
+          "<p>Góp phần tạo nên những thay đổi tích cực và sâu rộng trong lĩnh vực giống cây trồng, đồng hành cùng sự phát triển của nền nông nghiệp Việt Nam.</p>"
+        ],
+        [
+          "Sứ mệnh",
+          "<p>Mang đến cho người trồng những giống cây mới, chất lượng tốt và kỹ thuật canh tác tối ưu, kế thừa thành quả nghiên cứu quốc tế.</p>"
+        ]
+      ]
+    },
+    {
+      "id": "mv_original_about_values_vi",
+      "title": "Giá trị cốt lõi",
+      "desc": "",
+      "keys": [
+        "image",
+        "title",
+        "description"
+      ],
+      "labels": [
+        "Biểu tượng",
+        "Tiêu đề",
+        "Nội dung"
+      ],
+      "rows": [
+        [
+          "assets/about/png8670_125x125.png",
+          "Tận tâm với nhà nông",
+          "<p>Đồng hành cùng người trồng bằng giống mới và giải pháp canh tác thích ứng với biến đổi khí hậu, hướng đến mùa vụ bội thu và nâng cao thu nhập.</p>"
+        ],
+        [
+          "assets/about/png3332_125x125.png",
+          "Khoa học và sáng tạo",
+          "<p>Ưu tiên những ý tưởng khoa học và kinh doanh có ích cho khách hàng, thúc đẩy sự phát triển bền vững của ngành giống cây trồng.</p>"
+        ],
+        [
+          "assets/about/png2978_125x125.png",
+          "Hợp tác cùng phát triển",
+          "<p>Phát huy thế mạnh của mỗi thành viên, phối hợp để thực hiện mục tiêu chung trong ngắn hạn và dài hạn.</p>"
+        ]
+      ]
+    },
+    {
+      "id": "mv_original_about_board_vi",
+      "title": "Sáng lập viên và Hội đồng quản trị",
+      "desc": "",
+      "keys": [
+        "image",
+        "title",
+        "role",
+        "description"
+      ],
+      "labels": [
+        "Ảnh chân dung",
+        "Họ tên",
+        "Chức danh",
+        "Tiểu sử"
+      ],
+      "rows": [
+        [
+          "assets/about/_DSC5140(1).jpg",
+          "Ông Lý Đại Khoa",
+          "Sáng lập viên, Tổng Giám đốc",
+          "<p>Sinh năm 1974 tại Hà Nội. Tốt nghiệp chuyên ngành Bảo vệ thực vật tại Học viện Nông nghiệp Việt Nam (1998), Thạc sĩ Khoa học nông nghiệp tại Đại học Nông Lâm TP.HCM (2005). Có 7 năm kinh nghiệm về hạt giống rau tại Nunhems, 1 năm làm giám đốc dự án Syngenta, 2 năm phụ trách kỹ thuật tại văn phòng đại diện United Phosphorus Ltd và 5 năm giảng dạy khoa học nông nghiệp tại Trường Cao đẳng Nông nghiệp Nam Bộ.</p>"
+        ],
+        [
+          "",
+          "Ông Lê Tuấn Hùng",
+          "Sáng lập viên, Phó Tổng Giám đốc Khối Vận hành",
+          "<p>Sinh năm 1978 tại TP.HCM. Tốt nghiệp Đại học Sư phạm Kỹ thuật chuyên ngành Điện – Điện tử năm 2002. Từng công tác tại LS, Viettel và Việt Tiến trước khi đồng sáng lập Mùa Vàng.</p>"
+        ],
+        [
+          "assets/about/d6e0c3a66a089056c919.jpg",
+          "Bà Lê Thị Hoài Phương",
+          "Sáng lập viên, Giám đốc Tài chính",
+          "<p>Sinh năm 1981 tại TP.HCM. Tốt nghiệp ngành Dệt may thời trang tại Đại học Bách Khoa TP.HCM, học thêm chuyên ngành tài chính – kế toán tại Đại học Nông Lâm. Có kinh nghiệm tại Phong Phú (3 năm), quản lý nhà máy UPGAIN (2 năm), Comtextile (3 năm) và các doanh nghiệp giống cây trồng trong nước.</p>"
+        ],
+        [
+          "assets/about/DSC_0061.jpg",
+          "Bà Vũ Thi Hải",
+          "Sáng lập viên, Giám đốc Khối Kho vận và Logistics",
+          "<p>Sinh năm 1976 tại Hải Dương. Có 15 năm kinh nghiệm trong công tác đóng gói, kho vận và logistics tại Pouchen Việt Nam.</p>"
+        ]
+      ]
+    },
+    {
+      "id": "mv_original_about_timeline_vi",
+      "title": "Thành tựu",
+      "desc": "",
+      "keys": [
+        "year",
+        "image",
+        "title",
+        "description"
+      ],
+      "labels": [
+        "Mốc thời gian",
+        "Hình ảnh",
+        "Tiêu đề",
+        "Nội dung"
+      ],
+      "rows": [
+        [
+          "22/09/2012",
+          "assets/about/JPG2652_295x270.jpeg",
+          "Ra mắt giống su hào UFO F1",
+          "<p>Công bố giống su hào UFO F1 tại khách sạn Mường Thanh, Hà Nội. Giống có khả năng chịu nóng và kháng bệnh, cho thu hoạch sau 40–50 ngày.</p>"
+        ],
+        [
+          "2013",
+          "assets/about/JPG6701_295x270.jpeg",
+          "Gia nhập Hiệp hội Giống cây trồng châu Á – Thái Bình Dương",
+          "<p>Trở thành hội viên APSA với mã số hội viên 976.</p>"
+        ],
+        [
+          "07/2013",
+          "assets/about/jpg6684_295x270.jpeg",
+          "Phân phối hành tây ngọt Sweet Vidalia F1",
+          "<p>Đưa giống hành tây ngọt của Nunhems Hoa Kỳ đến thị trường Việt Nam.</p>"
+        ],
+        [
+          "2014",
+          "assets/about/jpg3974_295x270.jpeg",
+          "Phát triển giống ớt ngọt tại Đà Lạt",
+          "<p>Giới thiệu các giống ớt ngọt Dutch Genetics: GP 03, GP 06 và GP 09; mở rộng nguồn giống phục vụ sản xuất.</p>"
+        ],
+        [
+          "2017",
+          "assets/about/jpg2057_295x270.jpeg",
+          "Giống bắp nếp lai Bạch Long F1",
+          "<p>Giống được công nhận theo Quyết định 850/QĐ-TT-CLT ngày 21/03/2017.</p>"
+        ],
+        [
+          "2017",
+          "assets/about/jpg6084_295x270.jpeg",
+          "Mở rộng sản phẩm giống lúa",
+          "<p>Phát triển giống lúa lai YGH 1603 F1 theo ủy quyền của Công ty TNHH Công nghệ cao Gia Viên, cùng các giống lúa thuần trong nước.</p>"
+        ],
+        [
+          "2019",
+          "assets/90fdc6d19b-dsc2525-4852.JPG",
+          "Khảo nghiệm giống bắp ngọt lai Rồng Vàng F1",
+          "<p>Khảo nghiệm tại Đông Nam Bộ, Đồng bằng sông Cửu Long, Đồng bằng sông Hồng và Bắc Trung Bộ theo Quyết định 87/QĐ-TT-CLT và 504/TT-CLT năm 2019.</p>"
+        ],
+        [
+          "Chưa ghi năm",
+          "assets/about/jpg1881_295x270.jpeg",
+          "Chuyển đổi giống cải thìa OP sang F1",
+          "<p>Thúc đẩy chuyển đổi từ giống thụ phấn tự do sang giống lai F1, phát triển giống được bảo hộ tại Việt Nam.</p>"
+        ]
+      ]
+    }
+  ]
+}
