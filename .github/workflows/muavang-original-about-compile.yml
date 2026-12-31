@@ -81,7 +81,8 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$ENV_FILE"
-          curl -fsS --retry 3 --max-time 60 'https://admin.muavang.ap.vn/wp-json/wp/v2/pages/83033?_fields=id,slug,status' | python3 -c 'import sys,json; x=json.load(sys.stdin); assert x["id"]==83033 and x["status"]=="publish"'
+          curl -4 -fsS --retry 2 --retry-all-errors --connect-timeout 10 --max-time 30 'https://admin.muavang.ap.vn/wp-json/wp/v2/pages/83033?_fields=id,slug,status' -o /tmp/about-published.json
+          python3 -c 'import json; x=json.load(open("/tmp/about-published.json")); assert x["id"]==83033 and x["status"]=="publish" and x["slug"]=="gioi-thieu"'
           python3 - <<'PY'
           import os,re
           from pathlib import Path
