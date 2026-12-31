@@ -86,7 +86,17 @@ jobs:
           rows.extend(k+'='+os.environ[k] for k in sorted(blocked))
           Path('.env').write_text('\n'.join(rows)+'\n',encoding='utf-8')
           PY
-          timeout --signal=TERM --kill-after=15s 900s pnpm run build-git
+          built=0
+          for attempt in 1 2 3; do
+            if timeout --signal=TERM --kill-after=15s 900s pnpm run build-git >"/tmp/mv-build-$attempt.log" 2>&1; then
+              tail -n 15 "/tmp/mv-build-$attempt.log"; built=1; break
+            fi
+            # Only retry upstream network errors; never bypass a failed build.
+            if ! grep -Eq 'AbortError|ETIMEDOUT|UND_ERR_CONNECT_TIMEOUT|Lỗi tải ảnh sau' "/tmp/mv-build-$attempt.log"; then tail -n 30 "/tmp/mv-build-$attempt.log"; exit 1; fi
+            echo "Transient WordPress media fetch failed, retry $attempt"
+            sleep 8
+          done
+          test "$built" = 1
           mkdir -p ../evidence
           git rev-parse HEAD > ../evidence/source-sha.txt
           find dist/client -name '*.html' -printf '%P\n' | sort > ../evidence/static-routes.txt

@@ -95,3 +95,6 @@ Final combined QA [52904247397](https://github.com/ngocnhanvo/muavangcom-actions
 
 
 12:49 ICT: Exact source 74d4eb981b6b1bd70aa9d67aeda441d3c9a78dc2 run [52908138806](https://github.com/ngocnhanvo/muavangcom-actions/actions/runs/52908138806) confirmed browser and managed image regressions PASS, all seven widths/contrast PASS, Builder 172 results, zero errors, real native image Save/readback/restore all true. ONLY failed step Lighthouse runtime NO_NAVSTART (not a valid audit). No repeat of native Save or full field matrix needed. Separate exact source Lighthouse-only retry with bounded trace retries; actual successful audit required before release. Verify exact previous job step successes, not global run result; no hosting release yet.
+
+
+12:53 ICT: Lighthouse-only retry 52911391271 failed BEFORE audit, WordPress media origin image fetch timeouts (7 exact original photos aborted). Prior exact build/browser/Builder succeeded. No changes to source, add bounded retry of transient build network failure retaining image cache; retry Lighthouse only. Do not downgrade actual contrast gate or invent image output. No hosting deployment.
