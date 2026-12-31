@@ -1,0 +1,122 @@
+name: Mua Vang editorial native CMS and pre-production QA
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-original-editorial-qa.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: muavang-original-home-cms
+  cancel-in-progress: false
+jobs:
+  editorial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: e6310fdff078b61b4198990bca74166312549838
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+          path: app
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - run: pnpm --dir app install --frozen-lockfile
+      - run: |
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0 lighthouse@13.9.1 axe-core@4.14.1
+          npx playwright install chromium
+      - name: Source and reuse contract
+        working-directory: app
+        run: |
+          node --test tests/original-recruitment.test.mjs tests/original-home-parity.test.mjs tests/original-home-builder-ownership.test.mjs tests/style-contract.node.mjs tests/original-service.test.mjs
+          node scripts/esc-table-style-contract.mjs
+      - uses: actions/download-artifact@v4
+        with:
+          name: original-editorial-evidence
+          run-id: 52991242092
+          github-token: ${{ github.token }}
+          path: evidence
+      - name: Confirm verified native CMS manifest, preserve all records
+        run: node -e "const m=require('./evidence/editorial-cms.json');if(m.sections.length!==2||m.articles.length!==5||m.media.length!==5)process.exit(1)"
+      - name: Build exact accepted source with native CMS
+        working-directory: app
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+          NODE_ENV: production
+          MUAVANG_FRESH_LIVE_SOURCES: 'true'
+          cacheAll: 'false'
+          cachePage: 'false'
+          cacheMenu: 'false'
+          cacheProduct: 'false'
+          cacheTablePress: 'false'
+          cacheRedirect: 'false'
+          cacheProductCategory: 'false'
+        run: |
+          set -euo pipefail
+          test -n "$ENV_FILE"
+          python3 - <<'PY'
+          import os,re
+          from pathlib import Path
+          blocked={'MUAVANG_FRESH_LIVE_SOURCES','cacheAll','cachePage','cacheMenu','cacheProduct','cacheTablePress','cacheRedirect','cacheProductCategory'}
+          rows=[]
+          for line in os.environ['ENV_FILE'].splitlines():
+              match=re.match(r'^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=',line)
+              if not match or match.group(1) not in blocked: rows.append(line)
+          rows.extend(k+'='+os.environ[k] for k in sorted(blocked))
+          Path('.env').write_text('\n'.join(rows)+'\n',encoding='utf-8')
+          PY
+          timeout --signal=TERM --kill-after=15s 900s pnpm run build-git
+          mkdir -p ../evidence
+          git rev-parse HEAD > ../evidence/source-sha.txt
+          find dist/client -name '*.html' -printf '%P\n' | sort > ../evidence/static-routes.txt
+          test -f dist/client/index.html
+          test -f dist/client/trang-chu/index.html
+          test -f dist/client/dich-vu/index.html
+          test -f dist/client/gioi-thieu/index.html
+      - name: Start local server
+        run: |
+          cd app
+          test -f dist/client/data/page-tin-tuc.json
+          test -f dist/client/data/page-kien-thuc-nha-nong.json
+          test -f dist/client/data/cms-common.json
+          rootDir=dist/ HOST=127.0.0.1 PORT=4321 NODE_ENV=production node --env-file=.env dist/server/entry.mjs >/tmp/mv-jobs.log 2>&1 &
+          cd ..
+          for i in $(seq 1 30); do if curl -fsS localhost:4321/ -o /dev/null; then exit 0; fi; sleep 2; done
+          exit 1
+      - name: Verify responsive shared editorial listing and details
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),axe=require('axe-core');
+          const prod=process.env.MV_PRODUCTION_QA==='1',base=prod?'https://muavang.ap.vn':'http://127.0.0.1:4321',manifest=JSON.parse(fs.readFileSync('evidence/editorial-cms.json','utf8'));
+          const routes=manifest.sections.map(s=>({...s,type:'list',path:prod?'/'+s.slug:'/ssr/posts/'+s.slug+'/null?basename=/&curUrl=/'+s.slug})).concat(manifest.articles.map(a=>({...a,type:'detail',path:prod?'/'+a.slug:'/ssr/posts/'+a.slug+'/detail?basename=/&curUrl=/'+a.slug})));
+          (async()=>{const b=await chromium.launch();try{const results=[];for(const width of [1440,1024,768,390,320])for(const route of routes){const p=await b.newPage({viewport:{width,height:900},reducedMotion:'reduce'});const r=await p.goto(base+route.path,{waitUntil:'domcontentloaded',timeout:90000});assert.equal(r.status(),200,route.path);await p.locator('main h1').waitFor();assert.equal(await p.locator('main h1').count(),1);assert.equal(await p.locator('.mv-original-header-parity').count(),1);assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),route.slug+' overflow '+width);const active=route.type==='list'?route.slug:manifest.sections.find(s=>s.cat===route.cat).slug;
+          if(prod)assert(await p.locator('header a[href="/'+active+'"][aria-current="page"],#mobile-menu-container a[href="/'+active+'"][aria-current="page"]').count(),'menu not active '+active);
+          if(route.type==='list'){assert.equal((await p.locator('main h1').innerText()).toLocaleLowerCase('vi'),route.title.toLocaleLowerCase('vi'));const cards=p.locator('main #posts-grid article');assert.equal(await cards.count(),route.posts.length);const links=await cards.locator('a').evaluateAll(es=>es.map(e=>new URL(e.href).pathname.split('/').filter(Boolean).pop()));assert.deepEqual(links.sort(),[...route.posts].sort());if(!route.posts.length)assert(await p.locator('main #posts-grid').innerText().then(t=>t.includes('Chưa có bài viết')));for(const img of await cards.locator('img').all()){await img.evaluate(async i=>{i.loading='eager';await i.decode()});assert(await img.evaluate(i=>i.naturalWidth>0));}}
+          else{assert(await p.locator('#article-content').innerText());assert.equal(await p.locator('main nav[aria-label="Đường dẫn"] a[href="/'+active+'"]').count(),1);}
+          await p.evaluate(()=>document.fonts.ready);assert(await p.locator('main').evaluate(e=>getComputedStyle(e).fontFamily.includes('UTM')));await p.evaluate(axe.source);const violations=await p.evaluate(async()=> (await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}})).violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})));assert.equal(violations.length,0,JSON.stringify({route:route.slug,width,violations}));await p.screenshot({path:'evidence/editorial-'+route.slug+'-'+width+'.png',fullPage:true});results.push({width,slug:route.slug,pass:true});fs.writeFileSync('evidence/editorial-results.json',JSON.stringify(results,null,2));await p.close()}console.log('EDITORIAL_BROWSER_PASS',results.length)}finally{await b.close()}})().catch(e=>{console.error(e.message);process.exitCode=1});
+          
+          JS
+      - name: Lighthouse mobile and desktop on both editorial pages
+        run: |
+          export CHROME_PATH=$(node -e "console.log(require('playwright').chromium.executablePath())")
+          for slug in tin-tuc kien-thuc-nha-nong; do
+            for mode in mobile desktop; do
+              preset=""
+              if [ "$mode" = desktop ]; then preset="--preset=desktop"; fi
+              npx --no-install lighthouse "http://127.0.0.1:4321/ssr/posts/$slug/null?basename=/&curUrl=/$slug" --only-categories=accessibility,performance $preset --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" --output=json --output-path="evidence/$slug-lighthouse-$mode.json" --quiet
+            done
+          done
+          node -e "for(const s of ['tin-tuc','kien-thuc-nha-nong'])for(const m of ['mobile','desktop']){const r=require('./evidence/'+s+'-lighthouse-'+m+'.json');if(r.categories.accessibility.score!==1||r.audits['color-contrast'].score!==1)process.exitCode=1;console.log(s,m,r.categories.accessibility.score,r.categories.performance.score)}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-editorial-qa-evidence
+          path: evidence/
+          retention-days: 14
