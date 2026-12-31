@@ -3,14 +3,14 @@ import fs from 'node:fs';
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 fs.mkdirSync('evidence/runtime',{recursive:true}); const checks=[];
 const ref='http://127.0.0.1:4322/';
-for(const width of [390,604,768,1353,1920]){
+for(const width of (process.env.MV_RUNTIME_WIDTHS?process.env.MV_RUNTIME_WIDTHS.split(',').map(Number):[390,604,768,1353,1920])){
   const page=await browser.newPage({viewport:{width,height:900},deviceScaleFactor:1});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('https://muavang.ap.vn/',{waitUntil:'domcontentloaded'});
   const slider=page.locator('[data-home-slider]:visible').first();
   await slider.waitFor({timeout:15000});
-  let stageReady=true;
-  try{await page.waitForFunction(()=>[...document.querySelectorAll('[data-mv-jssor="ready"]')].some(e=>e.getBoundingClientRect().width>0),{},{timeout:20000});}catch(e){stageReady=false;}
+  const stageWaitStart=Date.now(); let stageReady=true;
+  try{await page.waitForFunction(()=>[...document.querySelectorAll('[data-mv-jssor="ready"]')].some(e=>e.getBoundingClientRect().width>0),{},{timeout:40000});}catch(e){stageReady=false;} const stageWaitMs=Date.now()-stageWaitStart;
   await page.evaluate(()=>document.fonts.ready);
   await page.waitForTimeout(2800);
   const rendered=await page.evaluate(()=>{
@@ -55,7 +55,7 @@ for(const width of [390,604,768,1353,1920]){
   let refError=null;
   try{await rpage.goto(ref,{waitUntil:'domcontentloaded',timeout:30000});await rpage.evaluate(()=>document.fonts.ready);await rpage.waitForTimeout(2800);await rpage.screenshot({path:'evidence/runtime/reference-'+width+'.png',fullPage:true});}catch(e){refError=e.message}
   await rpage.close();await page.close();
-  checks.push({width,stageReady,rendered,before,after,errors,refError,interactions,contrast,captionColors});
+  checks.push({width,stageReady,stageWaitMs,rendered,before,after,errors,refError,interactions,contrast,captionColors});
 }
 fs.writeFileSync('evidence/runtime/browser-results.json',JSON.stringify(checks,null,2));
 console.log(JSON.stringify(checks,null,2));

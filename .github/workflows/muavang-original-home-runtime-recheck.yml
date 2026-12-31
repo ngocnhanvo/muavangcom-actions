@@ -1,0 +1,47 @@
+name: Final read-only MuaVang 1920 runtime recheck (no deployment)
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-original-home-runtime-recheck.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/design-showcase
+          ref: 14653fb9dd318eed02da30c16b63ee41cc86e3cb
+          persist-credentials: false
+          path: reference
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: main
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+          path: verify-source
+      - name: Verify exact published source; no mutation
+        run: test "$(git -C verify-source rev-parse HEAD)" = 074ade8205444541d536f6ebf3238f78410d7151
+      - run: |
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0 axe-core@4.14.1
+          npx playwright install chromium
+      - name: Recheck actual 1920 motion and font with timing
+        env:
+          MV_RUNTIME_WIDTHS: '1920'
+        run: |
+          python3 -m http.server 4322 --bind 127.0.0.1 --directory reference/mua-vang-goc >/tmp/mv-reference.log 2>&1 &
+          node harness/mv-original-home/public-original-runtime.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-home-final-1920-evidence
+          path: evidence/
+          retention-days: 14
