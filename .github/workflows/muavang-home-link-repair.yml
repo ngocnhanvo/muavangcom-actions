@@ -1,0 +1,109 @@
+name: Mua Vang homepage link correction and public QA
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-home-link-repair.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: muavang-original-editorial-release
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'ngocnhanvo/muavangcom-actions' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: main
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+          path: app
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          test "$(git -C app rev-parse HEAD)" = ee5926297b137f81bf0e3516856f07a54c00b5d0
+          node --test app/tests/original-menu-state.test.mjs app/tests/original-home-parity.test.mjs
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Repair exact native CMS link cells
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/muavang-original-home-link-repair.cjs
+      - name: Recheck no active production build immediately before native trigger
+        run: |
+          python3 - <<'PY'
+          import json, os, datetime, urllib.request
+          url="https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/workflows/muavang-production-deploy.yml/runs?per_page=20"
+          req=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
+          with urllib.request.urlopen(req,timeout=20) as r: runs=json.load(r)["workflow_runs"]
+          assert not any(x["status"]!="completed" for x in runs),"Production build already active"
+          with open(os.environ["GITHUB_ENV"],"a") as f: f.write("MV_BUILD_START="+datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")+"\n")
+          PY
+      - name: Trigger native WordPress Build Website (zero-log rebuild with lock)
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+          CODE_ONLY_REBUILD: '1'
+        run: node scripts/muavang-original-home-trigger-build.cjs
+      - name: Await real production build
+        run: |
+          python3 - <<'PY'
+          import os, json, time, urllib.request
+          url="https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/workflows/muavang-production-deploy.yml/runs?event=repository_dispatch&per_page=20"
+          for i in range(140):
+              req=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
+              with urllib.request.urlopen(req,timeout=20) as r: runs=json.load(r)["workflow_runs"]
+              matching=[x for x in runs if x["created_at"]>=os.environ["MV_BUILD_START"]]
+              if matching:
+                  assert len(matching)==1,"Ambiguous native build"
+                  run=matching[0]
+                  if run["status"]=="completed":
+                      assert run["conclusion"]=="success","Native build failed"
+                      print("MUAVANG_NATIVE_FULL_BUILD_PASS="+str(run["id"]))
+                      with open(os.environ["GITHUB_ENV"],"a") as f: f.write("MV_PROD_RUN="+str(run["id"])+"\n")
+                      break
+              time.sleep(8)
+          else: raise RuntimeError("Production build did not finish in time")
+          PY
+
+      - name: Verify rendered navigation and internal destinations
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
+          (async()=>{const b=await chromium.launch();try{
+            const base='https://muavang.ap.vn',reports=[],links=new Set();
+            for(const path of ['/','/trang-chu'])for(const width of [1440,390]){
+              const p=await b.newPage({viewport:{width,height:900}});const response=await p.goto(base+path,{waitUntil:'domcontentloaded',timeout:60000});assert.equal(response.status(),200);
+              const values=await p.locator('a[href]').evaluateAll(a=>a.map(x=>({href:x.getAttribute('href'),resolved:x.href,text:x.innerText.trim()})));
+              const wrong=values.filter(x=>{try{const u=new URL(x.resolved);return /^(?:www\.)?muavang\.com$/i.test(u.hostname)||/github\.io$|chatgpt\.site$/i.test(u.hostname)||/mockup|design-showcase/i.test(u.pathname);}catch{return false;}});
+              assert.deepEqual(wrong,[],path+' '+width+' legacy/mockup links');
+              for(const x of values){try{const u=new URL(x.resolved);if(u.origin===base&&u.protocol==='https:')links.add(u.pathname+u.search);}catch{}}
+              reports.push({path,width,anchors:values.length,wrong:wrong.length});
+              await p.screenshot({path:'evidence/home-'+(path==='/'?'root':'alias')+'-'+width+'.png',fullPage:true});await p.close();
+            }
+            const destinations=[];let all=[...links];for(let i=0;i<all.length;i+=5)await Promise.all(all.slice(i,i+5).map(async path=>{const r=await fetch(base+path,{redirect:'follow'});assert.equal(r.status,200,path);assert.equal(new URL(r.url).origin,base,path);destinations.push({path,status:r.status,final:r.url});}));
+            fs.writeFileSync('evidence/public-links.json',JSON.stringify({reports,destinations},null,2));console.log('HOME_LINKS_PASS',JSON.stringify(reports),'verified',destinations.length)
+          }finally{await b.close()}})().catch(e=>{console.error(String(e.message).slice(0,2000));process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: muavang-home-link-audit-evidence
+          path: evidence/
+          retention-days: 14
