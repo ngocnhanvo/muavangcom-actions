@@ -70,7 +70,7 @@ jobs:
               }
             }
             console.log('FORM_CHOSEN',id,'original',original,'sameNewsletter',String(id)===newsletterId);
-            assert(id&&id!==original&&String(id)!==newsletterId,'dedicated form ID invalid');
+            assert(id===83041&&id!==original&&String(id)!==newsletterId,'dedicated form ID invalid');
             assert(!published.some(a=>new RegExp('\\b'+id+'\\b').test(a.content?.raw||'')),'Published Page uses dedicated form');
             const url=origin+'/wp-admin/admin.php?page=wpcf7&post='+id+'&action=edit';
             if(!p.url().includes('post='+id))await p.goto(url,{waitUntil:'domcontentloaded'});
@@ -82,7 +82,7 @@ jobs:
               assert(actual.includes('[text* text-285 maxlength:400]')&&actual.includes('[email* your-email maxlength:400]'),'Unexpected current form; refuse overwrite');
               assert(before.body.includes('[text-285]'),'Unexpected mail contract');
               await p.locator('#wpcf7-form').fill(tags);
-              await p.locator('a[href="#mail-panel"]').click();
+              await p.locator('#mail-panel-tab[role=tab]').click();
               await p.locator('#wpcf7-mail-body').fill(before.body.replace(/^.*\[text-285\].*$/m,'Chủ đề: [your-subject]'));
               await p.locator('#wpcf7-mail-additional-headers').fill(before['additional-headers'].split(/\r?\n/).filter(s=>!/^Reply-To:\s*\[your-email\]\s*$/i.test(s.trim())).join('\n'));
               const save=p.locator('[name=wpcf7-save]').filter({visible:true});
@@ -90,7 +90,7 @@ jobs:
               await p.waitForLoadState('domcontentloaded');
               await p.goto(url,{waitUntil:'domcontentloaded'});
             }
-            const after=await read();assert.equal(await p.locator('#wpcf7-form').inputValue(),tags);
+            const after=await read();assert.equal(await p.locator('#title').inputValue(),title);assert.equal(await p.locator('#wpcf7-form').inputValue(),tags);
             for(const k of ['recipient','sender','subject','attachments'])assert.equal(after[k],before[k],k+' changed');
             assert(after.body.includes('[your-subject]')&&!after.body.includes('[text-285]'));
             assert(['your-name','tel-598','your-email','your-message'].every(k=>after.body.includes('['+k+']')));
@@ -115,7 +115,7 @@ jobs:
             }
             const report={id,fieldContract:'name and phone and message required; email and subject optional',nativeTurnstileActive:true,newsletterSeparate:true,recipientPreserved:true,mail2Disabled:true,mailTagsVerified:true,noEmailSent:true,formSha256:crypto.createHash('sha256').update(tags).digest('hex')};
             fs.writeFileSync('evidence/form-contract.json',JSON.stringify(report,null,2));console.log('CONTACT_FORM_CONTRACT',JSON.stringify(report));
-          }finally{await browser.close()}})().catch(e=>{console.error(String(e.message).split('\n')[0]);process.exitCode=1});
+          }finally{await browser.close()}})().catch(e=>{console.error(String(e.message).slice(0,500),String(e.stack||'').split('\n').filter(x=>/\[stdin\]/.test(x)).slice(0,2).join(' '));process.exitCode=1});
           JS
       - uses: actions/upload-artifact@v4
         if: always()
