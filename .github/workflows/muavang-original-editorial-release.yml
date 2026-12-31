@@ -35,7 +35,7 @@ jobs:
               req=urllib.request.Request(root+path,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
               with urllib.request.urlopen(req,timeout=20) as r: return json.load(r)
           for i in range(180):
-              d=get("runs/52991242092")
+              d=get("runs/52991916748")
               if d["status"]=="completed":
                   assert d["conclusion"]=="success","Editorial pre-production did not pass"
                   break
@@ -46,8 +46,8 @@ jobs:
           PY
       - uses: actions/download-artifact@v4
         with:
-          name: original-editorial-evidence
-          run-id: 52991242092
+          name: original-editorial-qa-evidence
+          run-id: 52991916748
           github-token: ${{ github.token }}
           path: evidence
       - name: Confirm exact source and all successful acceptance cases
