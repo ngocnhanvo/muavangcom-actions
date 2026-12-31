@@ -1,0 +1,75 @@
+name: Mua Vang clear old header navigation
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-clean-menu.yml']
+permissions:
+  contents: read
+concurrency:
+  group: muavang-clean-cms
+  cancel-in-progress: false
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: archive-cms-design-20261231
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: private-backup
+      - name: Archive former header links, clear items, preserve menu shells
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          const fs=require('node:fs');
+          const cp=require('node:child_process');
+          (async()=>{const origin='https://admin.muavang.ap.vn';const browser=await chromium.launch({headless:true});
+          try{
+            const ctx=await browser.newContext();const p=await ctx.newPage();
+            await p.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded'});
+            await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);
+            await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);
+            await p.locator('#wp-submit').click();
+            await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:45000});
+            await p.goto(origin+'/wp-admin/options-general.php?page=esc-live-build',{waitUntil:'domcontentloaded'});
+            assert.equal(await p.locator('input[type=checkbox][name=muavang_live_build_enabled]').isChecked(),false);
+            let nonce=(await (await ctx.request.get(origin+'/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+            const headers={'X-WP-Nonce':nonce};
+            async function get(route){const res=await ctx.request.get(origin+'/wp-json/'+route,{headers});assert(res.ok(),'HTTP '+res.status());return await res.json();}
+            const menus=await get('wp/v2/menus?context=edit&per_page=100&_fields=id,slug,name');
+            assert.deepEqual(menus.map(x=>x.id).sort(),[1767,1768]);
+            const query='wp/v2/menu-items?context=edit&per_page=100&_fields=id,title,url,menus,menu_order,parent,object,object_id,type,classes,description,target,xfn,status';
+            const current=await get(query);
+            assert(current.every(x=>Array.isArray(x.menus)&&x.menus.length>0&&x.menus.every(id=>[1767,1768].includes(id))));
+            assert(current.length<=100);
+            // Only public navigation fields, no private records, no credentials.
+            if(current.length){
+              const file='cms-design-archive-20261231/header-menu-items.json';
+              fs.writeFileSync('private-backup/'+file,JSON.stringify(current,null,2));
+              const git=(...args)=>cp.execFileSync('git',['-C','private-backup',...args],{stdio:['ignore','pipe','pipe'],encoding:'utf8'}).trim();
+              git('config','user.name','github-actions[bot]');git('config','user.email','41898282+github-actions[bot]@users.noreply.github.com');
+              git('add',file);git('commit','-m','Archive former public header navigation');
+              git('push','origin','HEAD:refs/heads/archive-cms-design-20261231');
+              console.log('NAV_ARCHIVE',git('rev-parse','HEAD'));
+              for(const row of current){
+                const res=await ctx.request.delete(origin+'/wp-json/wp/v2/menu-items/'+row.id+'?force=true',{headers});
+                assert(res.ok(),'Menu item removal HTTP '+res.status());
+              }
+            }
+            const remaining=await get(query);
+            assert.equal(remaining.length,0);
+            const menuAfter=await get('wp/v2/menus?context=edit&per_page=100&_fields=id');
+            assert.deepEqual(menuAfter.map(x=>x.id).sort(),[1767,1768]);
+            console.log('NAV_CLEAN',current.length,'removed; 2 menu shells preserved');
+          }finally{await browser.close()}})().catch(e=>{console.error('MENU_FAILURE',String(e.message).slice(0,300));process.exitCode=1;});
+          JS
