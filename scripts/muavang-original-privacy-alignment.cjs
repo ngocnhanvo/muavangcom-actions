@@ -14,7 +14,7 @@ function normalizeLegacy(root,clone=false){
  wrap.replaceWith(...wrap.childNodes);
  return {changed:true,html:root.innerHTML};
 }
-function semantics(html){const root=new DOMParser().parseFromString(html,'text/html').body;return {text:root.textContent.replace(/\s+/g,' ').trim(),headings:[...root.querySelectorAll('h2')].map(e=>e.textContent.trim()),links:[...root.querySelectorAll('a')].map(e=>[e.textContent.trim(),e.getAttribute('href')])}}
+function semantics(html){const root=new DOMParser().parseFromString(html,'text/html').body;return {blocks:[...root.querySelectorAll('h2,p,li')].map(e=>[e.tagName,e.textContent.replace(/\s+/g,' ').trim()]),headings:[...root.querySelectorAll('h2')].map(e=>e.textContent.trim()),links:[...root.querySelectorAll('a')].map(e=>[e.textContent.trim(),e.getAttribute('href')])}}
 async function readApi(){const r=await fetch(api,{cache:'no-store'});assert.equal(r.status,200);const d=await r.json();assert.equal(d.id,id);assert.equal(d.slug,privacy.slice(1));assert.equal(d.status,'publish');assert.equal(d.acf.action,'MuaVangPublicPage');assert.equal(d.acf.product_lang.value,'vi');return d}
 async function measure(p,selector){return p.locator(selector).first().evaluate(e=>{const b=e.getBoundingClientRect(),h=document.querySelector('main h1').getBoundingClientRect();return {x:b.x,width:b.width,gap:b.y-h.bottom,overflow:document.documentElement.scrollWidth>innerWidth+1}})}
 function parity(a,b){for(const k of ['x','width','gap'])assert(Math.abs(a[k]-b[k])<=2,JSON.stringify({k,privacy:a,terms:b}));assert(!a.overflow)}
