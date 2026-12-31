@@ -1,0 +1,173 @@
+{
+  "reference": "https://mua-vang-lien-he-mau-31.praiseworthyfox512.chatgpt.site",
+  "reference_revision": "0e6b580e5176e336202b8b6dae95148e75740a96",
+  "knowledge_sha": "76f821e0adee053b3e17c77413f8baf2dac23af9",
+  "slug": "lien-he",
+  "page_title": "Liên hệ",
+  "locale": "vi",
+  "action": "OriginalContactPage",
+  "key": "contact",
+  "order": [
+    "mv_original_contact_details_vi",
+    "mv_original_contact_form_vi"
+  ],
+  "asset": {
+    "asset": "assets/lua.jpg",
+    "original": "lua.jpg",
+    "sha256": "4e75a0dfeb90cedeaa6b93589bb778f733877e245b557c08013ae16f743a70c6",
+    "dimensions": [
+      1600,
+      675
+    ],
+    "alt": "Những bông lúa chín trĩu hạt trên đồng"
+  },
+  "specs": [
+    {
+      "id": "mv_original_contact_details_vi",
+      "title": "Liên hệ — Thông tin liên hệ",
+      "desc": "Thông tin chung và ảnh minh họa",
+      "keys": [
+        "kind",
+        "title",
+        "value",
+        "secondary",
+        "link",
+        "cta",
+        "image"
+      ],
+      "labels": [
+        "Loại dòng",
+        "Tiêu đề",
+        "Giá trị",
+        "Giá trị thứ hai",
+        "Liên kết",
+        "Nhãn liên kết",
+        "Ảnh"
+      ],
+      "rows": [
+        [
+          "company",
+          "$info.tencongty.vi",
+          "",
+          "",
+          "",
+          "",
+          "assets/lua.jpg"
+        ],
+        [
+          "address",
+          "Địa chỉ",
+          "$info.diachiHCM.vi",
+          "",
+          "$info.googlemapHCM.vi",
+          "Xem bản đồ",
+          ""
+        ],
+        [
+          "phone",
+          "Điện thoại",
+          "$info.hotline.vi",
+          "$info.sodienthoaiHCM.vi",
+          "",
+          "",
+          ""
+        ],
+        [
+          "social",
+          "Zalo / WhatsApp",
+          "$info.zalo.vi",
+          "",
+          "",
+          "Nhắn Zalo",
+          ""
+        ],
+        [
+          "email",
+          "Email",
+          "$info.emailHCM.vi",
+          "",
+          "",
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "id": "mv_original_contact_form_vi",
+      "title": "Liên hệ — Gửi lời nhắn",
+      "desc": "Nhãn và nội dung biểu mẫu liên hệ",
+      "keys": [
+        "kind",
+        "title",
+        "description",
+        "placeholder",
+        "form_id"
+      ],
+      "labels": [
+        "Loại dòng",
+        "Nhãn",
+        "Mô tả / nội dung",
+        "Gợi ý nhập",
+        "ID biểu mẫu CF7"
+      ],
+      "rows": [
+        [
+          "form",
+          "Gửi lời nhắn",
+          "Quý khách cần tư vấn về giống cây trồng, kỹ thuật canh tác hoặc hợp tác phân phối? Hãy để lại thông tin để Mùa Vàng liên hệ lại.",
+          "",
+          "82825"
+        ],
+        [
+          "input_name",
+          "Họ và tên",
+          "",
+          "Nhập họ và tên",
+          ""
+        ],
+        [
+          "input_phone",
+          "Số điện thoại",
+          "",
+          "Nhập số điện thoại",
+          ""
+        ],
+        [
+          "input_email",
+          "Email",
+          "",
+          "Nhập địa chỉ email",
+          ""
+        ],
+        [
+          "input_subject",
+          "Chủ đề",
+          "Tư vấn giống cây trồng\nHỗ trợ kỹ thuật canh tác\nĐặt hàng và giao hàng\nHợp tác phân phối\nGóp ý sản phẩm\nKhác",
+          "Chọn chủ đề liên hệ",
+          ""
+        ],
+        [
+          "input_message",
+          "Nội dung",
+          "",
+          "Nhập nội dung cần tư vấn...",
+          ""
+        ],
+        [
+          "submit",
+          "Gửi liên hệ",
+          "",
+          "",
+          ""
+        ],
+        [
+          "reset",
+          "Nhập lại",
+          "",
+          "",
+          ""
+        ]
+      ]
+    }
+  ]
+}
