@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/muavangcom-astro
-          ref: d2580b856230592018d53c9f2f378750db4fe099
+          ref: 7470c4d085b5ae3cea48c1f857a504abab780b4a
           token: ${{ secrets.SOURCE_REPO_PAT }}
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -28,6 +28,13 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Check original homepage regression contracts
         run: node --test tests/original-home-parity.test.mjs tests/original-home-rails.test.mjs tests/original-home-tools.test.mjs tests/original-home-builder-ownership.test.mjs scripts/original-home-contract.test.mjs tests/original-home-jssor.test.mjs tests/original-home-visual-geometry.test.mjs
+      - name: Enforce exact production Tailwind contract
+        run: |
+          set -euo pipefail
+          echo '0655734c7802872cc136ac56172524a33894dbc00c2be75a8102f1d9f568eea8  config/esc-table-style-baseline.json' | sha256sum -c -
+          echo '52ae8ab2556481b106cae411ab98b698f10bf14b14574639af74644c912bf93c  scripts/esc-table-style-contract.mjs' | sha256sum -c -
+          node --test tests/style-contract.node.mjs
+          node scripts/esc-table-style-contract.mjs
       - name: Compile only with project settings (never FTP or deployment)
         env:
           ENV_FILE: ${{ secrets.ENV_FILE }}
