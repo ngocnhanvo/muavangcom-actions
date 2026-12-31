@@ -29,3 +29,5 @@ jobs:
           name: muavang-en-entities
           path: evidence/
           retention-days: 14
+
+# Resume posts and native WP product-draft fallback after first readback.
