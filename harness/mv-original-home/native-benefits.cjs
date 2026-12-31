@@ -36,7 +36,7 @@ const origin='https://admin.muavang.ap.vn';
     const v=await values('/wp-admin/admin.php?page=tablepress_import');assert.equal(v.action,'tablepress_import');
     const r=await ctx.request.post(origin+'/wp-admin/admin-post.php',{multipart:{...v,'import[source]':'file-upload','import[type]':'replace','import[legacy_import]':'false','import[existing_table]':spec.id,'import_file_upload[]':{name:spec.id+'.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(input))}}});
     const u=new URL(r.url());assert.equal(u.searchParams.get('message'),'success_import');assert.equal(u.searchParams.get('table_id'),spec.id);
-    table=await retrieve(spec.id);assert.deepEqual(table.data,expected);
+    table=await retrieve(spec.id);fs.writeFileSync('evidence/benefits-imported.json',JSON.stringify(table,null,2));fs.writeFileSync('evidence/benefits-expected.json',JSON.stringify(expected,null,2));assert.deepEqual(table.data,expected,'native import rows');
   }else{
     assert.deepEqual(table.data[0],keys);assert.equal(table.data.length,7);
     assert.deepEqual(table.data.slice(2,6).map(r=>r[1]),manifest.benefits.rows.map(r=>r.title));assert.equal(table.data[6][3],'background');
@@ -49,9 +49,9 @@ const origin='https://admin.muavang.ap.vn';
     await p.getByRole('button',{name:/^(Save Changes|Lưu thay đổi|Lưu)$/i}).filter({visible:true}).first().click();assert.ok((await response).ok());
   }
   await p.goto(origin+edit,{waitUntil:'domcontentloaded',timeout:90000});await meta.waitFor();assert.equal(await meta.inputValue(),'');
-  table=await retrieve(spec.id);assert.deepEqual(table.data,expected);
+  table=await retrieve(spec.id);fs.writeFileSync('evidence/benefits-native-saved.json',JSON.stringify(table,null,2));assert.deepEqual(table.data,expected,'native save rows');
   const r=await ctx.request.get(origin+'/wp-json/tablepress/v1/table/'+spec.id+'?_='+Date.now());assert.ok(r.ok());const source=await r.json();
-  assert.deepEqual(source.fields.map(x=>x.key),keys);assert.equal(source.items.length,5);assert.equal(source.items.filter(x=>x.kind==='background').length,1);assert.equal(source.items.filter(x=>x.kind==='benefit').length,4);
+  fs.writeFileSync('evidence/benefits-rest.json',JSON.stringify({fields:source.fields,items:source.items,id:source.id},null,2));assert.deepEqual(source.fields.map(x=>x.key),keys,'REST fields');assert.equal(source.items.length,5);assert.equal(source.items.filter(x=>x.kind==='background').length,1);assert.equal(source.items.filter(x=>x.kind==='benefit').length,4);
   await checkOff();
   fs.writeFileSync('evidence/benefits-after.json',JSON.stringify({id:spec.id,fields:source.fields,items:source.items,nativeUI:true,liveBuild:false},null,2));console.log('NATIVE_BENEFITS_BACKGROUND_PASS');
-}finally{await browser.close()}})().catch(e=>{console.error(String(e.message).split('\n')[0]);process.exitCode=1});
+}finally{await browser.close()}})().catch(e=>{console.error(String(e.message).split('\n').slice(0,6).join('\n'),String(e.stack).split('\n').filter(l=>/native-benefits.cjs:\d+/.test(l)).slice(0,2).join('\n'));process.exitCode=1});
