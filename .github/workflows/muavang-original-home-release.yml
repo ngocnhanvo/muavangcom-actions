@@ -36,7 +36,7 @@ jobs:
           def get(path):
               req=urllib.request.Request(root+path,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
               with urllib.request.urlopen(req,timeout=20) as r: return json.load(r)
-          for run in (52902447471,52907082771,52911718973):
+          for run in (52902447471,52907082771,52911718973,52912477598):
               for i in range(100):
                   d=get("runs/"+str(run))
                   if d["status"]=="completed":
@@ -61,7 +61,7 @@ jobs:
           persist-credentials: false
           path: release-source
       - name: Verify Astro main is exact accepted source
-        run: test "$(git -C release-source rev-parse HEAD)" = 74d4eb981b6b1bd70aa9d67aeda441d3c9a78dc2
+        run: test "$(git -C release-source rev-parse HEAD)" = 6347440e180339837c191420ee1581973f94f6b1
       - uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/design-showcase
