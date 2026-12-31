@@ -1,0 +1,77 @@
+name: MuaVang original homepage actual public QA (no deployment)
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-original-home-public-qa.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: muavang-original-home-public-qa
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      MV_PRODUCTION_QA: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/design-showcase
+          ref: 14653fb9dd318eed02da30c16b63ee41cc86e3cb
+          persist-credentials: false
+          path: reference
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0 axe-core@4.14.1
+          npx playwright install chromium
+      - name: Verify deployed source and root/alias
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p evidence
+          python3 - <<'PY'
+          import urllib.request,json,time,os,socket
+          from html.parser import HTMLParser
+          req=urllib.request.Request('https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/runs/52913653219',headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json'})
+          with urllib.request.urlopen(req,timeout=20) as r: d=json.load(r)
+          assert d['status']=='completed' and d['conclusion']=='success'
+          class Mounts(HTMLParser):
+              def __init__(self): super().__init__(); self.ids=[]
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if 'data-tablepress-preview' in a: self.ids.append(a['data-tablepress-preview'])
+          expected=json.load(open('harness/mv-original-home/reference-manifest.json'))['order']
+          for suffix in ('/','/trang-chu'):
+              for i in range(3):
+                  try:
+                      req=urllib.request.Request('https://muavang.ap.vn'+suffix,headers={'User-Agent':'Mozilla/5.0 Chrome/130.0.0.0 Safari/537.36'})
+                      with urllib.request.urlopen(req,timeout=45) as r:
+                          assert r.status==200
+                          p=Mounts();p.feed(r.read().decode())
+                      assert [x for x in p.ids if x in expected]==expected, (suffix,p.ids)
+                      print('PUBLIC_MOUNTS_PASS',suffix)
+                      break
+                  except (TimeoutError,socket.timeout,urllib.error.URLError):
+                      if i==2: raise
+                      time.sleep(5)
+          PY
+          python3 -m http.server 4322 --bind 127.0.0.1 --directory reference/mua-vang-goc >/tmp/mv-reference.log 2>&1 &
+      - name: Actual production browser and menu, seven widths
+        run: node harness/mv-original-home/browser-qa.cjs
+      - name: Actual authenticated production Builder read-only and cancel
+        if: always()
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node harness/mv-original-home/builder-final.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-home-public-evidence
+          path: evidence/
+          retention-days: 14
