@@ -1,0 +1,35 @@
+name: Original homepage source checks (no deploy)
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-original-home-source-check.yml']
+permissions:
+  contents: read
+concurrency:
+  group: muavang-original-home-source-check
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: 8dde68e55d273198a4002cb417e982e7193b3b6a
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: node --test scripts/original-home-contract.test.mjs
+      - run: node scripts/esc-table-style-contract.mjs
+      - name: Check edited Astro components parse
+        run: |
+          node --input-type=module <<'JS'
+          import {transform} from '@astrojs/compiler'; import fs from 'node:fs'; import assert from 'node:assert/strict';
+          const paths=['src/astro/pages/HomePage.astro','src/astro/tablepress/Home_00.astro',...fs.readdirSync('src/astro/tablepress').filter(n=>n.startsWith('Mv_original_')).map(n=>'src/astro/tablepress/'+n),...fs.readdirSync('src/astro/components/Home').filter(n=>n.startsWith('OriginalHome')).map(n=>'src/astro/components/Home/'+n)];
+          for(const filename of paths){const r=await transform(fs.readFileSync(filename,'utf8'),{filename});const errors=r.diagnostics.filter(d=>d.severity===1);assert.deepEqual(errors,[],filename);console.log('PARSED',filename)}
+          JS
