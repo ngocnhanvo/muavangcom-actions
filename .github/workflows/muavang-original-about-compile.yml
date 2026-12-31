@@ -147,3 +147,5 @@ jobs:
           name: original-about-compile-evidence
           path: evidence/
           retention-days: 14
+
+# Reverify actual replacement of a different existing attachment; same-image no-op is not a Builder defect.
