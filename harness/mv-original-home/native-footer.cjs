@@ -1,0 +1,52 @@
+const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict');
+const spec={id:'pub_original_footer_vi',title:'Footer - Thông tin đăng ký doanh nghiệp',desc:'',data:[['group','label','image','value','href','visible'],['Nhóm','Nhãn','Hình ảnh','Giá trị','Liên kết','Hiển thị'],['responsible','','','Số ĐKKD 0311536347 do Sở KHĐT Tp. HCM cấp ngày 13/02/2012','','1']]};
+const specs=[spec];
+const origin='https://admin.muavang.ap.vn';
+(async()=>{const browser=await chromium.launch();try{
+  const ctx=await browser.newContext({acceptDownloads:true}),p=await ctx.newPage();
+  await p.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded'});
+  await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);
+  await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);
+  await p.locator('#wp-submit').click();
+  await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:45000});
+  async function checkOff(){await p.goto(origin+'/wp-admin/options-general.php?page=esc-live-build',{waitUntil:'commit',timeout:90000});const c=p.locator('input[type=checkbox][name=muavang_live_build_enabled]');await c.waitFor({state:'attached',timeout:60000});assert.equal(await c.isChecked(),false,'Live Build must remain OFF');}
+  await checkOff();
+  let candidates=[];
+  for(let page=1;page<=20;page++){const r=await ctx.request.get(origin+'/wp-json/tablepress/v1/tables/prefix/pub_?per_page=30&page='+page);assert.ok(r.ok(),'public table prefix unavailable');const entries=await r.json();assert.ok(Array.isArray(entries));candidates.push(...entries.filter(t=>String(t.component||'').trim().toLowerCase()==='footerassets'&&!String(t.id).endsWith('_en')));if(page>=Number(r.headers()['x-wp-totalpages']||1))break;if(page===20)throw Error('prefix scan incomplete');}
+  assert.ok(candidates.every(t=>t.id===spec.id)&&candidates.length<=1,'another native footer source exists');
+  async function values(url){await p.goto(origin+url,{waitUntil:'domcontentloaded'});const form=p.locator('#tablepress-page-form');await form.waitFor();await p.waitForTimeout(600);return await form.evaluate(f=>Object.fromEntries([...new FormData(f)].filter(([k,v])=>typeof v==='string').map(([k,v])=>[k,v])))}
+  async function retrieve(id){const v=await values('/wp-admin/admin.php?page=tablepress_export');assert.equal(v.action,'tablepress_export');v['export[format]']='json';v['export[tables_list]']=id;v['export[zip_file]']='false';const res=await ctx.request.post(origin+'/wp-admin/admin-post.php',{form:v,maxRetries:3});let obj;try{obj=JSON.parse((await res.body()).toString());}catch{}return obj?.id===id?obj:null;}
+  const sample=await retrieve('cart_ui_vi');assert(sample&&sample.options&&sample.visibility);
+  const report=[];
+  for(const spec of specs){
+    let table=await retrieve(spec.id);
+    if(!table){
+      const v=await values('/wp-admin/admin.php?page=tablepress_import');assert.equal(v.action,'tablepress_import');
+      const input={id:spec.id,name:spec.title,description:spec.desc,author:sample.author,last_modified:new Date().toISOString().replace('T',' ').slice(0,19),data:spec.data,options:{...sample.options,esc_column_schema:[],use_datatables:false,datatables_sort:false,datatables_filter:false,datatables_paginate:false},visibility:{rows:spec.data.map(()=>1),columns:spec.data[0].map(()=>1)}};
+      const form={...v,'import[source]':'file-upload','import[type]':'add','import[legacy_import]':'false','import[existing_table]':'','import_file_upload[]':{name:spec.id+'.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(input))}};
+      const res=await ctx.request.post(origin+'/wp-admin/admin-post.php',{multipart:form});
+      const url=new URL(res.url());console.log('IMPORT',spec.id,res.status(),url.searchParams.get('message'),url.searchParams.get('table_id'));
+      assert.equal(url.searchParams.get('message'),'success_import','native importer failed');
+      assert.equal(url.searchParams.get('table_id'),spec.id,'native importer generated unexpected ID');
+      table=await retrieve(spec.id);
+    }
+    assert(table,'readback failed '+spec.id);assert.equal(table.name,spec.title);assert.deepEqual(table.data,spec.data,'row mismatch '+spec.id);
+    report.push({id:spec.id,rows:table.data.length,columns:table.data[0].length,verified:true});
+    fs.writeFileSync('evidence/'+spec.id+'.json',JSON.stringify(table,null,2));
+    fs.writeFileSync('evidence/report.json',JSON.stringify(report,null,2));
+  }
+  const nativeEdit='/wp-admin/admin.php?page=tablepress&action=edit&table_id='+spec.id;
+  await p.goto(origin+nativeEdit,{waitUntil:'domcontentloaded',timeout:90000});const component=p.locator('#js_custom_component');await component.waitFor({timeout:30000});
+  if(await component.inputValue()!=='FooterAssets'){
+    await component.selectOption('FooterAssets');
+    const buttons=p.getByRole('button',{name:/^(Save Changes|Lưu thay đổi|Lưu)$/i});
+    const visible=buttons.filter({visible:true});assert.ok(await visible.count(),'native Save Changes unavailable');
+    const saveResponse=p.waitForResponse(r=>r.request().method()==='POST'&&r.request().url().includes('admin-ajax.php')&&String(r.request().postData()||'').includes('action=tablepress_save_table'),{timeout:45000});
+    await visible.first().click();assert.ok((await saveResponse).ok(),'native save HTTP failed');
+  }
+  let source;for(let i=0;i<12;i++){const res=await ctx.request.get(origin+'/wp-json/tablepress/v1/table/'+spec.id+'?_='+Date.now());if(res.ok()){source=await res.json();if(source.component==='FooterAssets')break;}await p.waitForTimeout(1000);}
+  assert.equal(source?.component,'FooterAssets','component did not persist');assert.equal(source.id,spec.id);assert.deepEqual(source.fields.map(x=>x.key),spec.data[0]);assert.deepEqual(source.items.map(x=>spec.data[0].map(k=>x[k])),spec.data.slice(2));
+  await p.goto(origin+nativeEdit,{waitUntil:'domcontentloaded',timeout:90000});await component.waitFor();assert.equal(await component.inputValue(),'FooterAssets');
+  await checkOff();
+  fs.writeFileSync('evidence/native-footer.json',JSON.stringify({id:source.id,component:source.component,fields:source.fields,items:source.items,liveBuild:false,nativeUI:true},null,2));console.log('NATIVE_FOOTER_READBACK_PASS');
+}finally{await browser.close()}})().catch(e=>{console.error(String(e.message).split('\n')[0]);process.exitCode=1});

@@ -1,0 +1,80 @@
+name: Native global FooterAssets release and exact CMS source
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-original-home-footer-native.yml']
+permissions:
+  contents: read
+concurrency:
+  group: muavang-wp-php-release
+  cancel-in-progress: false
+jobs:
+  footer-native:
+    if: github.repository == 'ngocnhanvo/muavangcom-actions' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-php
+          ref: 3b844d8644ce8ebdfcc85199e4817cba67abd0cf
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: source-php
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-php
+          ref: ad4ce64c03341df70f1b05e7197aabb70dc39300
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: before-php
+          persist-credentials: false
+      - name: Recheck native tests before narrow PHP release
+        run: |
+          set -euo pipefail
+          php -l source-php/wp-content/themes/vibe-code-theme/inc/tablepress/index.php
+          php source-php/tests/muavang-footer-component.test.php
+          php source-php/wp-content/plugins/esc-visual-builder/tests/shared-footer-assets-source.test.php
+      - name: Deploy only tested native metadata file by existing protected FTPS release mechanism
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p='wp-content/themes/vibe-code-theme/inc/tablepress/index.php'
+          s=Path('scripts/muavang-php-live-release.py').read_text()
+          s,n=re.subn(r'(?ms)^FILES = \(.*?^\)', 'FILES = ('+repr(p)+',)',s)
+          assert n==1
+          s,n=re.subn(r'(?ms)^    # Existing MuaVang.*?^    # Fail before touching files', '    # Fail before touching files',s)
+          assert n==1
+          target='        digest=hashlib.sha256(b).hexdigest()'
+          assert s.count(target)==1
+          s=s.replace(target,target+'\n        assert exists(name), "Native PHP file missing"\n        previous=hashlib.sha256((Path("before-php")/rel).read_bytes()).hexdigest()\n        assert remote_hash(name) in (previous,digest), "Remote PHP differs from approved source; no write"')
+          exec(compile(s,'narrow-existing-release','exec'))
+          PY
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+          npx playwright install chromium
+      - name: Native import, Save Changes, and global footer readback without build
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          mkdir -p evidence
+          node harness/mv-original-home/native-footer.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-footer-cms-readback
+          path: evidence/
+          retention-days: 14
