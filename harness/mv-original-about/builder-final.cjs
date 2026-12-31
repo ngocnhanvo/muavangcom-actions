@@ -38,7 +38,15 @@ fs.mkdirSync(out,{recursive:true});const results=[];let errors=0;
   const pageTitle=main.locator('h1[data-esc-vb-page-field="post_title"]');
   await pageTitle.click();
   assert.equal(await pageTitle.evaluate(e=>getComputedStyle(e).outlineColor),'rgb(37, 99, 235)');
-  results.push({kind:'page-title',selected:true});
+  const panel=p.locator('#esc-vb-page-fields'),pageInput=panel.locator('#esc-vb-page-field-value');
+  await pageInput.waitFor();await p.waitForFunction(()=>{const i=document.querySelector('#esc-vb-page-field-value');return i&&!i.disabled&&i.value==='Giới thiệu'},{},{timeout:15000});
+  results.push({kind:'page-title',selected:true,sourceReadback:true});
+  for(const [field,expected] of [['seo_title','Giới thiệu | Mùa Vàng'],['seo_description','Tìm hiểu Công ty Cổ phần Giống Cây Trồng Mùa Vàng, sứ mệnh, giá trị cốt lõi, đội ngũ sáng lập và những dấu mốc phát triển.']]){
+    await panel.locator('select').selectOption(field);
+    await p.waitForFunction(({expected})=>{const i=document.querySelector('#esc-vb-page-field-value');return i&&!i.disabled&&i.value===expected},{expected},{timeout:15000});
+    await pageInput.fill(expected+' QA');await panel.getByRole('button',{name:'Hủy thay đổi'}).click();assert.equal(await pageInput.inputValue(),expected);
+    results.push({kind:'page-seo',field,sourceReadback:true,draftCancel:true});
+  }
   const caption=p.locator('#esc-vb-image-caption'),choose=p.locator('#esc-vb-image-choose');
   let modalStates=new Set();
   for(const t of state){
@@ -105,6 +113,14 @@ fs.mkdirSync(out,{recursive:true});const results=[];let errors=0;
         await p.waitForFunction(({row,field})=>{const select=document.querySelector('#esc-vb-edit-row');return select&&select.getBoundingClientRect().height>0&&[row+':'+field,row,field].includes(select.value)},f,{timeout:8000});
         const selected=await root.locator('[data-esc-builder-selected]').evaluateAll(ns=>ns.some(e=>getComputedStyle(e).outlineColor==='rgb(37, 99, 235)'));
         assert.ok(selected,'Missing text outline');r.selected=true;
+        if(f.field==='description'){
+          await p.waitForFunction(()=>{const i=document.querySelector('.esc-vb-direct-rich-editor textarea');const e=i&&window.tinymce?.get(i.id);return e?.initialized&&e.getBody()?.textContent?.trim()},{},{timeout:15000});
+          const original=await p.evaluate(()=>{const i=document.querySelector('.esc-vb-direct-rich-editor textarea');return window.tinymce.get(i.id).getContent()});
+          await p.evaluate(()=>{const i=document.querySelector('.esc-vb-direct-rich-editor textarea');const e=window.tinymce.get(i.id);e.setContent(e.getContent()+'<p>QA draft only</p>');e.fire('change')});
+          await p.waitForFunction(()=>!document.querySelector('#esc-vb-edit-save')?.disabled,{},{timeout:10000});
+          await p.locator('#esc-vb-edit-cancel').click();r.advancedEditor=true;r.draftCancel=true;
+          assert(original.trim());
+        }
       }catch(e){r.error=String(e.message).split('\n')[0].slice(0,160);console.log('TEXT_FAILURE',t.id,r.row,r.field,r.error);errors++}
       results.push(r);
     }
