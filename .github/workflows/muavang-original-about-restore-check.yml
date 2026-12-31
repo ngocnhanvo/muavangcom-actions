@@ -63,7 +63,7 @@ jobs:
            if(JSON.stringify(schema)!==JSON.stringify(old)){
              assert(Array.isArray(old)&&old.length===0,'Refuse non-legacy schema migration');
              assert.equal(schema.version,1);assert.deepEqual(schema.columns.map(x=>x.key),before.data[0]);
-             assert(schema.columns.every(x=>x.input_type==='auto'&&/^c_[a-f0-9]{28}$/.test(x.column_id)));
+             assert(schema.columns.every(x=>x.input_type==='auto'&&/^c_[a-f0-9]{32}$/.test(x.column_id)));
              assert.equal(new Set(schema.columns.map(x=>x.column_id)).size,before.data[0].length);
              assert.equal(current.data[row][col],'','Only accept native schema initialization after exact empty-cell restoration');
            }
