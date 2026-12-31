@@ -521,7 +521,21 @@ for(const [id,list] of Object.entries(changes)){
   const ack=p.waitForResponse(r=>r.url().includes('/wp-admin/admin-ajax.php')&&r.request().method()==='POST'&&/tablepress.*save|save.*tablepress/i.test(r.request().postData()||''),{timeout:45000});
   await save.click();const res=await ack;assert(res.ok(),id+' save failed');await p.waitForTimeout(1500);
  }
- const after=await retrieve(id);fs.writeFileSync('evidence/after-'+id+'.json',JSON.stringify(after,null,2));assert.deepEqual(after.data,expected,id+' unexpected native data changed');assert.deepEqual(after.visibility,old.visibility);assert.deepEqual(after.options?.esc_column_schema,old.options?.esc_column_schema,id+' schema changed');
+ const after=await retrieve(id);fs.writeFileSync('evidence/after-'+id+'.json',JSON.stringify(after,null,2));assert.deepEqual(after.data,expected,id+' unexpected native data changed');assert.deepEqual(after.visibility,old.visibility);const beforeSchema=old.options?.esc_column_schema,afterSchema=after.options?.esc_column_schema;
+ if(!updates.length || (beforeSchema && !Array.isArray(beforeSchema))) {
+   assert.deepEqual(afterSchema,beforeSchema,id+' existing schema changed');
+ } else if(!beforeSchema || (Array.isArray(beforeSchema)&&beforeSchema.length===0)) {
+   // The native editor initializes stable column IDs on first save of a legacy table.
+   if(!same(beforeSchema,afterSchema)){
+     assert.equal(afterSchema.version,1,id+' unexpected schema version');
+     assert.deepEqual(afterSchema.columns.map(c=>c.key),old.data[0],id+' generated schema key mismatch');
+     assert(afterSchema.columns.every(c=>c.input_type==='auto'&&/^c_[a-f0-9]+$/.test(c.column_id)),id+' invalid generated schema');
+     assert.equal(new Set(afterSchema.columns.map(c=>c.column_id)).size,old.data[0].length,id+' duplicate column IDs');
+     console.log('NATIVE_SCHEMA_INITIALIZED',id,afterSchema.columns.length);
+   }
+ } else {assert.deepEqual(afterSchema,beforeSchema,id+' schema changed');}
+ const stripSchema=o=>{const x={...o};delete x.esc_column_schema;return x;};
+ assert.deepEqual(stripSchema(after.options),stripSchema(old.options),id+' other options changed');
  const d=await getPublic(id);for(const c of list)assert.equal(d.items[c.row][c.field],c.new,id+' public CMS readback');
  report.push({id,changed:updates.length,verified:list.length});fs.writeFileSync('evidence/cms-report.json',JSON.stringify(report,null,2));console.log('NATIVE_TABLE_LINKS',id,updates.length,list.length);
 }
