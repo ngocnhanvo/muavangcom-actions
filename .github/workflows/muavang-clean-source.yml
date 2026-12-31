@@ -35,7 +35,7 @@ jobs:
               if not (b/p).exists():
                   print('SKIP absent generic path',p); continue
               dest=t/p; dest.parent.mkdir(parents=True,exist_ok=True)
-              s=(b/p).read_text().replace('templateLiveSsg','muaVangLiveSsg').replace('templateMiniSsg','muaVangMiniSsg').replace('template-live','muavang-live').replace('TemplateLive','MuaVangLive')
+              s=(b/p).read_text().replace('templateLiveSsg','muaVangLiveSsg').replace('templateMiniSsg','muaVangMiniSsg').replace('template-live','muavang-live').replace('TemplateLive','MuaVangLive').replace('template-article-image-skeleton','muavang-article-image-skeleton')
               dest.write_text(s)
           shutil.rmtree(t/'src/astro/components/MuaVangReference')
           for p in list(t.glob('src/astro/tablepress/Mv_*.astro')) + [t/x for x in ['src/astro/components/MuaVangPolicyHero.astro','src/astro/components/MuaVangPublicPageHero.astro','src/astro/pages/MuaVangPublicPage.astro','src/lib/wordpress/mvReference.ts','src/lib/wordpress/mvReferenceEditorial.test.ts']]:
@@ -90,8 +90,33 @@ jobs:
         run: pnpm install --frozen-lockfile
       - working-directory: target
         run: pnpm exec vitest run --exclude '**/*.node.test.mjs' --exclude 'src/lib/wordpress/builderInfoBindings.test.mjs'
-      - working-directory: target
+      - if: always()
+        working-directory: target
         run: node --test tests/*.node.test.mjs tests/muavang-live-build.test.mjs src/lib/wordpress/builderInfoBindings.test.mjs
+      - name: Verify Astro syntax and removed design imports
+        working-directory: target
+        run: |
+          node --input-type=module <<'JS'
+          import {createRequire} from 'node:module';
+          import fs from 'node:fs';
+          import cp from 'node:child_process';
+          const require=createRequire(import.meta.url);
+          const compiler=createRequire(require.resolve('astro/package.json'))('@astrojs/compiler');
+          const files=cp.execSync('git diff --name-only --diff-filter=AM',{encoding:'utf8'}).trim().split('\n').filter(x=>x.endsWith('.astro'));
+          for(const file of files){const r=await compiler.transform(fs.readFileSync(file,'utf8'),{filename:file});if(r.diagnostics.some(x=>x.severity===1))throw new Error(file+' '+JSON.stringify(r.diagnostics));}
+          console.log('ASTRO_COMPILE_OK',files.length);
+          JS
+          if git grep -n -E 'MuaVangReference|MuaVangPublicPage|MuaVangPolicyHero|mvReference|mv_(ref|sub|about)_' -- src ':!*.test.*' | grep -v '^[[:space:]]*
+        working-directory: target
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git switch -c clean-base-20261231
+          git add -A
+          git commit -m "Prepare clean generic Mua Vang foundation, retain reusable services"
+          git push origin HEAD:refs/heads/clean-base-20261231
+          git rev-parse HEAD
+; then exit 1; fi
       - name: Save tested candidate only
         working-directory: target
         run: |
