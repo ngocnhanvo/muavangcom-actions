@@ -38,12 +38,21 @@ const origin='https://admin.muavang.ap.vn';
     const u=new URL(r.url());assert.equal(u.searchParams.get('message'),'success_import');assert.equal(u.searchParams.get('table_id'),spec.id);
     table=await retrieve(spec.id);fs.writeFileSync('evidence/benefits-imported.json',JSON.stringify(table,null,2));fs.writeFileSync('evidence/benefits-expected.json',JSON.stringify(expected,null,2));assert.deepEqual(table.data,expected,'native import rows');
   }else{
-    assert.deepEqual(table.data[0],keys);assert.equal(table.data.length,7);
+    assert.ok(JSON.stringify(table.data[0])===JSON.stringify(keys)||JSON.stringify(table.data[0])===JSON.stringify(['','title','link','kind']),'unexpected imported columns');assert.equal(table.data.length,7);
     assert.deepEqual(table.data.slice(2,6).map(r=>r[1]),manifest.benefits.rows.map(r=>r.title));assert.equal(table.data[6][3],'background');
   }
-  const expected=table.data;
+  const expected=table.data.map(row=>row.slice());
+  const fixHeader=expected[0][0]==='';
+  if(fixHeader)expected[0][0]='image';
   await p.goto(origin+edit,{waitUntil:'domcontentloaded',timeout:90000});await meta.waitFor();
-  if(await meta.inputValue()){
+  if(fixHeader){
+    await p.waitForFunction(()=>typeof tp!=='undefined'&&tp.editor&&tp.editor.options?.data?.[0],{},{timeout:30000});
+    const before=await p.evaluate(()=>tp.editor.options.data.map(row=>row.slice()));
+    assert.equal(before[0][0],'');assert.deepEqual(before.slice(1),expected.slice(1));
+    await p.evaluate(()=>tp.editor.setValueFromCoords(0,0,'image'));
+    assert.equal(await p.evaluate(()=>tp.editor.options.data[0][0]),'image');
+  }
+  if(fixHeader||await meta.inputValue()){
     await meta.fill('');
     const response=p.waitForResponse(r=>r.request().method()==='POST'&&r.request().url().includes('admin-ajax.php')&&String(r.request().postData()||'').includes('action=tablepress_save_table'),{timeout:45000});
     await p.getByRole('button',{name:/^(Save Changes|Lưu thay đổi|Lưu)$/i}).filter({visible:true}).first().click();assert.ok((await response).ok());
