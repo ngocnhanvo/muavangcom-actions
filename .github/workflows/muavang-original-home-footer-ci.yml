@@ -1,0 +1,47 @@
+name: Native footer component source check (no deployment)
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-original-home-footer-ci.yml']
+permissions:
+  contents: read
+concurrency:
+  group: muavang-original-footer-source-check
+  cancel-in-progress: false
+jobs:
+  fixture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-php
+          ref: 3b844d8644ce8ebdfcc85199e4817cba67abd0cf
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: source-php
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: 43ded70ba93156f3b26485f53127b5d528244190
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: app
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - name: PHP native save and existing contracts
+        run: |
+          set -euo pipefail
+          php -l source-php/wp-content/themes/vibe-code-theme/inc/tablepress/index.php
+          php source-php/tests/muavang-footer-component.test.php
+          php source-php/wp-content/plugins/esc-table/tests/column-schema.test.php
+          php source-php/wp-content/plugins/esc-visual-builder/tests/shared-footer-assets-source.test.php
+      - run: pnpm --dir app install --frozen-lockfile
+      - name: Validate exact transformed footer row identity
+        run: |
+          cd app
+          pnpm exec vitest run src/lib/wordpress/tablepress/footerAssets.test.ts src/lib/wordpress/builderFooterAssetsSnapshot.test.ts
