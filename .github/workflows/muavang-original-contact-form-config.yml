@@ -111,8 +111,11 @@ jobs:
               assert.deepEqual(await p.evaluate(()=>tp.editor.options.data.map(r=>r.slice())),expected);
               const pending=p.waitForResponse(r=>r.request().method()==='POST'&&r.url().includes('admin-ajax.php')&&String(r.request().postData()||'').includes('action=tablepress_save_table'),{timeout:45000});
               await p.getByRole('button',{name:/^(Save Changes|Lưu thay đổi|Lưu)$/i}).filter({visible:true}).first().click();const saved=await pending;assert(saved.ok());assert.equal((await saved.json()).success,true);
-              const reread=await retrieve();assert.deepEqual(reread.data,expected);assert.deepEqual(reread.options.esc_column_schema,table.options.esc_column_schema);
+              const reread=await retrieve();assert.deepEqual(reread.data,expected);if(table.options.esc_column_schema?.columns?.length)assert.deepEqual(reread.options.esc_column_schema,table.options.esc_column_schema);
             }
+            const finalTable=await retrieve(),spec=JSON.parse(fs.readFileSync('harness/mv-original-contact/reference-manifest.json','utf8')).specs[1],expectedRows=[spec.keys,spec.labels,...spec.rows.map(x=>x.slice())];expectedRows[2][4]=String(id);
+            assert.deepEqual(finalTable.data,expectedRows,'complete native table readback mismatch');
+            const columns=finalTable.options.esc_column_schema?.columns;assert(Array.isArray(columns)&&columns.length===spec.keys.length,'native stable column IDs missing');assert.deepEqual(columns.map(c=>c.key),spec.keys);assert.equal(new Set(columns.map(c=>c.column_id)).size,columns.length);assert.deepEqual((await retrieve()).options.esc_column_schema,finalTable.options.esc_column_schema,'native column IDs not stable');
             const report={id,fieldContract:'name and phone and message required; email and subject optional',nativeTurnstileActive:true,newsletterSeparate:true,recipientPreserved:true,mail2Disabled:true,mailTagsVerified:true,noEmailSent:true,formSha256:crypto.createHash('sha256').update(tags).digest('hex')};
             fs.writeFileSync('evidence/form-contract.json',JSON.stringify(report,null,2));console.log('CONTACT_FORM_CONTRACT',JSON.stringify(report));
           }finally{await browser.close()}})().catch(e=>{console.error(String(e.message).slice(0,500),String(e.stack||'').split('\n').filter(x=>/\[stdin\]/.test(x)).slice(0,2).join(' '));process.exitCode=1});
