@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/muavangcom-astro
-          ref: 9d983188948d634b00e0faee1e60dc7e91a83737
+          ref: 4006300f1d9232fa341cf9f17eba005e0bdd511e
           token: ${{ secrets.SOURCE_REPO_PAT }}
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -98,7 +98,7 @@ jobs:
               const s=[...document.querySelectorAll('[data-home-slider]')].find(e=>e.getBoundingClientRect().width>0);
               const stage=s?.querySelector('.mv-jssor-stage'),native=s?.querySelector('[data-esc-builder-slide-host]');
               const rect=e=>e?{x:e.getBoundingClientRect().x,y:e.getBoundingClientRect().y,width:e.getBoundingClientRect().width,height:e.getBoundingClientRect().height}:null;
-              return {font:getComputedStyle(document.body).fontFamily,fonts:[...document.fonts].map(f=>({family:f.family,status:f.status})),stage:rect(stage),slider:rect(s),nativeHidden:native?.style.visibility,status:s?.querySelector('[data-slider-status]')?.textContent,scrollOverflow:document.documentElement.scrollWidth>innerWidth,header:rect(document.querySelector('#main-header')),cart:rect(document.querySelector('.js-cart-navigation')),hero:rect(s),heading:rect(document.querySelector('.mv-original-heading')),headingBorder:getComputedStyle(document.querySelector('.mv-original-heading')).borderBottomWidth,video:rect(document.querySelector('[data-original-video-panel]:not(.hidden) img')),footer:rect(document.querySelector('.mv-original-footer-layout')),menuItems:[...document.querySelectorAll('#desktop-menu > ul > li')].map(rect),newsletter:rect(document.querySelector('[data-esc-builder-component="mv_original_newsletter"]')),videos:rect(document.querySelector('[data-esc-builder-component="mv_original_videos"]')),pageHeight:document.documentElement.scrollHeight}
+              return {font:getComputedStyle(document.body).fontFamily,fonts:[...document.fonts].map(f=>({family:f.family,status:f.status})),stage:rect(stage),slider:rect(s),nativeHidden:native?.style.visibility,status:s?.querySelector('[data-slider-status]')?.textContent,scrollOverflow:document.documentElement.scrollWidth>innerWidth,header:rect(document.querySelector('#main-header')),cart:rect(document.querySelector('.js-cart-navigation')),hero:rect(s),heading:rect(document.querySelector('.mv-original-heading')),headingBorder:getComputedStyle(document.querySelector('.mv-original-heading')).borderBottomWidth,video:rect(document.querySelector('[data-original-video-panel]:not(.hidden) img')),footer:rect(document.querySelector('.mv-original-footer-layout')),menuItems:[...document.querySelectorAll('#desktop-menu > ul > li')].map(rect),newsletter:rect(document.querySelector('[data-esc-builder-component="mv_original_newsletter"]')),videos:rect(document.querySelector('[data-esc-builder-component="mv_original_videos"]')),sectionY:Object.fromEntries([...document.querySelectorAll(".mv-original-grid > [data-esc-builder-component]")].map(el=>[el.getAttribute("data-esc-builder-component"),el.getBoundingClientRect().y])),pageHeight:document.documentElement.scrollHeight}
             });
             await page.screenshot({path:'evidence/actual-'+width+'-top.png'});
             const before=rendered.status;
@@ -141,7 +141,7 @@ jobs:
           fs.writeFileSync('evidence/browser-results.json',JSON.stringify(checks,null,2));
           console.log(JSON.stringify(checks,null,2));
           await browser.close();
-          if(checks.some(c=>!c.stageReady||c.before===c.after||c.errors.length||c.refError||c.rendered.scrollOverflow||!/UTM/i.test(c.rendered.font)||c.rendered.nativeHidden!=='hidden'||c.interactions.error||(c.width<=960?(!c.interactions.sticky||!c.interactions.drawer||!c.interactions.escape):!c.interactions.hover)||Math.abs(c.rendered.video?.height-374)>1||(c.width<=460&&c.rendered.headingBorder!=='2px')||(c.width>=604&&Math.abs(c.rendered.newsletter?.y-c.rendered.videos?.y)>2)))process.exitCode=1;
+          if(checks.some(c=>!c.stageReady||c.before===c.after||c.errors.length||c.refError||c.rendered.scrollOverflow||!/UTM/i.test(c.rendered.font)||c.rendered.nativeHidden!=='hidden'||c.interactions.error||(c.width<=960?(!c.interactions.sticky||!c.interactions.drawer||!c.interactions.escape):!c.interactions.hover)||Math.abs(c.rendered.video?.height-374)>1||(c.width<=460&&c.rendered.headingBorder!=='2px')||(c.width>=604&&Math.abs(c.rendered.newsletter?.y-c.rendered.videos?.y)>2)||(c.width<=960&&["home_00","mv_original_seeds","mv_original_products","mv_original_news","mv_original_services","mv_original_newsletter","mv_original_benefits"].some((k,i,a)=>i>0&&!(c.rendered.sectionY[k]>c.rendered.sectionY[a[i-1]])))))process.exitCode=1;
           JS
       - uses: actions/upload-artifact@v4
         if: always()
