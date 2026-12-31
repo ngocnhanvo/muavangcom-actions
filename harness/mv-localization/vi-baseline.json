@@ -1,0 +1,2830 @@
+{
+  "pages": [
+    {
+      "id": 83094,
+      "slug": "kien-thuc-nha-nong",
+      "title": "Kiến thức nhà nông",
+      "content": "",
+      "acf": {
+        "action": "PostsPage",
+        "key": "ssr-posts",
+        "product_lang": {
+          "value": "vi",
+          "label": "Tiếng Việt"
+        },
+        "origin_page_id": "",
+        "cssmore": ""
+      },
+      "seo": "Thông tin và kiến thức canh tác dành cho nhà nông từ Mùa Vàng.",
+      "parent": 0
+    },
+    {
+      "id": 83092,
+      "slug": "tin-tuc",
+      "title": "Tin tức",
+      "content": "",
+      "acf": {
+        "action": "PostsPage",
+        "key": "ssr-posts",
+        "product_lang": {
+          "value": "vi",
+          "label": "Tiếng Việt"
+        },
+        "origin_page_id": "",
+        "cssmore": ""
+      },
+      "seo": "Tin tức Mùa Vàng về giống cây trồng, sản phẩm và hoạt động nông nghiệp.",
+      "parent": 0
+    },
+    {
+      "id": 83080,
+      "slug": "san-pham",
+      "title": "Sản phẩm",
+      "content": "",
+      "acf": {
+        "action": "ProductsSSRPage",
+        "key": "ssr-products",
+        "product_lang": {
+          "value": "vi",
+          "label": "Tiếng Việt"
+        },
+        "origin_page_id": "",
+        "cssmore": ""
+      },
+      "seo": "Danh mục hạt giống, phân bón và sản phẩm nông nghiệp của Mùa Vàng.",
+      "parent": 0
+    },
+    {
+      "id": 83070,
+      "slug": "viec-lam",
+      "title": "Việc làm",
+      "content": "",
+      "acf": {
+        "action": "PostsPage",
+        "key": "ssr-posts",
+        "product_lang": {
+          "value": "vi",
+          "label": "Tiếng Việt"
+        },
+        "origin_page_id": "",
+        "cssmore": ""
+      },
+      "seo": "Mùa Vàng chào đón ứng viên có năng lực, quan tâm đến phát triển nghề nghiệp trong lĩnh vực giống cây trồng và nông nghiệp.",
+      "parent": 0
+    },
+    {
+      "id": 83060,
+      "slug": "dich-vu-cham-soc-cay-bonsai",
+      "title": "Dịch vụ chăm sóc cây cảnh",
+      "content": "<div class=\"tablepress-preview-wrap mceNonEditable\" data-table-id=\"mv_original_service_list_vi\"><img id=\"tablepress-img-mv_original_service_list_vi\" class=\"tablepress-attached-image mceNonEditable\" xml=\"lang\" src=\"/wp-json/api/image/tablepress?id=mv_original_service_list_vi\" alt=\"Hình ảnh cho table mv_original_service_list_vi\" width=\"300\" height=\"200\" data-table-id=\"mv_original_service_list_vi\" /><span class=\"tablepress-preview-badge\">[table id=mv_original_service_list_vi /]</span></div>",
+      "acf": {
+        "action": "OriginalServicesPage",
+        "key": "service-dich-vu-cham-soc-cay-bonsai",
+        "product_lang": {
+          "value": "vi",
+          "label": "Tiếng Việt"
+        },
+        "origin_page_id": "",
+        "cssmore": ""
+      },
+      "seo": "Chăm sóc cây xanh, sân vườn và tiểu cảnh: tưới nước, cắt tỉa, vệ sinh, bón phân và phòng ngừa sâu bệnh.",
+      "parent": 0
+    },
+    {
+      "id": 83058,
+      "slug": "truyen-thong-khuyen-nong",
+      "title": "Khuyến nông – Truyền thông kỹ thuật nông nghiệp",
+      "content": "<div class=\"tablepress-preview-wrap mceNonEditable\" data-table-id=\"mv_original_service_list_vi\"><img id=\"tablepress-img-mv_original_service_list_vi\" class=\"tablepress-attached-image mceNonEditable\" xml=\"lang\" src=\"/wp-json/api/image/tablepress?id=mv_original_service_list_vi\" alt=\"Hình ảnh cho table mv_original_service_list_vi\" width=\"300\" height=\"200\" data-table-id=\"mv_original_service_list_vi\" /><span class=\"tablepress-preview-badge\">[table id=mv_original_service_list_vi /]</span></div>",
+      "acf": {
+        "action": "OriginalServicesPage",
+        "key": "service-truyen-thong-khuyen-nong",
+        "product_lang": {
+          "value": "vi",
+          "label": "Tiếng Việt"
+        },
+        "origin_page_id": "",
+        "cssmore": ""
+      },
+      "seo": "Thông tin khuyến nông về tình hình mùa vụ, sâu bệnh và các khuyến cáo kỹ thuật bảo vệ cây trồng.",
+      "parent": 0
+    },
+    {
+      "id": 83056,
+      "slug": "sach-nong-nghiep",
+      "title": "Sách khoa học kỹ thuật nông nghiệp",
+      "content": "<div class=\"tablepress-preview-wrap mceNonEditable\" data-table-id=\"mv_original_service_list_vi\"><img id=\"tablepress-img-mv_original_service_list_vi\" class=\"tablepress-attached-image mceNonEditable\" xml=\"lang\" src=\"/wp-json/api/image/tablepress?id=mv_original_service_list_vi\" alt=\"Hình ảnh cho table mv_original_service_list_vi\" width=\"300\" height=\"200\" data-table-id=\"mv_original_service_list_vi\" /><span class=\"tablepress-preview-badge\">[table id=mv_original_service_list_vi /]</span></div>",
+      "acf": {
+        "action": "OriginalServicesPage",
+        "key": "service-sach-nong-nghiep",
+        "product_lang": {
+          "value": "vi",
+          "label": "Tiếng Việt"
+        },
+        "origin_page_id": "",
+        "cssmore": ""
+      },
+      "seo": "Tài liệu, sách tham khảo về khoa học và kỹ thuật nông nghiệp dành cho người quan tâm đến trồng trọt.",
+      "parent": 0
+    },
+    {
+      "id": 83054,
+      "slug": "tu-van-khoa-hoc",
+      "title": "Tư vấn khoa học nông nghiệp",
+      "content": "<div class=\"tablepress-preview-wrap mceNonEditable\" data-table-id=\"mv_original_service_list_vi\"><img id=\"tablepress-img-mv_original_service_list_vi\" class=\"tablepress-attached-image mceNonEditable\" xml=\"lang\" src=\"/wp-json/api/image/tablepress?id=mv_original_service_list_vi\" alt=\"Hình ảnh cho table mv_original_service_list_vi\" width=\"300\" height=\"200\" data-table-id=\"mv_original_service_list_vi\" /><span class=\"tablepress-preview-badge\">[table id=mv_original_service_list_vi /]</span></div>",
+      "acf": {
+        "action": "OriginalServicesPage",
+        "key": "service-tu-van-khoa-hoc",
+        "product_lang": {
+          "value": "vi",
+          "label": "Tiếng Việt"
+        },
+        "origin_page_id": "",
+        "cssmore": ""
+      },
+      "seo": "Tư vấn về khoa học nông nghiệp, giống cây trồng và các vấn đề kỹ thuật trong quá trình canh tác.",
+      "parent": 0
+    },
+    {
+      "id": 83052,
+      "slug": "dich-vu",
+      "title": "Dịch vụ",
+      "content": "<div class=\"tablepress-preview-wrap mceNonEditable\" data-table-id=\"mv_original_service_list_vi\"><img id=\"tablepress-img-mv_original_service_list_vi\" class=\"tablepress-attached-image mceNonEditable\" xml=\"lang\" src=\"/wp-json/api/image/tablepress?id=mv_original_service_list_vi\" alt=\"Hình ảnh cho table mv_original_service_list_vi\" width=\"300\" height=\"200\" data-table-id=\"mv_original_service_list_vi\" /><span class=\"tablepress-preview-badge\">[table id=mv_original_service_list_vi /]</span></div>",
+      "acf": {
+        "action": "OriginalServicesPage",
+        "key": "services",
+        "product_lang": {
+          "value": "vi",
+          "label": "Tiếng Việt"
+        },
+        "origin_page_id": "",
+        "cssmore": ""
+      },
+      "seo": "Tư vấn khoa học, sách kỹ thuật nông nghiệp, khuyến nông và chăm sóc cây cảnh.",
+      "parent": 0
+    },
+    {
+      "id": 83040,
+      "slug": "lien-he",
+      "title": "Liên hệ",
+      "content": "<div class=\"tablepress-preview-wrap mceNonEditable\" data-table-id=\"mv_original_contact_details_vi\"><img id=\"tablepress-img-mv_original_contact_details_vi\" class=\"tablepress-attached-image mceNonEditable\" xml=\"lang\" src=\"/wp-json/api/image/tablepress?id=mv_original_contact_details_vi\" alt=\"Hình ảnh cho table mv_original_contact_details_vi\" width=\"300\" height=\"200\" data-table-id=\"mv_original_contact_details_vi\" /><span class=\"tablepress-preview-badge\">[table id=mv_original_contact_details_vi /]</span></div>\r\n<div class=\"tablepress-preview-wrap mceNonEditable\" data-table-id=\"mv_original_contact_form_vi\"><img id=\"tablepress-img-mv_original_contact_form_vi\" class=\"tablepress-attached-image mceNonEditable\" xml=\"lang\" src=\"/wp-json/api/image/tablepress?id=mv_original_contact_form_vi\" alt=\"Hình ảnh cho table mv_original_contact_form_vi\" width=\"300\" height=\"200\" data-table-id=\"mv_original_contact_form_vi\" /><span class=\"tablepress-preview-badge\">[table id=mv_original_contact_form_vi /]</span></div>",
+      "acf": {
+        "action": "OriginalContactPage",
+        "key": "contact",
+        "product_lang": {
+          "value": "vi",
+          "label": "Tiếng Việt"
+        },
+        "origin_page_id": "",
+        "cssmore": ""
+      },
+      "seo": "Liên hệ Mùa Vàng để được tư vấn giống cây trồng, kỹ thuật canh tác, đặt hàng và hợp tác phân phối. Gửi lời nhắn hoặc liên hệ qua điện thoại, Zalo và email.",
+      "parent": 0
+    },
+    {
+      "id": 83033,
+      "slug": "gioi-thieu",
+      "title": "Giới thiệu",
+      "content": "<div class=\"tablepress-preview-wrap mceNonEditable\" data-table-id=\"mv_original_about_intro_vi\"><img id=\"tablepress-img-mv_original_about_intro_vi\" class=\"tablepress-attached-image mceNonEditable\" xml=\"lang\" src=\"/wp-json/api/image/tablepress?id=mv_original_about_intro_vi\" alt=\"Hình ảnh cho table mv_original_about_intro_vi\" width=\"300\" height=\"200\" data-table-id=\"mv_original_about_intro_vi\" /><span class=\"tablepress-preview-badge\">[table id=mv_original_about_intro_vi /]</span></div><div class=\"tablepress-preview-wrap mceNonEditable\" data-table-id=\"mv_original_about_purpose_vi\"><img id=\"tablepress-img-mv_original_about_purpose_vi\" class=\"tablepress-attached-image mceNonEditable\" xml=\"lang\" src=\"/wp-json/api/image/tablepress?id=mv_original_about_purpose_vi\" alt=\"Hình ảnh cho table mv_original_about_purpose_vi\" width=\"300\" height=\"200\" data-table-id=\"mv_original_about_purpose_vi\" /><span class=\"tablepress-preview-badge\">[table id=mv_original_about_purpose_vi /]</span></div><div class=\"tablepress-preview-wrap mceNonEditable\" data-table-id=\"mv_original_about_values_vi\"><img id=\"tablepress-img-mv_original_about_values_vi\" class=\"tablepress-attached-image mceNonEditable\" xml=\"lang\" src=\"/wp-json/api/image/tablepress?id=mv_original_about_values_vi\" alt=\"Hình ảnh cho table mv_original_about_values_vi\" width=\"300\" height=\"200\" data-table-id=\"mv_original_about_values_vi\" /><span class=\"tablepress-preview-badge\">[table id=mv_original_about_values_vi /]</span></div><div class=\"tablepress-preview-wrap mceNonEditable\" data-table-id=\"mv_original_about_board_vi\"><img id=\"tablepress-img-mv_original_about_board_vi\" class=\"tablepress-attached-image mceNonEditable\" xml=\"lang\" src=\"/wp-json/api/image/tablepress?id=mv_original_about_board_vi\" alt=\"Hình ảnh cho table mv_original_about_board_vi\" width=\"300\" height=\"200\" data-table-id=\"mv_original_about_board_vi\" /><span class=\"tablepress-preview-badge\">[table id=mv_original_about_board_vi /]</span></div><div class=\"tablepress-preview-wrap mceNonEditable\" data-table-id=\"mv_original_about_timeline_vi\"><img id=\"tablepress-img-mv_original_about_timeline_vi\" class=\"tablepress-attached-image mceNonEditable\" xml=\"lang\" src=\"/wp-json/api/image/tablepress?id=mv_original_about_timeline_vi\" alt=\"Hình ảnh cho table mv_original_about_timeline_vi\" width=\"300\" height=\"200\" data-table-id=\"mv_original_about_timeline_vi\" /><span class=\"tablepress-preview-badge\">[table id=mv_original_about_timeline_vi /]</span></div>",
+      "acf": {
+        "action": "OriginalAboutPage",
+        "key": "about",
+        "product_lang": {
+          "value": "vi",
+          "label": "Tiếng Việt"
+        },
+        "origin_page_id": "",
+        "cssmore": ""
+      },
+      "seo": "Tìm hiểu Công ty Cổ phần Giống Cây Trồng Mùa Vàng, sứ mệnh, giá trị cốt lõi, đội ngũ sáng lập và những dấu mốc phát triển.",
+      "parent": 0
+    },
+    {
+      "id": 82993,
+      "slug": "trang-chu",
+      "title": "Trang chủ",
+      "content": "<div class=\"tablepress-preview-wrap mceNonEditable\" data-table-id=\"home_00_vi\"><img id=\"tablepress-img-home_00_vi\" class=\"tablepress-attached-image mceNonEditable\" xml=\"lang\" src=\"/wp-json/api/image/tablepress?id=home_00_vi\" alt=\"Hình ảnh cho table home_00_vi\" width=\"300\" height=\"200\" data-table-id=\"home_00_vi\" /><span class=\"tablepress-preview-badge\">[table id=home_00_vi /]</span></div>\n<div class=\"tablepress-preview-wrap mceNonEditable\" data-table-id=\"mv_original_seeds_vi\"><img id=\"tablepress-img-mv_original_seeds_vi\" class=\"tablepress-attached-image mceNonEditable\" xml=\"lang\" src=\"/wp-json/api/image/tablepress?id=mv_original_seeds_vi\" alt=\"Hình ảnh cho table mv_original_seeds_vi\" width=\"300\" height=\"200\" data-table-id=\"mv_original_seeds_vi\" /><span class=\"tablepress-preview-badge\">[table id=mv_original_seeds_vi /]</span></div>\n<div class=\"tablepress-preview-wrap mceNonEditable\" data-table-id=\"mv_original_products_vi\"><img id=\"tablepress-img-mv_original_products_vi\" class=\"tablepress-attached-image mceNonEditable\" xml=\"lang\" src=\"/wp-json/api/image/tablepress?id=mv_original_products_vi\" alt=\"Hình ảnh cho table mv_original_products_vi\" width=\"300\" height=\"200\" data-table-id=\"mv_original_products_vi\" /><span class=\"tablepress-preview-badge\">[table id=mv_original_products_vi /]</span></div>\n<div class=\"tablepress-preview-wrap mceNonEditable\" data-table-id=\"mv_original_news_vi\"><img id=\"tablepress-img-mv_original_news_vi\" class=\"tablepress-attached-image mceNonEditable\" xml=\"lang\" src=\"/wp-json/api/image/tablepress?id=mv_original_news_vi\" alt=\"Hình ảnh cho table mv_original_news_vi\" width=\"300\" height=\"200\" data-table-id=\"mv_original_news_vi\" /><span class=\"tablepress-preview-badge\">[table id=mv_original_news_vi /]</span></div>\n<div class=\"tablepress-preview-wrap mceNonEditable\" data-table-id=\"mv_original_services_vi\"><img id=\"tablepress-img-mv_original_services_vi\" class=\"tablepress-attached-image mceNonEditable\" xml=\"lang\" src=\"/wp-json/api/image/tablepress?id=mv_original_services_vi\" alt=\"Hình ảnh cho table mv_original_services_vi\" width=\"300\" height=\"200\" data-table-id=\"mv_original_services_vi\" /><span class=\"tablepress-preview-badge\">[table id=mv_original_services_vi /]</span></div>\n<div class=\"tablepress-preview-wrap mceNonEditable\" data-table-id=\"mv_original_newsletter_vi\"><img id=\"tablepress-img-mv_original_newsletter_vi\" class=\"tablepress-attached-image mceNonEditable\" xml=\"lang\" src=\"/wp-json/api/image/tablepress?id=mv_original_newsletter_vi\" alt=\"Hình ảnh cho table mv_original_newsletter_vi\" width=\"300\" height=\"200\" data-table-id=\"mv_original_newsletter_vi\" /><span class=\"tablepress-preview-badge\">[table id=mv_original_newsletter_vi /]</span></div>\n<div class=\"tablepress-preview-wrap mceNonEditable\" data-table-id=\"mv_original_videos_vi\"><img id=\"tablepress-img-mv_original_videos_vi\" class=\"tablepress-attached-image mceNonEditable\" xml=\"lang\" src=\"/wp-json/api/image/tablepress?id=mv_original_videos_vi\" alt=\"Hình ảnh cho table mv_original_videos_vi\" width=\"300\" height=\"200\" data-table-id=\"mv_original_videos_vi\" /><span class=\"tablepress-preview-badge\">[table id=mv_original_videos_vi /]</span></div>\n<div class=\"tablepress-preview-wrap mceNonEditable\" data-table-id=\"mv_original_benefits_vi\"><img id=\"tablepress-img-mv_original_benefits_vi\" class=\"tablepress-attached-image mceNonEditable\" xml=\"lang\" src=\"/wp-json/api/image/tablepress?id=mv_original_benefits_vi\" alt=\"Hình ảnh cho table mv_original_benefits_vi\" width=\"300\" height=\"200\" data-table-id=\"mv_original_benefits_vi\" /><span class=\"tablepress-preview-badge\">[table id=mv_original_benefits_vi /]</span></div>",
+      "acf": {
+        "action": "HomePage",
+        "key": "home",
+        "product_lang": {
+          "value": "vi",
+          "label": "Tiếng Việt"
+        },
+        "origin_page_id": null,
+        "cssmore": ""
+      },
+      "seo": "[table id=home_00_vi /]\n[table id=mv_original_seeds_vi /]\n[table id=mv_original_products_vi /]\n[table id=mv_original_news_vi /]\n[table id=mv_original_service...",
+      "parent": 0
+    },
+    {
+      "id": 82901,
+      "slug": "chinh-sach-bao-mat",
+      "title": "Chính sách bảo mật",
+      "content": "<h2 style=\"margin-top: 0px;\">1. Phạm vi và đơn vị phụ trách</h2><p>Công ty Cổ phần Giống cây trồng Mùa Vàng là đơn vị phụ trách việc xử lý dữ liệu trên website. Thông tin liên hệ hiện hành được cập nhật tại <a href=\"/lien-he\">trang Liên hệ</a>. Chính sách này áp dụng với người truy cập, người gửi yêu cầu tư vấn và khách hàng sử dụng tài khoản hoặc dịch vụ đặt hàng.</p><h2>2. Dữ liệu và mục đích xử lý</h2><p>Tùy chức năng sử dụng, dữ liệu có thể gồm tên, điện thoại, email, địa chỉ, nội dung yêu cầu, tài khoản và thông tin đơn hàng, giao nhận, trạng thái thanh toán. Dữ liệu được sử dụng để phản hồi yêu cầu, quản lý tài khoản, thực hiện giao dịch, hỗ trợ, đối soát và thực hiện nghĩa vụ pháp lý. Việc tiếp thị chỉ thực hiện khi có căn cứ hợp pháp và sự đồng ý khi pháp luật yêu cầu. Không gửi mật khẩu, mã OTP hay thông tin thẻ ngân hàng qua các kênh hỗ trợ.</p><h2>3. Lưu giữ và xóa dữ liệu</h2><p>Dữ liệu chỉ được giữ trong thời gian cần thiết cho mục đích xử lý, nghĩa vụ lưu trữ, giải quyết tranh chấp hoặc yêu cầu hợp pháp. Khi không còn cần thiết, dữ liệu được xóa hoặc xử lý theo quy định. Quý khách có thể yêu cầu thông tin về thời hạn lưu giữ áp dụng đối với dữ liệu của mình.</p><h2>4. Chia sẻ dữ liệu</h2><p>Dữ liệu chỉ được cung cấp trong phạm vi cần thiết cho người được phân quyền, nhà cung cấp dịch vụ thực sự tham gia xử lý giao dịch hoặc cơ quan có thẩm quyền khi có căn cứ hợp pháp. Quý khách có thể yêu cầu thông tin về bên xử lý, phạm vi chia sẻ và việc chuyển dữ liệu ra nước ngoài, nếu có, theo quy định pháp luật.</p><h2>5. Bảo mật và cookie</h2><p>Website sử dụng kết nối HTTPS và cơ chế kiểm soát quyền truy cập tài khoản, đơn hàng. Cookie và bộ nhớ trình duyệt có thể phục vụ phiên đăng nhập và giỏ hàng; quý khách có thể điều chỉnh hoặc xóa trong trình duyệt, nhưng một số chức năng có thể không hoạt động. Công cụ phân tích hoặc tiếp thị, nếu sử dụng, phải tuân thủ yêu cầu thông báo và đồng ý.</p><h2>6. Quyền của chủ thể dữ liệu</h2><p>Quý khách có quyền được thông báo, đồng ý hoặc rút lại sự đồng ý, truy cập, sửa đổi, yêu cầu cung cấp, xóa, hạn chế hoặc phản đối xử lý và khiếu nại theo quy định pháp luật. Liên hệ qua kênh chính thức và cung cấp thông tin đủ để xác minh yêu cầu, không cung cấp thông tin xác thực nhạy cảm. Yêu cầu được xử lý theo thời hạn pháp luật hiện hành và các ngoại lệ hợp pháp.</p><h2>7. Khiếu nại và cập nhật</h2><p>Gửi yêu cầu liên quan đến dữ liệu cá nhân qua <a href=\"/lien-he\">trang Liên hệ</a>. Khi có thay đổi chính sách, công ty thông báo và xin lại sự đồng ý trong trường hợp pháp luật yêu cầu.</p>",
+      "acf": {
+        "action": "MuaVangPublicPage",
+        "key": "protectpolicy",
+        "product_lang": {
+          "value": "vi",
+          "label": "Tiếng Việt"
+        },
+        "origin_page_id": "",
+        "cssmore": ""
+      },
+      "seo": "Tìm hiểu cách Mùa Vàng thu thập, sử dụng và bảo vệ dữ liệu cá nhân của người truy cập, khách hàng và quyền liên quan đến thông tin.",
+      "parent": 0
+    },
+    {
+      "id": 82899,
+      "slug": "chinh-sach-quy-dinh-chung",
+      "title": "Quy định chung",
+      "content": "<p>Quy định này áp dụng cho việc tìm hiểu sản phẩm, gửi yêu cầu tư vấn và giao dịch mua bán với Công ty Cổ phần Giống cây trồng Mùa Vàng. Thông tin sản phẩm cần được đọc cùng nhãn, hướng dẫn sử dụng và thông tin kỹ thuật của từng sản phẩm.</p><h2>I. Chính sách bảo hành</h2><p>Việc bảo hành được xem xét theo tính chất của từng sản phẩm, nội dung giao dịch đã xác nhận và quy định pháp luật. Đối với hạt giống và vật tư nông nghiệp, cần bảo quản và sử dụng theo hướng dẫn.</p><p>Điều kiện và thời hạn cụ thể được thông báo theo từng giao dịch, phù hợp quy định pháp luật. Khi cần hỗ trợ bảo hành, cung cấp mã đơn hàng (nếu có), mô tả yêu cầu và chứng từ liên quan.</p><h2>II. Chính sách đổi trả và hoàn tiền</h2><p>Nếu phát hiện hàng hóa bất thường, sai số lượng, quy cách hoặc tình trạng bao bì, quý khách nên giữ thông tin đơn hàng và liên hệ công ty để được xử lý.</p><p>Việc đổi trả, hoàn tiền và khiếu nại được xem xét theo tính chất của sản phẩm, nội dung giao dịch đã xác nhận và quy định pháp luật. Quy định này không loại trừ các quyền hợp pháp của người tiêu dùng.</p><h2>III. Chính sách thanh toán</h2><p>Phương thức, số tiền và thông tin thanh toán được xác nhận theo đơn hàng. Khi thanh toán bằng chuyển khoản, chỉ sử dụng thông tin tài khoản được công ty xác nhận qua kênh chính thức. Không cung cấp mật khẩu, mã OTP hoặc thông tin đăng nhập ngân hàng.</p><h2>IV. Chính sách vận chuyển và giao nhận</h2><p>Phạm vi, chi phí và thời gian giao hàng phụ thuộc sản phẩm, tình trạng cung ứng, địa điểm và phương án đã thống nhất. Khi nhận hàng, quý khách nên kiểm tra số lượng, quy cách, tình trạng bao bì và chứng từ. Nếu phát hiện bất thường, giữ thông tin đơn hàng và liên hệ công ty để được xử lý.</p><h2>V. Hướng dẫn mua hàng</h2><ol><li>Lựa chọn sản phẩm, số lượng và gửi yêu cầu đặt hàng. Đối với sản phẩm chưa niêm yết giá, vui lòng liên hệ công ty.</li><li>Xác nhận giá, tình trạng cung ứng, chi phí phát sinh và điều kiện giao hàng trước khi giao dịch. Thêm sản phẩm vào giỏ hàng không đồng nghĩa với việc đơn hàng đã được chấp nhận.</li><li>Thực hiện thanh toán và nhận hàng theo phương thức đã thống nhất.</li></ol><p>Xem thông tin liên hệ hiện hành tại <a href=\"/lien-he\">trang Liên hệ</a>. Khi cần hỗ trợ, cung cấp mã đơn hàng (nếu có), mô tả yêu cầu và chứng từ liên quan; không gửi thông tin xác thực nhạy cảm.</p>",
+      "acf": {
+        "action": "MuaVangPublicPage",
+        "key": "terms",
+        "product_lang": {
+          "value": "vi",
+          "label": "Tiếng Việt"
+        },
+        "origin_page_id": "",
+        "cssmore": ""
+      },
+      "seo": "Tìm hiểu quy định của Mùa Vàng về yêu cầu đặt hàng, thanh toán, giao nhận, đổi trả và hỗ trợ khách hàng khi mua sản phẩm.",
+      "parent": 0
+    },
+    {
+      "id": 82891,
+      "slug": "dat-lai-mat-khau",
+      "title": "Đặt lại mật khẩu",
+      "content": "<div class=\"tablepress-preview-wrap mceNonEditable\" data-table-id=\"resetpass_semantics_vi\"><img id=\"tablepress-img-resetpass_semantics_vi\" class=\"tablepress-attached-image mceNonEditable\" xml=\"lang\" src=\"/wp-json/api/image/tablepress?id=resetpass_semantics_vi\" alt=\"Hình ảnh cho table resetpass_semantics_vi\" width=\"300\" height=\"200\" data-table-id=\"resetpass_semantics_vi\" /><span class=\"tablepress-preview-badge\">[table id=resetpass_semantics_vi /]</span></div>",
+      "acf": {
+        "action": "ResetPassPage",
+        "key": "resetpass",
+        "product_lang": {
+          "value": "vi",
+          "label": "Tiếng Việt"
+        },
+        "origin_page_id": null,
+        "cssmore": ""
+      },
+      "seo": "Sử dụng chức năng đặt lại mật khẩu của Mùa Vàng để tạo mật khẩu mới cho tài khoản khi có yêu cầu khôi phục hợp lệ.",
+      "parent": 0
+    },
+    {
+      "id": 82885,
+      "slug": "quen-mat-khau",
+      "title": "Quên mật khẩu",
+      "content": "<div class=\"tablepress-preview-wrap mceNonEditable\" data-table-id=\"lostpass_semantics_vi\"><img id=\"tablepress-img-lostpass_semantics_vi\" class=\"tablepress-attached-image mceNonEditable\" xml=\"lang\" src=\"/wp-json/api/image/tablepress?id=lostpass_semantics_vi\" alt=\"Hình ảnh cho table lostpass_semantics_vi\" width=\"300\" height=\"200\" data-table-id=\"lostpass_semantics_vi\" /><span class=\"tablepress-preview-badge\">[table id=lostpass_semantics_vi /]</span></div>",
+      "acf": {
+        "action": "LostPassPage",
+        "key": "lostpass",
+        "product_lang": {
+          "value": "vi",
+          "label": "Tiếng Việt"
+        },
+        "origin_page_id": null,
+        "cssmore": ""
+      },
+      "seo": "Sử dụng chức năng quên mật khẩu của Mùa Vàng để yêu cầu khôi phục quyền truy cập vào tài khoản khách hàng của bạn.",
+      "parent": 0
+    },
+    {
+      "id": 82879,
+      "slug": "don-hang-cua-toi",
+      "title": "Đơn hàng của tôi",
+      "content": "<div class=\"tablepress-preview-wrap mceNonEditable\" data-table-id=\"order_history_vi\"><img id=\"tablepress-img-order_history_vi\" class=\"tablepress-attached-image mceNonEditable\" xml=\"lang\" src=\"/wp-json/api/image/tablepress?id=order_history_vi\" alt=\"Hình ảnh cho table order_history_vi\" width=\"300\" height=\"200\" data-table-id=\"order_history_vi\" /><span class=\"tablepress-preview-badge\">[table id=order_history_vi /]</span></div>",
+      "acf": {
+        "action": "OrderHistoryPage",
+        "key": "orderhistory",
+        "product_lang": {
+          "value": "vi",
+          "label": "Tiếng Việt"
+        },
+        "origin_page_id": null,
+        "cssmore": ""
+      },
+      "seo": "Đăng nhập tài khoản Mùa Vàng để xem lịch sử đơn hàng của mình, thông tin sản phẩm đã đặt và tình trạng xử lý đơn.",
+      "parent": 0
+    },
+    {
+      "id": 82873,
+      "slug": "tai-khoan",
+      "title": "Tài khoản",
+      "content": "<div class=\"tablepress-preview-wrap mceNonEditable\" data-table-id=\"account_semantics_vi\"><img id=\"tablepress-img-account_semantics_vi\" class=\"tablepress-attached-image mceNonEditable\" xml=\"lang\" src=\"/wp-json/api/image/tablepress?id=account_semantics_vi\" alt=\"Hình ảnh cho table account_semantics_vi\" width=\"300\" height=\"200\" data-table-id=\"account_semantics_vi\" /><span class=\"tablepress-preview-badge\">[table id=account_semantics_vi /]</span></div>",
+      "acf": {
+        "action": "AccountPage",
+        "key": "account",
+        "product_lang": {
+          "value": "vi",
+          "label": "Tiếng Việt"
+        },
+        "origin_page_id": null,
+        "cssmore": ""
+      },
+      "seo": "Truy cập tài khoản khách hàng Mùa Vàng để đăng nhập, quản lý thông tin cá nhân và xem các đơn hàng của mình.",
+      "parent": 0
+    },
+    {
+      "id": 82867,
+      "slug": "dat-hang-thanh-cong",
+      "title": "Đặt hàng thành công",
+      "content": "<div class=\"tablepress-preview-wrap mceNonEditable\" data-table-id=\"checkoutdone_semantics_vi\"><img id=\"tablepress-img-checkoutdone_semantics_vi\" class=\"tablepress-attached-image mceNonEditable\" xml=\"lang\" src=\"/wp-json/api/image/tablepress?id=checkoutdone_semantics_vi\" alt=\"Hình ảnh cho table checkoutdone_semantics_vi\" width=\"300\" height=\"200\" data-table-id=\"checkoutdone_semantics_vi\" /><span class=\"tablepress-preview-badge\">[table id=checkoutdone_semantics_vi /]</span></div>",
+      "acf": {
+        "action": "CheckoutDonePage",
+        "key": "ssr-checkoutdone",
+        "product_lang": {
+          "value": "vi",
+          "label": "Tiếng Việt"
+        },
+        "origin_page_id": null,
+        "cssmore": ""
+      },
+      "seo": "Trang xác nhận yêu cầu đặt hàng tại Mùa Vàng, nơi khách hàng kiểm tra thông tin đơn hàng và hướng dẫn xử lý tiếp theo khi có.",
+      "parent": 0
+    },
+    {
+      "id": 82861,
+      "slug": "thanh-toan",
+      "title": "Thanh toán",
+      "content": "<div class=\"tablepress-preview-wrap mceNonEditable\" data-table-id=\"checkout_ui_vi\"><img id=\"tablepress-img-checkout_ui_vi\" class=\"tablepress-attached-image mceNonEditable\" xml=\"lang\" src=\"/wp-json/api/image/tablepress?id=checkout_ui_vi\" alt=\"Hình ảnh cho table checkout_ui_vi\" width=\"300\" height=\"200\" data-table-id=\"checkout_ui_vi\" /><span class=\"tablepress-preview-badge\">[table id=checkout_ui_vi /]</span></div>",
+      "acf": {
+        "action": "CheckoutPage",
+        "key": "ssr-checkout",
+        "product_lang": {
+          "value": "vi",
+          "label": "Tiếng Việt"
+        },
+        "origin_page_id": null,
+        "cssmore": ""
+      },
+      "seo": "Kiểm tra thông tin liên hệ, sản phẩm và giao nhận của đơn đặt hàng Mùa Vàng trước khi gửi yêu cầu và lựa chọn phương thức thanh toán.",
+      "parent": 0
+    },
+    {
+      "id": 82855,
+      "slug": "gio-hang",
+      "title": "Giỏ hàng",
+      "content": "<div class=\"tablepress-preview-wrap mceNonEditable\" data-table-id=\"cart_ui_vi\"><img id=\"tablepress-img-cart_ui_vi\" class=\"tablepress-attached-image mceNonEditable\" xml=\"lang\" src=\"/wp-json/api/image/tablepress?id=cart_ui_vi\" alt=\"Hình ảnh cho table cart_ui_vi\" width=\"300\" height=\"200\" data-table-id=\"cart_ui_vi\" /><span class=\"tablepress-preview-badge\">[table id=cart_ui_vi /]</span></div>",
+      "acf": {
+        "action": "CartPage",
+        "key": "ssr-cart",
+        "product_lang": {
+          "value": "vi",
+          "label": "Tiếng Việt"
+        },
+        "origin_page_id": null,
+        "cssmore": ""
+      },
+      "seo": "Xem các sản phẩm đã chọn trong giỏ hàng Mùa Vàng, kiểm tra số lượng và thông tin sản phẩm trước khi tiếp tục đặt hàng.",
+      "parent": 0
+    }
+  ],
+  "posts": [
+    {
+      "id": 83068,
+      "slug": "chung-toi-luon-trai-tham-va-don-nhan-tai",
+      "title": "CHÚNG TÔI LUÔN TRẢI THẢM VÀ ĐÓN NHÂN TÀI",
+      "content": "<p>Mùa Vàng mong muốn thu hút và phát triển nhân sự góp phần vào sự phát triển lâu dài của công ty. Công ty chú trọng đào tạo và tạo điều kiện để nhân viên phát huy năng lực.</p><p>Ứng viên quan tâm vui lòng liên hệ qua <a href=\"/lien-he\">thông tin liên hệ của Mùa Vàng</a> để trao đổi và ứng tuyển.</p>",
+      "excerpt": "Mùa Vàng mong muốn thu hút và phát triển nhân sự góp phần vào sự phát triển lâu dài của công ty.",
+      "acf": {
+        "action": "PostDetails",
+        "key": "ssr-post",
+        "product_lang": {
+          "value": "vi",
+          "label": "Tiếng Việt"
+        },
+        "origin_page_id": "",
+        "cssmore": ""
+      },
+      "categories": [
+        1799
+      ],
+      "date": "2024-07-09T03:47:40",
+      "seo": "Mùa Vàng mong muốn thu hút và phát triển nhân sự góp phần vào sự phát triển lâu dài của công ty."
+    },
+    {
+      "id": 83084,
+      "slug": "giong-dua-hau-nhat-vang-f1",
+      "title": "GIỐNG DƯA HẤU NHẬT VÀNG F1",
+      "content": "<p>Dưa hấu lai có nguồn gốc Nhật Bản, thích hợp trồng quanh năm. Quả 2,5–3 kg, ruột vàng cam nhạt, độ Brix 12–13.</p><p>Cây sinh trưởng mạnh, ở đất tốt có thể nuôi hai quả mỗi cây. Thu hoạch sau 58–65 ngày. Khoảng cách hàng 2,3–2,5 m, cây 0,4 m; mật độ khoảng 1.000–1.100 cây/1.000 m².</p>",
+      "excerpt": "Dưa hấu lai có nguồn gốc Nhật Bản, thích hợp trồng quanh năm. Quả 2,5–3 kg, ruột vàng cam nhạt, độ Brix 12–13.",
+      "acf": {
+        "action": "PostDetails",
+        "key": "ssr-post",
+        "product_lang": {
+          "value": "vi",
+          "label": "Tiếng Việt"
+        },
+        "origin_page_id": "",
+        "cssmore": ""
+      },
+      "categories": [
+        1771
+      ],
+      "date": "2024-07-05T04:16:14",
+      "seo": "Dưa hấu lai có nguồn gốc Nhật Bản, thích hợp trồng quanh năm. Quả 2,5–3 kg, ruột vàng cam nhạt, độ Brix 12–13."
+    },
+    {
+      "id": 83086,
+      "slug": "giong-dua-hau-thai-tu-f1",
+      "title": "GIỐNG DƯA HẤU THÁI TỬ F1",
+      "content": "<p>Giống dưa hấu có nguồn gốc Thái Lan, quả 3–5 kg, ruột đỏ với độ Brix 12–13.</p><p>Thời gian thu hoạch 58–65 ngày. Mật độ tham khảo 1.000–1.100 cây/1.000 m², hàng cách hàng 2,3–2,5 m và cây cách cây 0,4 m.</p>",
+      "excerpt": "Giống dưa hấu có nguồn gốc Thái Lan, quả 3–5 kg, ruột đỏ với độ Brix 12–13.",
+      "acf": {
+        "action": "PostDetails",
+        "key": "ssr-post",
+        "product_lang": {
+          "value": "vi",
+          "label": "Tiếng Việt"
+        },
+        "origin_page_id": "",
+        "cssmore": ""
+      },
+      "categories": [
+        1771
+      ],
+      "date": "2024-07-05T04:14:52",
+      "seo": "Giống dưa hấu có nguồn gốc Thái Lan, quả 3–5 kg, ruột đỏ với độ Brix 12–13."
+    },
+    {
+      "id": 83082,
+      "slug": "giong-dua-hau-tay-son-f1",
+      "title": "GIỐNG DƯA HẤU TÂY SƠN F1",
+      "content": "<p>Giống có nguồn gốc Thái Lan, sinh trưởng mạnh, trồng quanh năm. Quả 3,5–4,5 kg, ruột đỏ, giòn thơm, độ Brix 12–13.</p><p>Thời gian thu hoạch 58–65 ngày; năng suất tham khảo 35–40 tấn/ha. Trong điều kiện đất tốt có thể nuôi hai quả mỗi cây. Hàng cách hàng 2,3–2,5 m, cây cách cây 0,4 m; mật độ khoảng 1.000–1.100 cây/1.000 m².</p>",
+      "excerpt": "Giống có nguồn gốc Thái Lan, sinh trưởng mạnh, trồng quanh năm. Quả 3,5–4,5 kg, ruột đỏ, giòn thơm, độ Brix 12–13.",
+      "acf": {
+        "action": "PostDetails",
+        "key": "ssr-post",
+        "product_lang": {
+          "value": "vi",
+          "label": "Tiếng Việt"
+        },
+        "origin_page_id": "",
+        "cssmore": ""
+      },
+      "categories": [
+        1771
+      ],
+      "date": "2024-07-05T04:13:43",
+      "seo": "Giống có nguồn gốc Thái Lan, sinh trưởng mạnh, trồng quanh năm. Quả 3,5–4,5 kg, ruột đỏ, giòn thơm, độ Brix 12–13."
+    },
+    {
+      "id": 83088,
+      "slug": "giong-cai-nhun-thien-thanh-f1",
+      "title": "GIỐNG CẢI NHÚN THIÊN THANH F1",
+      "content": "<p>Giống cải nhún lai màu xanh đậm, thu hoạch 28–32 ngày sau khi trồng, khối lượng 0,8–1,2 kg/cây.</p><p>Có thể trồng quanh năm ở miền Nam; không khuyến nghị vụ xuân ở miền Bắc. Hàng cách hàng 15–20 cm, cây cách cây 15 cm; lượng hạt 25–30 g/1.000 m².</p>",
+      "excerpt": "Giống cải nhún lai màu xanh đậm, thu hoạch 28–32 ngày sau khi trồng, khối lượng 0,8–1,2 kg/cây.",
+      "acf": {
+        "action": "PostDetails",
+        "key": "ssr-post",
+        "product_lang": {
+          "value": "vi",
+          "label": "Tiếng Việt"
+        },
+        "origin_page_id": "",
+        "cssmore": ""
+      },
+      "categories": [
+        1771
+      ],
+      "date": "2024-06-25T09:36:18",
+      "seo": "Giống cải nhún lai màu xanh đậm, thu hoạch 28–32 ngày sau khi trồng, khối lượng 0,8–1,2 kg/cây."
+    },
+    {
+      "id": 83090,
+      "slug": "giong-cai-nhun-bach-van-f1",
+      "title": "GIỐNG CẢI NHÚN BẠCH VÂN F1",
+      "content": "<p>Giống cải nhún lai màu xanh nhạt, thu hoạch 28–32 ngày sau khi trồng, khối lượng 0,8–1,2 kg/cây.</p><p>Có thể trồng quanh năm ở miền Nam; không khuyến nghị vụ xuân ở miền Bắc. Hàng cách hàng 15–20 cm, cây cách cây 15 cm; lượng hạt 25–30 g/1.000 m².</p>",
+      "excerpt": "Giống cải nhún lai màu xanh nhạt, thu hoạch 28–32 ngày sau khi trồng, khối lượng 0,8–1,2 kg/cây.",
+      "acf": {
+        "action": "PostDetails",
+        "key": "ssr-post",
+        "product_lang": {
+          "value": "vi",
+          "label": "Tiếng Việt"
+        },
+        "origin_page_id": "",
+        "cssmore": ""
+      },
+      "categories": [
+        1771
+      ],
+      "date": "2024-06-25T09:35:30",
+      "seo": "Giống cải nhún lai màu xanh nhạt, thu hoạch 28–32 ngày sau khi trồng, khối lượng 0,8–1,2 kg/cây."
+    }
+  ],
+  "products": [
+    {
+      "id": 83079,
+      "slug": "giong-bap-nep-lai-bach-long-f1",
+      "name": "GIỐNG BẮP NẾP LAI BẠCH LONG F1",
+      "description": "<p>Giống bắp nếp lai ngắn ngày. Thông tin tham khảo ghi nhận thời điểm thu hoạch khoảng 65–67 ngày sau gieo. Liên hệ để được tư vấn điều kiện canh tác.</p>\n",
+      "short_description": "<p>Giống bắp nếp lai ngắn ngày. Thông tin tham khảo ghi nhận thời điểm thu hoạch khoảng 65–67 ngày sau gieo. Liên hệ để được tư vấn điều kiện canh tác.</p>\n",
+      "categories": [
+        {
+          "id": 1777,
+          "name": "Hạt giống bắp nếp lai",
+          "slug": "hat-giong-bap-nep-lai"
+        }
+      ],
+      "images": [
+        {
+          "id": 82719,
+          "alt": "Giống bắp nếp lai Bạch Long F1"
+        }
+      ],
+      "attributes": [],
+      "regular_price": "",
+      "sale_price": "",
+      "sku": "GWC 02",
+      "type": "simple",
+      "stock_status": "instock",
+      "acf": {
+        "product_lang": {
+          "value": "vi",
+          "label": "Tiếng Việt"
+        },
+        "origin_product_id": null,
+        "currency": {
+          "value": "vi",
+          "label": "VNĐ"
+        },
+        "unit": {
+          "value": "vi_cai",
+          "label": "Cái"
+        },
+        "tld": "",
+        "seo_h1": ""
+      }
+    },
+    {
+      "id": 83077,
+      "slug": "giong-bap-nep-thanh-bach-f1",
+      "name": "GIỐNG BẮP NẾP THANH BẠCH F1",
+      "description": "<p>Giống bắp nếp lai đơn. Liên hệ để được tư vấn thời vụ, điều kiện canh tác và nguồn giống.</p>\n",
+      "short_description": "<p>Giống bắp nếp lai đơn. Liên hệ để được tư vấn thời vụ, điều kiện canh tác và nguồn giống.</p>\n",
+      "categories": [
+        {
+          "id": 1777,
+          "name": "Hạt giống bắp nếp lai",
+          "slug": "hat-giong-bap-nep-lai"
+        }
+      ],
+      "images": [
+        {
+          "id": 82717,
+          "alt": "Giống bắp nếp Thanh Bạch F1"
+        }
+      ],
+      "attributes": [],
+      "regular_price": "",
+      "sale_price": "",
+      "sku": "GWC 212",
+      "type": "simple",
+      "stock_status": "instock",
+      "acf": {
+        "product_lang": {
+          "value": "vi",
+          "label": "Tiếng Việt"
+        },
+        "origin_product_id": null,
+        "currency": {
+          "value": "vi",
+          "label": "VNĐ"
+        },
+        "unit": {
+          "value": "vi_cai",
+          "label": "Cái"
+        },
+        "tld": "",
+        "seo_h1": ""
+      }
+    },
+    {
+      "id": 83075,
+      "slug": "bap-nep-lai-cam-tu-f1",
+      "name": "BẮP NẾP LAI CẨM TÚ F1",
+      "description": "<p>Cẩm Tú F1 là giống ngô nếp lai đơn do Công ty CP giống cây trồng Trồng Mùa Vàng nhập nội, phát triển và đăng ký.</p>\n<p>Theo thông tin sản phẩm tham khảo, giống đã được Bộ Nông nghiệp và Phát triển nông thôn chấp thuận sản xuất thử ở Đông Nam Bộ, Đồng bằng sông Cửu Long, Đồng bằng sông Hồng và Bắc Trung Bộ theo quyết định 87-QĐ-TT-CLT (26/03/2019) và văn bản 505/TT-CLT (02/05/2019).</p>\n",
+      "short_description": "<p>Giống bắp nếp lai đơn. Liên hệ để được tư vấn thời vụ và điều kiện canh tác.</p>\n",
+      "categories": [
+        {
+          "id": 1777,
+          "name": "Hạt giống bắp nếp lai",
+          "slug": "hat-giong-bap-nep-lai"
+        }
+      ],
+      "images": [
+        {
+          "id": 82715,
+          "alt": "Bắp nếp lai Cẩm Tú F1"
+        }
+      ],
+      "attributes": [],
+      "regular_price": "",
+      "sale_price": "",
+      "sku": "BẮP NẾP CẨM TÚ F1",
+      "type": "simple",
+      "stock_status": "instock",
+      "acf": {
+        "product_lang": {
+          "value": "vi",
+          "label": "Tiếng Việt"
+        },
+        "origin_product_id": null,
+        "currency": {
+          "value": "vi",
+          "label": "VNĐ"
+        },
+        "unit": {
+          "value": "vi_cai",
+          "label": "Cái"
+        },
+        "tld": "",
+        "seo_h1": ""
+      }
+    },
+    {
+      "id": 83072,
+      "slug": "cac-san-pham-rau-cu-qua-nong-san-sach-nong-san-huu-co",
+      "name": "CÁC SẢN PHẨM RAU CỦ QUẢ, NÔNG SẢN SẠCH, NÔNG SẢN HỮU CƠ",
+      "description": "<p>Nhóm rau củ quả và nông sản hữu cơ. Liên hệ để xác nhận danh mục và nguồn cung.</p>\n",
+      "short_description": "<p>Nhóm rau củ quả và nông sản hữu cơ. Liên hệ để xác nhận danh mục và nguồn cung.</p>\n",
+      "categories": [
+        {
+          "id": 1787,
+          "name": "Nông sản hữu cơ",
+          "slug": "nong-san-huu-co"
+        }
+      ],
+      "images": [
+        {
+          "id": 82713,
+          "alt": "Rau củ quả và nông sản hữu cơ"
+        }
+      ],
+      "attributes": [],
+      "regular_price": "",
+      "sale_price": "",
+      "sku": "",
+      "type": "simple",
+      "stock_status": "instock",
+      "acf": {
+        "product_lang": {
+          "value": "vi",
+          "label": "Tiếng Việt"
+        },
+        "origin_product_id": null,
+        "currency": {
+          "value": "vi",
+          "label": "VNĐ"
+        },
+        "unit": {
+          "value": "vi_cai",
+          "label": "Cái"
+        },
+        "tld": "",
+        "seo_h1": ""
+      }
+    }
+  ],
+  "tables": [
+    {
+      "id": "mv_original_service_list_vi",
+      "name": "Dịch vụ — danh sách",
+      "description": "Danh sách bốn dịch vụ theo mockup đã duyệt; mô tả chi tiết dùng cùng nguồn.",
+      "data": [
+        [
+          "image",
+          "title",
+          "description",
+          "link",
+          "button",
+          "detail"
+        ],
+        [
+          "Hình ảnh",
+          "Tiêu đề",
+          "Mô tả ngắn",
+          "Liên kết chi tiết",
+          "Nút xem chi tiết",
+          "Nội dung chi tiết"
+        ],
+        [
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/jpg4572_445x365.jpeg\" alt=\"Tư vấn khoa học nông nghiệp\" width=\"445\" height=\"365\" />",
+          "Tư vấn khoa học nông nghiệp",
+          "<p>Tư vấn về khoa học nông nghiệp, giống cây trồng và các vấn đề kỹ thuật trong quá trình canh tác.</p>",
+          "/tu-van-khoa-hoc",
+          "Xem chi tiết",
+          "<p>Tư vấn về khoa học nông nghiệp, giống cây trồng và các vấn đề kỹ thuật trong quá trình canh tác.</p>"
+        ],
+        [
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/jpg0514_44.jpeg\" alt=\"Sách khoa học kỹ thuật nông nghiệp\" width=\"445\" height=\"365\" />",
+          "Sách khoa học kỹ thuật nông nghiệp",
+          "<p>Tài liệu, sách tham khảo về khoa học và kỹ thuật nông nghiệp dành cho người quan tâm đến trồng trọt.</p>",
+          "/sach-nong-nghiep",
+          "Xem chi tiết",
+          "<p>Tài liệu, sách tham khảo về khoa học và kỹ thuật nông nghiệp dành cho người quan tâm đến trồng trọt.</p>"
+        ],
+        [
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/gif6372_445x365.jpeg\" alt=\"Khuyến nông – Truyền thông kỹ thuật nông nghiệp\" width=\"445\" height=\"365\" />",
+          "Khuyến nông – Truyền thông kỹ thuật nông nghiệp",
+          "<p>Thông tin khuyến nông về tình hình mùa vụ, sâu bệnh và các khuyến cáo kỹ thuật bảo vệ cây trồng.</p>",
+          "/truyen-thong-khuyen-nong",
+          "Xem chi tiết",
+          "<p>Thông tin khuyến nông về tình hình mùa vụ, sâu bệnh và các khuyến cáo kỹ thuật bảo vệ cây trồng.</p><p>Nội dung tham khảo từ bản tin kỹ thuật vụ vải năm 2020 tại Bắc Giang và Hải Dương: theo dõi bọ xít nâu, sâu đục cuống quả, bệnh sương mai và thán thư; kiểm tra vườn thường xuyên để xác định tình trạng sâu bệnh theo từng giai đoạn sinh trưởng.</p>"
+        ],
+        [
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/jpg5151_445x365.jpeg\" alt=\"Dịch vụ chăm sóc cây cảnh\" width=\"445\" height=\"365\" />",
+          "Dịch vụ chăm sóc cây cảnh",
+          "<p>Chăm sóc cây xanh, sân vườn và tiểu cảnh: tưới nước, cắt tỉa, vệ sinh, bón phân và phòng ngừa sâu bệnh.</p>",
+          "/dich-vu-cham-soc-cay-bonsai",
+          "Xem chi tiết",
+          "<p>Chăm sóc cây xanh, sân vườn và tiểu cảnh: tưới nước, cắt tỉa, vệ sinh, bón phân và phòng ngừa sâu bệnh.</p><ul><li>Vệ sinh thảm cỏ và tiểu cảnh.</li><li>Cắt tỉa, tạo dáng cây, hàng rào.</li><li>Tưới nước, bón phân và bảo dưỡng cây định kỳ.</li><li>Thu gom lá rụng, theo dõi sâu bệnh, thay cây hoặc hoa ngắn hạn.</li></ul>"
+        ]
+      ],
+      "meta": {
+        "api": "",
+        "image": "",
+        "source": ""
+      }
+    },
+    {
+      "id": "mv_original_contact_details_vi",
+      "name": "Liên hệ — Thông tin liên hệ",
+      "description": "Thông tin chung và ảnh minh họa",
+      "data": [
+        [
+          "kind",
+          "title",
+          "value",
+          "secondary",
+          "link",
+          "cta",
+          "image"
+        ],
+        [
+          "Loại dòng",
+          "Tiêu đề",
+          "Giá trị",
+          "Giá trị thứ hai",
+          "Liên kết",
+          "Nhãn liên kết",
+          "Ảnh"
+        ],
+        [
+          "company",
+          "$info.tencongty.vi",
+          "",
+          "",
+          "",
+          "",
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/lua.jpg\" alt=\"Những bông lúa chín trĩu hạt trên đồng\" width=\"1600\" height=\"675\" />"
+        ],
+        [
+          "address",
+          "Địa chỉ",
+          "$info.diachiHCM.vi",
+          "",
+          "$info.googlemapHCM.vi",
+          "Xem bản đồ",
+          ""
+        ],
+        [
+          "phone",
+          "Điện thoại",
+          "$info.hotline.vi",
+          "$info.sodienthoaiHCM.vi",
+          "",
+          "",
+          ""
+        ],
+        [
+          "social",
+          "Zalo / WhatsApp",
+          "$info.zalo.vi",
+          "",
+          "",
+          "Nhắn Zalo",
+          ""
+        ],
+        [
+          "email",
+          "Email",
+          "$info.emailHCM.vi",
+          "",
+          "",
+          "",
+          ""
+        ]
+      ],
+      "meta": {
+        "api": "",
+        "image": "",
+        "source": ""
+      }
+    },
+    {
+      "id": "mv_original_contact_form_vi",
+      "name": "Liên hệ — Gửi lời nhắn",
+      "description": "Nhãn và nội dung biểu mẫu liên hệ",
+      "data": [
+        [
+          "kind",
+          "title",
+          "description",
+          "placeholder",
+          "form_id"
+        ],
+        [
+          "Loại dòng",
+          "Nhãn",
+          "Mô tả / nội dung",
+          "Gợi ý nhập",
+          "ID biểu mẫu CF7"
+        ],
+        [
+          "form",
+          "Gửi lời nhắn",
+          "<p>Quý khách cần tư vấn về giống cây trồng, kỹ thuật canh tác hoặc hợp tác phân phối? Hãy để lại thông tin để Mùa Vàng liên hệ lại.</p>",
+          "",
+          "83041"
+        ],
+        [
+          "input_name",
+          "Họ và tên",
+          "",
+          "Nhập họ và tên",
+          ""
+        ],
+        [
+          "input_phone",
+          "Số điện thoại",
+          "",
+          "Nhập số điện thoại",
+          ""
+        ],
+        [
+          "input_email",
+          "Email",
+          "",
+          "Nhập địa chỉ email",
+          ""
+        ],
+        [
+          "input_subject",
+          "Chủ đề",
+          "Tư vấn giống cây trồng\nHỗ trợ kỹ thuật canh tác\nĐặt hàng và giao hàng\nHợp tác phân phối\nGóp ý sản phẩm\nKhác",
+          "Chọn chủ đề liên hệ",
+          ""
+        ],
+        [
+          "input_message",
+          "Nội dung",
+          "",
+          "Nhập nội dung cần tư vấn...",
+          ""
+        ],
+        [
+          "submit",
+          "Gửi liên hệ",
+          "",
+          "",
+          ""
+        ],
+        [
+          "reset",
+          "Nhập lại",
+          "",
+          "",
+          ""
+        ]
+      ],
+      "meta": {
+        "api": "",
+        "image": "",
+        "source": ""
+      }
+    },
+    {
+      "id": "mv_original_about_intro_vi",
+      "name": "Giới thiệu công ty",
+      "description": "",
+      "data": [
+        [
+          "title",
+          "description",
+          "image",
+          "caption"
+        ],
+        [
+          "Tiêu đề",
+          "Nội dung giới thiệu",
+          "Hình ảnh",
+          "Chú thích ảnh"
+        ],
+        [
+          "Công ty Cổ phần Giống Cây Trồng Mùa Vàng",
+          "<p>Được thành lập năm 2012 bởi những chuyên gia có kinh nghiệm trong nghiên cứu, sản xuất và kinh doanh giống cây trồng, Mùa Vàng hướng đến việc mang lại nguồn giống chất lượng cao cho nhà nông.</p><p>Chúng tôi kết hợp giống cây trồng với hướng dẫn kỹ thuật, ứng dụng khoa học và dịch vụ tận tâm để giúp người trồng nâng cao hiệu quả sản xuất. Mùa Vàng đặt lợi ích của khách hàng, người lao động và các đối tác trong sự phát triển hài hòa.</p>",
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/dscn2626-3477.jpg\" alt=\"Công ty Cổ phần Giống Cây Trồng Mùa Vàng\" width=\"1600\" height=\"1200\" />",
+          "Lễ ra mắt giống su hào UFO F1"
+        ]
+      ],
+      "meta": {
+        "api": "",
+        "image": "",
+        "source": ""
+      }
+    },
+    {
+      "id": "mv_original_about_purpose_vi",
+      "name": "Tầm nhìn và sứ mệnh",
+      "description": "",
+      "data": [
+        [
+          "title",
+          "description"
+        ],
+        [
+          "Tiêu đề",
+          "Nội dung"
+        ],
+        [
+          "Tầm nhìn",
+          "<p>Góp phần tạo nên những thay đổi tích cực và sâu rộng trong lĩnh vực giống cây trồng, đồng hành cùng sự phát triển của nền nông nghiệp Việt Nam.</p>"
+        ],
+        [
+          "Sứ mệnh",
+          "<p>Mang đến cho người trồng những giống cây mới, chất lượng tốt và kỹ thuật canh tác tối ưu, kế thừa thành quả nghiên cứu quốc tế.</p>"
+        ]
+      ],
+      "meta": {
+        "api": "",
+        "image": "",
+        "source": ""
+      }
+    },
+    {
+      "id": "mv_original_about_values_vi",
+      "name": "Giá trị cốt lõi",
+      "description": "",
+      "data": [
+        [
+          "image",
+          "title",
+          "description"
+        ],
+        [
+          "Biểu tượng",
+          "Tiêu đề",
+          "Nội dung"
+        ],
+        [
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/png8670_125x125.png\" alt=\"Tận tâm với nhà nông\" width=\"125\" height=\"125\" />",
+          "Tận tâm với nhà nông",
+          "<p>Đồng hành cùng người trồng bằng giống mới và giải pháp canh tác thích ứng với biến đổi khí hậu, hướng đến mùa vụ bội thu và nâng cao thu nhập.</p>"
+        ],
+        [
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/png3332_125x125.png\" alt=\"Khoa học và sáng tạo\" width=\"125\" height=\"125\" />",
+          "Khoa học và sáng tạo",
+          "<p>Ưu tiên những ý tưởng khoa học và kinh doanh có ích cho khách hàng, thúc đẩy sự phát triển bền vững của ngành giống cây trồng.</p>"
+        ],
+        [
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/png2978_125x125.png\" alt=\"Hợp tác cùng phát triển\" width=\"125\" height=\"125\" />",
+          "Hợp tác cùng phát triển",
+          "<p>Phát huy thế mạnh của mỗi thành viên, phối hợp để thực hiện mục tiêu chung trong ngắn hạn và dài hạn.</p>"
+        ]
+      ],
+      "meta": {
+        "api": "",
+        "image": "",
+        "source": ""
+      }
+    },
+    {
+      "id": "mv_original_about_board_vi",
+      "name": "Sáng lập viên và Hội đồng quản trị",
+      "description": "",
+      "data": [
+        [
+          "image",
+          "title",
+          "role",
+          "description"
+        ],
+        [
+          "Ảnh chân dung",
+          "Họ tên",
+          "Chức danh",
+          "Tiểu sử"
+        ],
+        [
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/DSC51401-1.jpg\" alt=\"Ông Lý Đại Khoa\" width=\"751\" height=\"929\" />",
+          "Ông Lý Đại Khoa",
+          "Sáng lập viên, Tổng Giám đốc",
+          "<p>Sinh năm 1974 tại Hà Nội. Tốt nghiệp chuyên ngành Bảo vệ thực vật tại Học viện Nông nghiệp Việt Nam (1998), Thạc sĩ Khoa học nông nghiệp tại Đại học Nông Lâm TP.HCM (2005). Có 7 năm kinh nghiệm về hạt giống rau tại Nunhems, 1 năm làm giám đốc dự án Syngenta, 2 năm phụ trách kỹ thuật tại văn phòng đại diện United Phosphorus Ltd và 5 năm giảng dạy khoa học nông nghiệp tại Trường Cao đẳng Nông nghiệp Nam Bộ.</p>"
+        ],
+        [
+          "",
+          "Ông Lê Tuấn Hùng",
+          "Sáng lập viên, Phó Tổng Giám đốc Khối Vận hành",
+          "<p>Sinh năm 1978 tại TP.HCM. Tốt nghiệp Đại học Sư phạm Kỹ thuật chuyên ngành Điện – Điện tử năm 2002. Từng công tác tại LS, Viettel và Việt Tiến trước khi đồng sáng lập Mùa Vàng.</p>"
+        ],
+        [
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/d6e0c3a66a089056c919.jpg\" alt=\"Bà Lê Thị Hoài Phương\" width=\"576\" height=\"721\" />",
+          "Bà Lê Thị Hoài Phương",
+          "Sáng lập viên, Giám đốc Tài chính",
+          "<p>Sinh năm 1981 tại TP.HCM. Tốt nghiệp ngành Dệt may thời trang tại Đại học Bách Khoa TP.HCM, học thêm chuyên ngành tài chính – kế toán tại Đại học Nông Lâm. Có kinh nghiệm tại Phong Phú (3 năm), quản lý nhà máy UPGAIN (2 năm), Comtextile (3 năm) và các doanh nghiệp giống cây trồng trong nước.</p>"
+        ],
+        [
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/DSC_0061.jpg\" alt=\"Bà Vũ Thi Hải\" width=\"685\" height=\"823\" />",
+          "Bà Vũ Thi Hải",
+          "Sáng lập viên, Giám đốc Khối Kho vận và Logistics",
+          "<p>Sinh năm 1976 tại Hải Dương. Có 15 năm kinh nghiệm trong công tác đóng gói, kho vận và logistics tại Pouchen Việt Nam.</p>"
+        ]
+      ],
+      "meta": {
+        "api": "",
+        "image": "",
+        "source": ""
+      }
+    },
+    {
+      "id": "mv_original_about_timeline_vi",
+      "name": "Thành tựu",
+      "description": "",
+      "data": [
+        [
+          "year",
+          "image",
+          "title",
+          "description"
+        ],
+        [
+          "Mốc thời gian",
+          "Hình ảnh",
+          "Tiêu đề",
+          "Nội dung"
+        ],
+        [
+          "22/09/2012",
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/JPG2652_295x270.jpeg\" alt=\"Ra mắt giống su hào UFO F1\" width=\"295\" height=\"270\" />",
+          "Ra mắt giống su hào UFO F1",
+          "<p>Công bố giống su hào UFO F1 tại khách sạn Mường Thanh, Hà Nội. Giống có khả năng chịu nóng và kháng bệnh, cho thu hoạch sau 40–50 ngày.</p>"
+        ],
+        [
+          "2013",
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/JPG6701_295x270.jpeg\" alt=\"Gia nhập Hiệp hội Giống cây trồng châu Á – Thái Bình Dương\" width=\"295\" height=\"270\" />",
+          "Gia nhập Hiệp hội Giống cây trồng châu Á – Thái Bình Dương",
+          "<p>Trở thành hội viên APSA với mã số hội viên 976.</p>"
+        ],
+        [
+          "07/2013",
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/jpg6684_295x270.jpeg\" alt=\"Phân phối hành tây ngọt Sweet Vidalia F1\" width=\"295\" height=\"270\" />",
+          "Phân phối hành tây ngọt Sweet Vidalia F1",
+          "<p>Đưa giống hành tây ngọt của Nunhems Hoa Kỳ đến thị trường Việt Nam.</p>"
+        ],
+        [
+          "2014",
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/jpg3974_295x270.jpeg\" alt=\"Phát triển giống ớt ngọt tại Đà Lạt\" width=\"295\" height=\"270\" />",
+          "Phát triển giống ớt ngọt tại Đà Lạt",
+          "<p>Giới thiệu các giống ớt ngọt Dutch Genetics: GP 03, GP 06 và GP 09; mở rộng nguồn giống phục vụ sản xuất.</p>"
+        ],
+        [
+          "2017",
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/jpg2057_295x270.jpeg\" alt=\"Giống bắp nếp lai Bạch Long F1\" width=\"295\" height=\"270\" />",
+          "Giống bắp nếp lai Bạch Long F1",
+          "<p>Giống được công nhận theo Quyết định 850/QĐ-TT-CLT ngày 21/03/2017.</p>"
+        ],
+        [
+          "2017",
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/jpg6084_295x270.jpeg\" alt=\"Mở rộng sản phẩm giống lúa\" width=\"295\" height=\"270\" />",
+          "Mở rộng sản phẩm giống lúa",
+          "<p>Phát triển giống lúa lai YGH 1603 F1 theo ủy quyền của Công ty TNHH Công nghệ cao Gia Viên, cùng các giống lúa thuần trong nước.</p>"
+        ],
+        [
+          "2019",
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/dsc2525-4852.jpg\" alt=\"Khảo nghiệm giống bắp ngọt lai Rồng Vàng F1\" width=\"1600\" height=\"1068\" />",
+          "Khảo nghiệm giống bắp ngọt lai Rồng Vàng F1",
+          "<p>Khảo nghiệm tại Đông Nam Bộ, Đồng bằng sông Cửu Long, Đồng bằng sông Hồng và Bắc Trung Bộ theo Quyết định 87/QĐ-TT-CLT và 504/TT-CLT năm 2019.</p>"
+        ],
+        [
+          "Chưa ghi năm",
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/jpg1881_295x270.jpeg\" alt=\"Chuyển đổi giống cải thìa OP sang F1\" width=\"295\" height=\"270\" />",
+          "Chuyển đổi giống cải thìa OP sang F1",
+          "<p>Thúc đẩy chuyển đổi từ giống thụ phấn tự do sang giống lai F1, phát triển giống được bảo hộ tại Việt Nam.</p>"
+        ]
+      ],
+      "meta": {
+        "api": "",
+        "image": "",
+        "source": ""
+      }
+    },
+    {
+      "id": "home_00_vi",
+      "name": "Banner trang chủ",
+      "description": "",
+      "data": [
+        [
+          "image",
+          "title",
+          "description",
+          "link",
+          "button",
+          "button_url",
+          "mobile"
+        ],
+        [
+          "Hình ảnh",
+          "Tiêu đề",
+          "Mô tả",
+          "Liên kết",
+          "Nhãn nút",
+          "Liên kết nút",
+          "Thiết bị"
+        ],
+        [
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/dsc9333-1755.jpg\" alt=\"GIỐNG LÚA LAI  - YGH 1603 F1\" width=\"1600\" height=\"675\" />",
+          "GIỐNG LÚA LAI - YGH 1603 F1",
+          "GIỐNG LÚA LAI 3 DÓNG YGH 1603 là có thời gian sinh trưởng ngắn, có thể gieo cấy 2 vụ/ năm, năng suất cao và ổn định.– Thời gian sinh trưởng:+ Miền Bắc: vụ Xuân...",
+          "/san-pham/hat-giong-lua",
+          "Liên hệ",
+          "/lien-he",
+          ""
+        ],
+        [
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/dsc2525-4852.jpg\" alt=\"BẮP NGỌT LAI- RỒNG VÀNG F1\" width=\"1600\" height=\"1068\" />",
+          "BẮP NGỌT LAI- RỒNG VÀNG F1",
+          "RỒNG VÀNG F1 là giống bắp ngọt lai đơn, xuất xứ Thái Lan, được nhập nội, phát triển và đăng ký bởi Công ty CP giống cây trồng Trồng Mùa Vàng. Giống được...",
+          "",
+          "Liên hệ",
+          "/lien-he",
+          ""
+        ],
+        [
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/manh-img0698-9188.jpg\" alt=\"GIỐNG BẮP NẾP LAI - BẠCH LONG F1\" width=\"640\" height=\"480\" />",
+          "GIỐNG BẮP NẾP LAI - BẠCH LONG F1",
+          "Bạch Long F1 là giống băp nếp lai đơn được nhập nội, phát triển và đăng ký bởi Công ty CP giống cây trồng Trồng Mùa Vàng. Giống được BNN & PTNT công nhận là...",
+          "/san-pham/giong-bap-nep-lai-bach-long-f1",
+          "Liên hệ",
+          "/lien-he",
+          ""
+        ],
+        [
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/20200131093312-3121-9570.jpg\" alt=\"GIỐNG CẢI THÌA - SONG LONG F1\" width=\"1600\" height=\"721\" />",
+          "GIỐNG CẢI THÌA - SONG LONG F1",
+          "Song Long F1 là dòng cải thìa xanh đậm, ưu thế lai , ăn ngon, kháng bệnh năng suất cao, cho thu hoạch ở giai đoạn 27-30 ngày sau gieo. Mật độ khoảng cách: Cấy theo hàng:...",
+          "",
+          "Liên hệ",
+          "/lien-he",
+          ""
+        ],
+        [
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/dsc0751-8224.jpg\" alt=\"GIỐNG ỚT NGỌT  HÀ LAN - GP 03 F1\" width=\"1600\" height=\"1071\" />",
+          "GIỐNG ỚT NGỌT HÀ LAN - GP 03 F1",
+          "GIỐNG ỚT NGỌT HÀ LAN -CHÍN ĐỎ - GP 03 F1 được nhập khẩu nguyên gói (1000 hạt/gói) từ Hà Lan, lai tại bởi Cty Dutch Genetics- Hà Lan . Trái đều, trọng lượng: 250...",
+          "/san-pham/hat-giong-rau-lai-f1",
+          "Liên hệ",
+          "/lien-he",
+          ""
+        ],
+        [
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/20200113165745-6980.jpg\" alt=\"BẮP TÍM DẺO - RỒNG ĐỎ JZN 219 F1\" width=\"1600\" height=\"721\" />",
+          "BẮP TÍM DẺO - RỒNG ĐỎ JZN 219 F1",
+          "Giống bắp nếp RỒNG ĐỎ JZN 219 F1 đã được chấp nhận đơn đăng ký BHGCT số: 2019_194 ngày 31/12/2019 bởi Văn Phòng BHGCT, CTT, BNN& PTNT.",
+          "",
+          "Liên hệ",
+          "/lien-he",
+          ""
+        ],
+        [
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/dsc7498-3540.jpg\" alt=\"GIỐNG BẮP NẾP - CẨM TÚ F1\" width=\"2200\" height=\"1028\" />",
+          "GIỐNG BẮP NẾP - CẨM TÚ F1",
+          "Cẩm Tú F1 là giống băp nếp lai đơn được nhập nội, phát triển và đăng ký bởi Công ty CP giống cây trồng Trồng Mùa Vàng. Giống được BNN & PTNT công nhận cho...",
+          "",
+          "Liên hệ",
+          "/lien-he",
+          ""
+        ],
+        [
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/img2521-8480.jpg\" alt=\"GIỐNG ỚT CHỈ THIÊN LAI - GAGAN F1\" width=\"1600\" height=\"837\" />",
+          "GIỐNG ỚT CHỈ THIÊN LAI - GAGAN F1",
+          "GAGAN F1 là giống ớt chỉ thiên ưu thế lai, siêu năng suất, trái dài 6-7 cm, cây khoẻ, kháng bệnh, chịu mưa, chịu bão, cho thu hoạch trái ở 75-80 ngày sau trồng, trái...",
+          "",
+          "Liên hệ",
+          "/lien-he",
+          ""
+        ],
+        [
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/dsc2157-3190.jpg\" alt=\"GIỐNG BẮP CẢI - SAKURA 75 F1\" width=\"1600\" height=\"904\" />",
+          "GIỐNG BẮP CẢI - SAKURA 75 F1",
+          "Sakura 75 F1 là giống bắp cải ưa mát, xuất xứ Nhận Bản, thích hợp cho vụ chính tại miền bắc, giống cho thu hoạch ở giai đoạn 75-80 ngày sau trồng. Bắp bán dẹt,...",
+          "",
+          "Liên hệ",
+          "/lien-he",
+          ""
+        ],
+        [
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/dsc4986-3101-2743.jpg\" alt=\"TOÀ XÂY LAI - ĐÔNG PHONG F1\" width=\"2200\" height=\"1467\" />",
+          "TOÀ XÂY LAI - ĐÔNG PHONG F1",
+          "ông Phong F1 là giống cải toà xây lai đầu tiên, tạo được ưu thế lai cao, cây khoẻ, cuốn bắp chặt, bẹ dầy, 1,5 -3,0 kg/bắp, muối dưa vàng thơm. Giống cho thu hoạch...",
+          "",
+          "Liên hệ",
+          "/lien-he",
+          ""
+        ],
+        [
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/img0030-8297.jpg\" alt=\"GIỐNG DƯA LEO -MÙA VÀNG 914 F1\" width=\"1600\" height=\"927\" />",
+          "GIỐNG DƯA LEO -MÙA VÀNG 914 F1",
+          "GIỐNG DƯA LEO LAI - MÙA VÀNG 914 F1 được nhập nguyên gói từ Thái Lan, thích hôp cho vụ mát, trái xanh đậm, trái dài: 18-20 cm, cho thu trái sau 35 ngày sau gieo hạt. Giống...",
+          "",
+          "Liên hệ",
+          "/lien-he",
+          ""
+        ],
+        [
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/img2499-1742.jpg\" alt=\"GIỐNG ỚT CHỈ THIÊN - NUN 2074 F1\" width=\"1600\" height=\"913\" />",
+          "GIỐNG ỚT CHỈ THIÊN - NUN 2074 F1",
+          "NUN 2074 F1 là giống ớt chỉ thiên ưu thế lai, siêu năng suất, trái dài 6-7 cm, cây khoẻ, kháng bệnh, chịu mưa, chịu bão, cho thu hoạch trái ở 75-80 ngày sau trồng,...",
+          "",
+          "Liên hệ",
+          "/lien-he",
+          ""
+        ],
+        [
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/20200131093237-5551-9643.jpg\" alt=\"CẢI THÌA- SUMMER GREEN F1\" width=\"2200\" height=\"991\" />",
+          "CẢI THÌA- SUMMER GREEN F1",
+          "Summer Green F1 là giống cải thìa thết hệ mới, dễ trồng, cây khoẻ, chịu nhiệt, chịu mưa, kháng bệnh cao, năng suất cao, rau có màu xanh nhạt. Giống cho thu hoạch...",
+          "",
+          "Liên hệ",
+          "/lien-he",
+          ""
+        ],
+        [
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/20200131093117-9585-0805.jpg\" alt=\"GIỐNG CẢI THÌA  - SUPER GREEN F1\" width=\"1600\" height=\"721\" />",
+          "GIỐNG CẢI THÌA - SUPER GREEN F1",
+          "Super Green F1 là giống cải thìa thết hệ mới, cây khoẻ, chịu nhiệt, chịu mưa, kháng bệnh cao, năng suất cao nhất trong các dòng cải thìa xanh nhạt. Giống cho thu...",
+          "",
+          "Liên hệ",
+          "/lien-he",
+          ""
+        ],
+        [
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/20200131081805-9012-5066.jpg\" alt=\"GIỐNG CẢI THÌA  - SONG  MÃ F1\" width=\"1600\" height=\"721\" />",
+          "GIỐNG CẢI THÌA - SONG MÃ F1",
+          "Song Mã F1 là giống cải thìa thết hệ mới, cây khoẻ, chịu nhiệt, chịu mưa, kháng bệnh cao, bẹ dày, củ lớn, năng suất cao nhất rau màu xanh non. Giống cho thu hoạch...",
+          "",
+          "Liên hệ",
+          "/lien-he",
+          ""
+        ],
+        [
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/dscn2626-3477.jpg\" alt=\"LỄ RA MẮT GIỐNG SU HÀO UFO F1\" width=\"1600\" height=\"1200\" />",
+          "LỄ RA MẮT GIỐNG SU HÀO UFO F1",
+          "22-09-2012 - RA MẮT GIỐNG SU HÀO UFO F1 TẠI KHÁCH SẠN NĂM SAO- MƯỜNG THANH HÀ NỘI UFO F1 là giống sua hào chịu nhiệt, cây khoẻ, kháng bệnh. Giống được lai tạo...",
+          "",
+          "Liên hệ",
+          "/lien-he",
+          ""
+        ]
+      ],
+      "meta": {
+        "api": "",
+        "image": "",
+        "source": ""
+      }
+    },
+    {
+      "id": "mv_original_seeds_vi",
+      "name": "Danh Mục Hạt Giống",
+      "description": "",
+      "data": [
+        [
+          "api-key",
+          "api-name",
+          "api-img",
+          "link",
+          "button"
+        ],
+        [
+          "Danh mục",
+          "Tên danh mục",
+          "Ảnh danh mục",
+          "Liên kết",
+          "Nhãn nút"
+        ],
+        [
+          "1777",
+          "name",
+          "image.url",
+          "/san-pham/hat-giong-bap-nep-lai",
+          "Xem thêm"
+        ],
+        [
+          "1778",
+          "name",
+          "image.url",
+          "/san-pham/hat-giong-bap-ngot-lai",
+          "Xem thêm"
+        ],
+        [
+          "1782",
+          "name",
+          "image.url",
+          "/san-pham/hat-giong-rau-lai-f1",
+          "Xem thêm"
+        ],
+        [
+          "1781",
+          "name",
+          "image.url",
+          "/san-pham/hat-giong-lua",
+          "Xem thêm"
+        ],
+        [
+          "1780",
+          "name",
+          "image.url",
+          "/san-pham/hat-giong-hoa-cao-cap",
+          "Xem thêm"
+        ],
+        [
+          "1779",
+          "name",
+          "image.url",
+          "/san-pham/hat-giong-co-cho-gia-suc",
+          "Xem thêm"
+        ]
+      ],
+      "meta": {
+        "api": "ProductCategory",
+        "image": "",
+        "source": "ProductCategory"
+      }
+    },
+    {
+      "id": "mv_original_products_vi",
+      "name": "Danh Mục Sản Phẩm",
+      "description": "",
+      "data": [
+        [
+          "api-key",
+          "api-name",
+          "api-img",
+          "link",
+          "button"
+        ],
+        [
+          "Danh mục",
+          "Tên danh mục",
+          "Ảnh danh mục",
+          "Liên kết",
+          "Nhãn nút"
+        ],
+        [
+          "1790",
+          "name",
+          "image.url",
+          "/san-pham/phan-bon-cao-cap",
+          "Xem thêm"
+        ],
+        [
+          "1793",
+          "name",
+          "image.url",
+          "/san-pham/thuoc-bao-ve-thuc-vat",
+          "Xem thêm"
+        ],
+        [
+          "1787",
+          "name",
+          "image.url",
+          "/san-pham/nong-san-huu-co",
+          "Xem thêm"
+        ]
+      ],
+      "meta": {
+        "api": "ProductCategory",
+        "image": "",
+        "source": "ProductCategory"
+      }
+    },
+    {
+      "id": "mv_original_news_vi",
+      "name": "Tin tức nổi bật",
+      "description": "",
+      "data": [
+        [
+          "api-img",
+          "api-title",
+          "api-link",
+          "api-key"
+        ],
+        [
+          "Hình ảnh",
+          "Tiêu đề",
+          "Liên kết",
+          "Nguồn bài viết"
+        ],
+        [
+          "yoast_head_json.og_image[0].url",
+          "title.rendered",
+          "slug",
+          "auto"
+        ]
+      ],
+      "meta": {
+        "api": "/wp-json/wp/v2/posts?_embed=true&status=publish&cat=tin-tuc&lang=vi&orderby=date&order=desc&per_page=24&page=1",
+        "image": "",
+        "source": "custom"
+      }
+    },
+    {
+      "id": "mv_original_services_vi",
+      "name": "Dịch vụ của chúng tôi",
+      "description": "",
+      "data": [
+        [
+          "image",
+          "title",
+          "description",
+          "button",
+          "link"
+        ],
+        [
+          "Hình ảnh",
+          "Tiêu đề",
+          "Mô tả",
+          "Nhãn nút",
+          "Liên kết"
+        ],
+        [
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/mv-original-notfound.png\" alt=\"Ảnh không tìm thấy\" width=\"640\" height=\"440\" />",
+          "DỊC VỤ CHĂM SÓC CÂY CẢNH",
+          "Hiện nay con người có xu hướng sống với thiên nhiên nhiều hơn vì thế các kiến trúc sân vườn được tạo ra khá nhiều....",
+          "Xem thêm",
+          "/dich-vu-cham-soc-cay-bonsai"
+        ],
+        [
+          "",
+          "KHUYẾN NÔNG - TRUYỀN THÔNG KỸ THUẬT NÔNG...",
+          "Theo Cục BVTV, diện tích vải niên vụ 2020 toàn tỉnh Bắc Giang khoảng trên 28.000 ha, thời gian thu hoạch dự kiến từ ngày 20/5...",
+          "Xem thêm",
+          "/truyen-thong-khuyen-nong"
+        ],
+        [
+          "",
+          "SÁCH KHOA HỌC KỸ THUẬT NÔNG NGHIỆP",
+          "Sách Nông Nghiệp",
+          "Xem thêm",
+          "/sach-nong-nghiep"
+        ],
+        [
+          "",
+          "TƯ VẤN KHOA HỌC NÔNG NGHIỆP",
+          "Tư Vấn Khoa Học",
+          "Xem thêm",
+          "/tu-van-khoa-hoc"
+        ]
+      ],
+      "meta": {
+        "api": "",
+        "image": "",
+        "source": ""
+      }
+    },
+    {
+      "id": "mv_original_newsletter_vi",
+      "name": "Đăng ký nhận tin",
+      "description": "Gửi yêu cầu của bạn",
+      "data": [
+        [
+          "key",
+          "label",
+          "required"
+        ],
+        [
+          "Khóa",
+          "Nhãn",
+          "Bắt buộc"
+        ],
+        [
+          "hoten",
+          "Họ và tên",
+          "1"
+        ],
+        [
+          "sodienthoai",
+          "Điện thoại",
+          "1"
+        ],
+        [
+          "chude",
+          "Địa chỉ",
+          "0"
+        ],
+        [
+          "email",
+          "Email",
+          "1"
+        ],
+        [
+          "noidung",
+          "Nội dung",
+          "1"
+        ],
+        [
+          "cta",
+          "Đăng ký ngay",
+          "0"
+        ]
+      ],
+      "meta": {
+        "api": "",
+        "image": "",
+        "source": ""
+      }
+    },
+    {
+      "id": "mv_original_videos_vi",
+      "name": "Video clip",
+      "description": "",
+      "data": [
+        [
+          "image",
+          "title",
+          "url"
+        ],
+        [
+          "Hình ảnh",
+          "Tiêu đề",
+          "Đường dẫn video"
+        ],
+        [
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/0.jpg\" alt=\"GIỚI THIỆU GIỐNG BẮP NẾP CẨM TÚ F1 TRONG MÙA MƯA TẠI AN GIANG NĂM 2020\" width=\"480\" height=\"360\" />",
+          "GIỚI THIỆU GIỐNG BẮP NẾP CẨM TÚ F1 TRONG MÙA MƯA TẠI AN GIANG NĂM 2020",
+          "https://www.youtube.com/watch?v=D3WYmHEjOww"
+        ],
+        [
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/0-1.jpg\" alt=\"ĐIỂM TRÍNH DIỄN GIỐNG BẮP NGỌT - RÔNG VÀNG F1 TẠI GÒ CÔNG, TIỀN GIANG VỤ HÈ THU NĂM 2019\" width=\"480\" height=\"360\" />",
+          "ĐIỂM TRÍNH DIỄN GIỐNG BẮP NGỌT - RÔNG VÀNG F1 TẠI GÒ CÔNG, TIỀN GIANG VỤ HÈ THU NĂM 2019",
+          "https://www.youtube.com/watch?v=DzW_RQmWxSM"
+        ],
+        [
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/0-2.jpg\" alt=\"ĐIỂM TRÌNH DIỄN GIỐNG BẮP NẾP TÍM DẺO- RỒNG ĐỎ JZN 219 F1 VỤ ĐỘNG XUÂN 2019 -2020 TẠI CHỢ MỚI, AN G\" width=\"480\" height=\"360\" />",
+          "ĐIỂM TRÌNH DIỄN GIỐNG BẮP NẾP TÍM DẺO- RỒNG ĐỎ JZN 219 F1 VỤ ĐỘNG XUÂN 2019 -2020 TẠI CHỢ MỚI, AN G",
+          "https://www.youtube.com/watch?v=bhOgPsl9oAE"
+        ],
+        [
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/0-3.jpg\" alt=\"GIÔNG BẮP NẾP  LẠI BẠCH LONG F1 TẠI ĐIỂM TRÌNH DIỄN  TẠI TIỀN GIANG\" width=\"480\" height=\"360\" />",
+          "GIÔNG BẮP NẾP  LẠI BẠCH LONG F1 TẠI ĐIỂM TRÌNH DIỄN  TẠI TIỀN GIANG",
+          "https://www.youtube.com/watch?v=XC8zb9NPNSI"
+        ],
+        [
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/0-4.jpg\" alt=\"ĐIỀM TRÌNH DIỄN CẢI TOÀ XÂY LAI -ĐÔNG PHONG F1\" width=\"480\" height=\"360\" />",
+          "ĐIỀM TRÌNH DIỄN CẢI TOÀ XÂY LAI -ĐÔNG PHONG F1",
+          "https://www.youtube.com/watch?v=aYeAqAju5P0"
+        ],
+        [
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/0-5.jpg\" alt=\"ĐIỂM TRÌNH DIỄN GIỐNG BẮP NẾP PHÁ TÍM DẺO - CẨM TÚ F1\" width=\"480\" height=\"360\" />",
+          "ĐIỂM TRÌNH DIỄN GIỐNG BẮP NẾP PHÁ TÍM DẺO - CẨM TÚ F1",
+          "https://www.youtube.com/watch?v=klDEe9nQEZ8"
+        ]
+      ],
+      "meta": {
+        "api": "",
+        "image": "",
+        "source": ""
+      }
+    },
+    {
+      "id": "mv_original_benefits_vi",
+      "name": "Vì sao chọn chúng tôi?",
+      "description": "Chuyên cung cầp các loại hạt giống chất lượng cao, thuốc bảo vệ thực vật, phân bón và nông sản an toàn",
+      "data": [
+        [
+          "image",
+          "title",
+          "link",
+          "kind"
+        ],
+        [
+          "Hình ảnh",
+          "Tiêu đề",
+          "Liên kết",
+          "Vai trò (background hoặc benefit)"
+        ],
+        [
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/vs1-8354.png\" alt=\"CHÍNH SÁCH QUY ĐỊNH CHUNG\" width=\"45\" height=\"45\" />",
+          "CHÍNH SÁCH QUY ĐỊNH CHUNG",
+          "/chinh-sach-quy-dinh-chung",
+          "benefit"
+        ],
+        [
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/vs2-7426.png\" alt=\"CHÍNH SÁCH BẢO MẬT\" width=\"44\" height=\"43\" />",
+          "CHÍNH SÁCH BẢO MẬT",
+          "/chinh-sach-bao-mat",
+          "benefit"
+        ],
+        [
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/vs3-0935.png\" alt=\"SẢN PHẨM CHÂT LƯỢNG CAO, TƯ VẤN KỸ THUẬT, GIÁ THÀNH HỢP LÝ\" width=\"47\" height=\"47\" />",
+          "SẢN PHẨM CHÂT LƯỢNG CAO, TƯ VẤN KỸ THUẬT, GIÁ THÀNH HỢP LÝ",
+          "/san-pham",
+          "benefit"
+        ],
+        [
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/vs4-6755.png\" alt=\"HOTLINE ĐĂT HÀNG MỌI LÚC, MỌI NƠI\" width=\"35\" height=\"35\" />",
+          "HOTLINE ĐĂT HÀNG MỌI LÚC, MỌI NƠI",
+          "/lien-he",
+          "benefit"
+        ],
+        [
+          "<img src=\"https://admin.muavang.ap.vn/wp-content/uploads/2026/12/bgvs-0373.png\" alt=\"\" width=\"1366\" height=\"330\" />",
+          "Ảnh nền section",
+          "",
+          "background"
+        ]
+      ],
+      "meta": {
+        "api": "",
+        "image": "",
+        "source": ""
+      }
+    },
+    {
+      "id": "resetpass_semantics_vi",
+      "name": "Mùa Vàng · Đặt lại mật khẩu (VI)",
+      "description": "Nhãn giao diện thương mại Mùa Vàng; không chứa dữ liệu đơn hàng hoặc cấu hình thanh toán.",
+      "data": [
+        [
+          "key",
+          "label"
+        ],
+        [
+          "Khóa",
+          "Nhãn"
+        ],
+        [
+          "title",
+          "Đặt lại mật khẩu"
+        ],
+        [
+          "description",
+          "Chọn mật khẩu mới từ ít nhất 12 ký tự."
+        ],
+        [
+          "password",
+          "Mật khẩu mới"
+        ],
+        [
+          "confirm",
+          "Xác nhận mật khẩu"
+        ],
+        [
+          "submit",
+          "Đặt lại mật khẩu"
+        ],
+        [
+          "busy",
+          "Đang xử lý…"
+        ],
+        [
+          "success",
+          "Đổi mật khẩu thành công. Bạn có thể đăng nhập lại."
+        ],
+        [
+          "error",
+          "Chưa thể đặt lại mật khẩu. Liên kết có thể đã hết hạn."
+        ],
+        [
+          "invalid",
+          "Liên kết không hợp lệ hoặc đã hết hạn."
+        ],
+        [
+          "mismatch",
+          "Mật khẩu xác nhận chưa khớp."
+        ],
+        [
+          "back",
+          "Quay lại đăng nhập"
+        ]
+      ],
+      "meta": {
+        "api": "",
+        "image": "",
+        "source": ""
+      }
+    },
+    {
+      "id": "lostpass_semantics_vi",
+      "name": "Mùa Vàng · Quên mật khẩu (VI)",
+      "description": "Nhãn giao diện thương mại Mùa Vàng; không chứa dữ liệu đơn hàng hoặc cấu hình thanh toán.",
+      "data": [
+        [
+          "key",
+          "label"
+        ],
+        [
+          "Khóa",
+          "Nhãn"
+        ],
+        [
+          "title",
+          "Quên mật khẩu"
+        ],
+        [
+          "description",
+          "Nhập email hoặc tên tài khoản. Nếu tài khoản hợp lệ, hướng dẫn đặt lại mật khẩu sẽ được gửi qua email."
+        ],
+        [
+          "username",
+          "Email hoặc tên tài khoản"
+        ],
+        [
+          "placeholder",
+          "Nhập email hoặc tên tài khoản"
+        ],
+        [
+          "submit",
+          "Gửi yêu cầu"
+        ],
+        [
+          "busy",
+          "Đang xử lý…"
+        ],
+        [
+          "success",
+          "Nếu tài khoản hợp lệ, vui lòng kiểm tra email để đặt lại mật khẩu."
+        ],
+        [
+          "error",
+          "Chưa thể xử lý yêu cầu. Vui lòng thử lại sau."
+        ],
+        [
+          "back",
+          "Quay lại đăng nhập"
+        ]
+      ],
+      "meta": {
+        "api": "",
+        "image": "",
+        "source": ""
+      }
+    },
+    {
+      "id": "order_history_vi",
+      "name": "Mùa Vàng · Đơn hàng của tôi (VI)",
+      "description": "Nhãn giao diện thương mại Mùa Vàng; không chứa dữ liệu đơn hàng hoặc cấu hình thanh toán.",
+      "data": [
+        [
+          "key",
+          "label"
+        ],
+        [
+          "Khóa",
+          "Nhãn"
+        ],
+        [
+          "title",
+          "Lịch sử đơn hàng"
+        ],
+        [
+          "loading",
+          "Đang tải đơn hàng"
+        ],
+        [
+          "search_label",
+          "Tìm đơn hàng"
+        ],
+        [
+          "search_placeholder",
+          "Mã đơn, sản phẩm, trạng thái..."
+        ],
+        [
+          "search_button",
+          "Tìm"
+        ],
+        [
+          "search_clear",
+          "Xóa tìm kiếm"
+        ],
+        [
+          "search_no_result",
+          "Không tìm thấy đơn hàng."
+        ],
+        [
+          "search_loading",
+          "Đang tìm..."
+        ],
+        [
+          "search_more",
+          "Xem thêm"
+        ],
+        [
+          "search_limit",
+          "Kết quả giới hạn. Hãy tìm cụ thể hơn."
+        ],
+        [
+          "empty",
+          "Bạn chưa có đơn hàng nào."
+        ],
+        [
+          "error",
+          "Không thể tải danh sách đơn hàng."
+        ],
+        [
+          "network_error",
+          "Lỗi kết nối"
+        ],
+        [
+          "order_code",
+          "Mã đơn"
+        ],
+        [
+          "quantity",
+          "Số lượng"
+        ],
+        [
+          "coupon",
+          "Mã giảm giá"
+        ],
+        [
+          "discount",
+          "Giảm giá"
+        ],
+        [
+          "tax",
+          "Thuế"
+        ],
+        [
+          "payment",
+          "Thanh toán"
+        ],
+        [
+          "subtotal",
+          "Thành tiền"
+        ],
+        [
+          "total",
+          "Tổng cộng"
+        ],
+        [
+          "status_pending",
+          "Chờ thanh toán"
+        ],
+        [
+          "status_processing",
+          "Đang xử lý"
+        ],
+        [
+          "status_on_hold",
+          "Tạm giữ"
+        ],
+        [
+          "status_completed",
+          "Hoàn thành"
+        ],
+        [
+          "status_cancelled",
+          "Đã hủy"
+        ],
+        [
+          "status_refunded",
+          "Đã hoàn tiền"
+        ],
+        [
+          "status_failed",
+          "Thất bại"
+        ],
+        [
+          "login_username",
+          "Tên tài khoản hoặc email"
+        ],
+        [
+          "login_username_placeholder",
+          "Nhập email hoặc tên tài khoản"
+        ],
+        [
+          "login_password",
+          "Mật khẩu"
+        ],
+        [
+          "login_button",
+          "Đăng nhập"
+        ],
+        [
+          "login_busy",
+          "Đang đăng nhập…"
+        ],
+        [
+          "login_remember",
+          "Ghi nhớ đăng nhập"
+        ],
+        [
+          "login_lost_password",
+          "Quên mật khẩu?"
+        ],
+        [
+          "login_show_password",
+          "Hiện mật khẩu"
+        ],
+        [
+          "login_hide_password",
+          "Ẩn mật khẩu"
+        ],
+        [
+          "login_failed",
+          "Chưa thể đăng nhập. Vui lòng kiểm tra tài khoản và mật khẩu rồi thử lại."
+        ],
+        [
+          "login_unavailable",
+          "Chưa kết nối được để đăng nhập. Vui lòng thử lại sau."
+        ],
+        [
+          "login_text",
+          "Đăng nhập để tiếp tục"
+        ]
+      ],
+      "meta": {
+        "api": "",
+        "image": "",
+        "source": ""
+      }
+    },
+    {
+      "id": "account_semantics_vi",
+      "name": "Mùa Vàng · Tài khoản (VI)",
+      "description": "Nhãn giao diện thương mại Mùa Vàng; không chứa dữ liệu đơn hàng hoặc cấu hình thanh toán.",
+      "data": [
+        [
+          "key",
+          "label"
+        ],
+        [
+          "Khóa",
+          "Nhãn"
+        ],
+        [
+          "title",
+          "Tài khoản"
+        ],
+        [
+          "checking",
+          "Đang kiểm tra tài khoản…"
+        ],
+        [
+          "guest_description",
+          "Đăng nhập để xem thông tin tài khoản của bạn."
+        ],
+        [
+          "profile_title",
+          "Thông tin tài khoản"
+        ],
+        [
+          "profile_name",
+          "Tên"
+        ],
+        [
+          "profile_email",
+          "Email"
+        ],
+        [
+          "account_unavailable",
+          "Chưa kiểm tra được phiên đăng nhập. Bạn có thể thử lại hoặc đăng nhập bên dưới."
+        ],
+        [
+          "retry",
+          "Thử lại"
+        ],
+        [
+          "logout",
+          "Đăng xuất"
+        ],
+        [
+          "logout_busy",
+          "Đang đăng xuất…"
+        ],
+        [
+          "logout_failed",
+          "Chưa thể đăng xuất. Vui lòng thử lại."
+        ],
+        [
+          "home",
+          "Về trang chủ"
+        ],
+        [
+          "javascript_required",
+          "Vui lòng bật JavaScript để đăng nhập và xem thông tin tài khoản."
+        ],
+        [
+          "login_username",
+          "Tên tài khoản hoặc email"
+        ],
+        [
+          "login_username_placeholder",
+          "Nhập email hoặc tên tài khoản"
+        ],
+        [
+          "login_password",
+          "Mật khẩu"
+        ],
+        [
+          "login_button",
+          "Đăng nhập"
+        ],
+        [
+          "login_busy",
+          "Đang đăng nhập…"
+        ],
+        [
+          "login_remember",
+          "Ghi nhớ đăng nhập"
+        ],
+        [
+          "login_lost_password",
+          "Quên mật khẩu?"
+        ],
+        [
+          "login_show_password",
+          "Hiện mật khẩu"
+        ],
+        [
+          "login_hide_password",
+          "Ẩn mật khẩu"
+        ],
+        [
+          "login_failed",
+          "Chưa thể đăng nhập. Vui lòng kiểm tra tài khoản và mật khẩu rồi thử lại."
+        ],
+        [
+          "login_unavailable",
+          "Chưa kết nối được để đăng nhập. Vui lòng thử lại sau."
+        ],
+        [
+          "cart",
+          "Giỏ hàng"
+        ],
+        [
+          "order_history",
+          "Lịch sử đơn hàng"
+        ],
+        [
+          "login_text",
+          "Đăng nhập để tiếp tục"
+        ]
+      ],
+      "meta": {
+        "api": "",
+        "image": "",
+        "source": ""
+      }
+    },
+    {
+      "id": "checkoutdone_semantics_vi",
+      "name": "Mùa Vàng · Đặt hàng thành công (VI)",
+      "description": "Nhãn giao diện thương mại Mùa Vàng; không chứa dữ liệu đơn hàng hoặc cấu hình thanh toán.",
+      "data": [
+        [
+          "key",
+          "label"
+        ],
+        [
+          "Khóa",
+          "Nhãn"
+        ],
+        [
+          "order_status_completed",
+          "Hoàn thành"
+        ],
+        [
+          "order_status_processing",
+          "Đang xử lý"
+        ],
+        [
+          "order_status_on_hold",
+          "Tạm giữ"
+        ],
+        [
+          "order_status_pending",
+          "Chờ thanh toán"
+        ],
+        [
+          "order_error_invalid_key",
+          "Khóa đơn hàng không hợp lệ."
+        ],
+        [
+          "order_error_not_found",
+          "Không tìm thấy thông tin đơn hàng."
+        ],
+        [
+          "order_error_server",
+          "Lỗi kết nối máy chủ."
+        ],
+        [
+          "order_error_missing_id",
+          "Thiếu thông tin mã đơn hàng."
+        ],
+        [
+          "order_error_title",
+          "Không thể xem đơn hàng"
+        ],
+        [
+          "order_back_home",
+          "Quay về trang chủ"
+        ],
+        [
+          "order_thank_you_title",
+          "Cảm ơn bạn đã đặt hàng!"
+        ],
+        [
+          "order_thank_you_desc_1",
+          "Mã đơn hàng của bạn là"
+        ],
+        [
+          "order_thank_you_desc_2",
+          "Email liên hệ của đơn hàng:"
+        ],
+        [
+          "order_id_label",
+          "Mã đơn hàng"
+        ],
+        [
+          "order_date_label",
+          "Ngày đặt"
+        ],
+        [
+          "order_status_label",
+          "Trạng thái"
+        ],
+        [
+          "order_total_label",
+          "Tổng cộng"
+        ],
+        [
+          "order_services_detail",
+          "Chi tiết sản phẩm"
+        ],
+        [
+          "order_item_quantity",
+          "Số lượng"
+        ],
+        [
+          "order_subtotal",
+          "Tạm tính"
+        ],
+        [
+          "order_discount",
+          "Giảm giá"
+        ],
+        [
+          "order_grand_total",
+          "Tổng thanh toán"
+        ],
+        [
+          "order_bank_transfer_title",
+          "Chuyển khoản ngân hàng"
+        ],
+        [
+          "order_bank_transfer_desc",
+          "Vui lòng chuyển khoản theo thông tin bên dưới."
+        ],
+        [
+          "order_qr_instruction",
+          "Kiểm tra kỹ thông tin trước khi thanh toán."
+        ],
+        [
+          "order_bank_name",
+          "Ngân hàng"
+        ],
+        [
+          "order_bank_account_no",
+          "Số tài khoản"
+        ],
+        [
+          "order_bank_account_holder",
+          "Chủ tài khoản"
+        ],
+        [
+          "order_bank_amount",
+          "Số tiền"
+        ],
+        [
+          "order_bank_transfer_content",
+          "Nội dung CK"
+        ],
+        [
+          "order_billing_info",
+          "Thông tin thanh toán"
+        ],
+        [
+          "order_shipping_address",
+          "Địa chỉ giao hàng"
+        ]
+      ],
+      "meta": {
+        "api": "",
+        "image": "",
+        "source": ""
+      }
+    },
+    {
+      "id": "checkout_ui_vi",
+      "name": "Mùa Vàng · Thanh toán (VI)",
+      "description": "Nhãn giao diện thương mại Mùa Vàng; không chứa dữ liệu đơn hàng hoặc cấu hình thanh toán.",
+      "data": [
+        [
+          "key",
+          "label"
+        ],
+        [
+          "Khóa",
+          "Nhãn"
+        ],
+        [
+          "cart",
+          "Giỏ hàng"
+        ],
+        [
+          "checkout",
+          "Thanh toán"
+        ],
+        [
+          "complete",
+          "Hoàn tất"
+        ],
+        [
+          "login_text",
+          "Nếu trước đây bạn đã mua hàng của chúng tôi, vui lòng đăng nhập. Nếu bạn là khách hàng mới, vui lòng tiếp tục nhập phần thông tin thanh toán."
+        ],
+        [
+          "login_username",
+          "Nhập tài khoản hoặc email..."
+        ],
+        [
+          "login_password",
+          "Nhập mật khẩu"
+        ],
+        [
+          "login_button",
+          "Đăng nhập"
+        ],
+        [
+          "login_remember",
+          "Ghi nhớ mật khẩu"
+        ],
+        [
+          "login_lost_password",
+          "Quên mật khẩu?"
+        ],
+        [
+          "billing_title",
+          "Thông tin thanh toán"
+        ],
+        [
+          "billing_personal",
+          "Cá nhân"
+        ],
+        [
+          "billing_organization",
+          "Tổ chức"
+        ],
+        [
+          "billing_name",
+          "Tên chủ thể *"
+        ],
+        [
+          "billing_id_number",
+          "CCCD/MSDN"
+        ],
+        [
+          "billing_phone",
+          "Số điện thoại *"
+        ],
+        [
+          "billing_email",
+          "Email *"
+        ],
+        [
+          "billing_address",
+          "Địa chỉ *"
+        ],
+        [
+          "billing_note",
+          "Ghi chú đơn hàng"
+        ],
+        [
+          "cart_title",
+          "Giỏ hàng của bạn"
+        ],
+        [
+          "cart_empty",
+          "Giỏ hàng trống."
+        ],
+        [
+          "cart_shop_now",
+          "Mua sắm"
+        ],
+        [
+          "cart_select",
+          "Chọn một dòng"
+        ],
+        [
+          "summary_title",
+          "Tổng cộng"
+        ],
+        [
+          "summary_subtotal",
+          "Tạm tính"
+        ],
+        [
+          "summary_discount",
+          "Giảm giá"
+        ],
+        [
+          "summary_tax",
+          "Thuế"
+        ],
+        [
+          "payment_title",
+          "Phương thức thanh toán"
+        ],
+        [
+          "payment_bacs",
+          "Chuyển khoản ngân hàng"
+        ],
+        [
+          "payment_paypal",
+          "PayPal (Đang bảo trì)"
+        ],
+        [
+          "policy_privacy_text",
+          "Thông tin cá nhân của bạn sẽ được sử dụng để xử lý đơn hàng, tăng trải nghiệm sử dụng website, và cho các mục đích cụ thể khác đã được mô tả trong"
+        ],
+        [
+          "policy_privacy_link",
+          "chính sách bảo mật"
+        ],
+        [
+          "terms_text",
+          "Tôi đồng ý với"
+        ],
+        [
+          "terms_link",
+          "Thỏa thuận sử dụng"
+        ],
+        [
+          "terms_and",
+          "và"
+        ],
+        [
+          "terms_policy_link",
+          "Chính sách bảo vệ dữ liệu cá nhân"
+        ],
+        [
+          "submit_button",
+          "Thanh toán"
+        ],
+        [
+          "more_maintain",
+          "Đang bảo trì"
+        ],
+        [
+          "payment_checking",
+          "Đang kiểm tra phương thức thanh toán…"
+        ],
+        [
+          "payment_unavailable",
+          "Chưa có phương thức thanh toán khả dụng. Vui lòng liên hệ cửa hàng."
+        ],
+        [
+          "account_before_order",
+          "Để lưu lịch sử đơn hàng, vui lòng đăng nhập trước khi đặt hàng."
+        ]
+      ],
+      "meta": {
+        "api": "",
+        "image": "",
+        "source": ""
+      }
+    },
+    {
+      "id": "cart_ui_vi",
+      "name": "Mùa Vàng · Giỏ hàng (VI)",
+      "description": "Nhãn giao diện thương mại Mùa Vàng; không chứa dữ liệu đơn hàng hoặc cấu hình thanh toán.",
+      "data": [
+        [
+          "key",
+          "label"
+        ],
+        [
+          "Khóa",
+          "Nhãn"
+        ],
+        [
+          "cart",
+          "Giỏ hàng"
+        ],
+        [
+          "checkout",
+          "Thanh toán"
+        ],
+        [
+          "complete",
+          "Hoàn tất"
+        ],
+        [
+          "cart_title",
+          "Giỏ hàng của bạn"
+        ],
+        [
+          "cart_empty",
+          "Giỏ hàng trống."
+        ],
+        [
+          "cart_shop_now",
+          "Tiếp tục mua sắm"
+        ],
+        [
+          "cart_select",
+          "Chọn một dòng"
+        ],
+        [
+          "product",
+          "Sản phẩm"
+        ],
+        [
+          "quantity",
+          "Số lượng"
+        ],
+        [
+          "price",
+          "Đơn giá"
+        ],
+        [
+          "summary_title",
+          "Tổng cộng"
+        ],
+        [
+          "summary_total",
+          "Tổng tiền"
+        ],
+        [
+          "summary_subtotal",
+          "Tạm tính"
+        ],
+        [
+          "summary_discount",
+          "Giảm giá"
+        ],
+        [
+          "summary_tax",
+          "Thuế"
+        ],
+        [
+          "submit_button",
+          "Tiến hành thanh toán"
+        ],
+        [
+          "coupon_none",
+          "Không có mã giảm giá"
+        ],
+        [
+          "coupon_code",
+          "Mã giảm giá"
+        ],
+        [
+          "demo_product",
+          "Sản phẩm minh họa"
+        ],
+        [
+          "demo_notice",
+          "Dữ liệu minh họa"
+        ]
+      ],
+      "meta": {
+        "api": "",
+        "image": "",
+        "source": ""
+      }
+    }
+  ],
+  "categoryIds": [
+    {
+      "id": 1773,
+      "slug": "danh-muc-hat-giong",
+      "parent": 1769
+    },
+    {
+      "id": 1774,
+      "slug": "danh-muc-san-pham",
+      "parent": 1769
+    },
+    {
+      "id": 1777,
+      "slug": "hat-giong-bap-nep-lai",
+      "parent": 1773
+    },
+    {
+      "id": 1778,
+      "slug": "hat-giong-bap-ngot-lai",
+      "parent": 1773
+    },
+    {
+      "id": 1779,
+      "slug": "hat-giong-co-cho-gia-suc",
+      "parent": 1773
+    },
+    {
+      "id": 1780,
+      "slug": "hat-giong-hoa-cao-cap",
+      "parent": 1773
+    },
+    {
+      "id": 1781,
+      "slug": "hat-giong-lua",
+      "parent": 1773
+    },
+    {
+      "id": 1782,
+      "slug": "hat-giong-rau-lai-f1",
+      "parent": 1773
+    },
+    {
+      "id": 1783,
+      "slug": "high-quality-fertilizers",
+      "parent": 1775
+    },
+    {
+      "id": 1784,
+      "slug": "hybrid-flower-seeds",
+      "parent": 1776
+    },
+    {
+      "id": 1785,
+      "slug": "hybrid-forage-seeds",
+      "parent": 1776
+    },
+    {
+      "id": 1786,
+      "slug": "hybrid-vegetable-seeds",
+      "parent": 1776
+    },
+    {
+      "id": 1775,
+      "slug": "input-products",
+      "parent": 1770
+    },
+    {
+      "id": 1787,
+      "slug": "nong-san-huu-co",
+      "parent": 1774
+    },
+    {
+      "id": 1788,
+      "slug": "organic-agricultural-produces",
+      "parent": 1775
+    },
+    {
+      "id": 1789,
+      "slug": "pesticides",
+      "parent": 1775
+    },
+    {
+      "id": 1790,
+      "slug": "phan-bon-cao-cap",
+      "parent": 1774
+    },
+    {
+      "id": 1770,
+      "slug": "products",
+      "parent": 0
+    },
+    {
+      "id": 1791,
+      "slug": "rice-inbred-and-hybrid-seeds",
+      "parent": 1776
+    },
+    {
+      "id": 1769,
+      "slug": "san-pham",
+      "parent": 0
+    },
+    {
+      "id": 1776,
+      "slug": "seed-portfolio",
+      "parent": 1770
+    },
+    {
+      "id": 1792,
+      "slug": "sweet-corn-hybrid-seeds",
+      "parent": 1776
+    },
+    {
+      "id": 1793,
+      "slug": "thuoc-bao-ve-thuc-vat",
+      "parent": 1774
+    },
+    {
+      "id": 16,
+      "slug": "uncategorized",
+      "parent": 0
+    },
+    {
+      "id": 1794,
+      "slug": "waxy-corn-hybrid-seeds",
+      "parent": 1776
+    }
+  ],
+  "menuVI": [
+    {
+      "id": 82994,
+      "title": {
+        "raw": "Trang chủ",
+        "rendered": "Trang chủ"
+      },
+      "parent": 0,
+      "menu_order": 1,
+      "url": "https://muavang.ap.vn/"
+    },
+    {
+      "id": 82995,
+      "title": {
+        "raw": "Giới thiệu",
+        "rendered": "Giới thiệu"
+      },
+      "parent": 0,
+      "menu_order": 2,
+      "url": "http://gioi-thieu"
+    },
+    {
+      "id": 82996,
+      "title": {
+        "raw": "Sản phẩm",
+        "rendered": "Sản phẩm"
+      },
+      "parent": 0,
+      "menu_order": 3,
+      "url": "http://san-pham"
+    },
+    {
+      "id": 82997,
+      "title": {
+        "raw": "Danh Mục Hạt Giống",
+        "rendered": "Danh Mục Hạt Giống"
+      },
+      "parent": 82996,
+      "menu_order": 4,
+      "url": "https://muavang.com/danh-muc-hat-giong"
+    },
+    {
+      "id": 82998,
+      "title": {
+        "raw": "HẠT GIỐNG BẮP NẾP LAI",
+        "rendered": "HẠT GIỐNG BẮP NẾP LAI"
+      },
+      "parent": 82997,
+      "menu_order": 5,
+      "url": "https://muavang.com/hat-giong-ngo-nep"
+    },
+    {
+      "id": 82999,
+      "title": {
+        "raw": "HẠT GIỐNG BẮP NGỌT LAI",
+        "rendered": "HẠT GIỐNG BẮP NGỌT LAI"
+      },
+      "parent": 82997,
+      "menu_order": 6,
+      "url": "https://muavang.com/hat-giong-bap-my"
+    },
+    {
+      "id": 83000,
+      "title": {
+        "raw": "HẠT GIỐNG RAU LAI F1",
+        "rendered": "HẠT GIỐNG RAU LAI F1"
+      },
+      "parent": 82997,
+      "menu_order": 7,
+      "url": "https://muavang.com/hat-giong-rau-cu"
+    },
+    {
+      "id": 83001,
+      "title": {
+        "raw": "HẠT GIỐNG LÚA",
+        "rendered": "HẠT GIỐNG LÚA"
+      },
+      "parent": 82997,
+      "menu_order": 8,
+      "url": "https://muavang.com/hat-giong-lua"
+    },
+    {
+      "id": 83002,
+      "title": {
+        "raw": "HẠT GIỐNG HOA CAO CẤP",
+        "rendered": "HẠT GIỐNG HOA CAO CẤP"
+      },
+      "parent": 82997,
+      "menu_order": 9,
+      "url": "https://muavang.com/hat-giong-hoa"
+    },
+    {
+      "id": 83003,
+      "title": {
+        "raw": "HẠT GIỐNG CỎ CHO GIA SÚC",
+        "rendered": "HẠT GIỐNG CỎ CHO GIA SÚC"
+      },
+      "parent": 82997,
+      "menu_order": 10,
+      "url": "https://muavang.com/hat-giong-co"
+    },
+    {
+      "id": 83004,
+      "title": {
+        "raw": "Danh Mục Sản Phẩm",
+        "rendered": "Danh Mục Sản Phẩm"
+      },
+      "parent": 82996,
+      "menu_order": 11,
+      "url": "https://muavang.com/danh-muc-san-pham"
+    },
+    {
+      "id": 83005,
+      "title": {
+        "raw": "PHÂN BÓN CAO CẤP",
+        "rendered": "PHÂN BÓN CAO CẤP"
+      },
+      "parent": 83004,
+      "menu_order": 12,
+      "url": "https://muavang.com/phan-bon"
+    },
+    {
+      "id": 83006,
+      "title": {
+        "raw": "THUỐC BẢO VỆ THỰC VẬT",
+        "rendered": "THUỐC BẢO VỆ THỰC VẬT"
+      },
+      "parent": 83004,
+      "menu_order": 13,
+      "url": "https://muavang.com/thuoc-tru-sau"
+    },
+    {
+      "id": 83007,
+      "title": {
+        "raw": "NÔNG SẢN HỮU CƠ",
+        "rendered": "NÔNG SẢN HỮU CƠ"
+      },
+      "parent": 83004,
+      "menu_order": 14,
+      "url": "https://muavang.com/may-cong-nghiep"
+    },
+    {
+      "id": 83008,
+      "title": {
+        "raw": "Tin tức",
+        "rendered": "Tin tức"
+      },
+      "parent": 0,
+      "menu_order": 15,
+      "url": "http://tin-tuc"
+    },
+    {
+      "id": 83009,
+      "title": {
+        "raw": "Kiến thức nhà nông",
+        "rendered": "Kiến thức nhà nông"
+      },
+      "parent": 0,
+      "menu_order": 16,
+      "url": "http://kien-thuc-nha-nong"
+    },
+    {
+      "id": 83010,
+      "title": {
+        "raw": "Dịch vụ",
+        "rendered": "Dịch vụ"
+      },
+      "parent": 0,
+      "menu_order": 17,
+      "url": "http://dich-vu"
+    },
+    {
+      "id": 83011,
+      "title": {
+        "raw": "Việc làm",
+        "rendered": "Việc làm"
+      },
+      "parent": 0,
+      "menu_order": 18,
+      "url": "http://viec-lam"
+    },
+    {
+      "id": 83012,
+      "title": {
+        "raw": "Liên hệ",
+        "rendered": "Liên hệ"
+      },
+      "parent": 0,
+      "menu_order": 19,
+      "url": "http://lien-he"
+    }
+  ]
+}
