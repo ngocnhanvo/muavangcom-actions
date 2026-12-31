@@ -1,0 +1,81 @@
+name: Mua Vang clean-source inventory
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-clean-source-inventory.yml']
+permissions:
+  contents: read
+concurrency:
+  group: muavang-clean-source-inventory
+  cancel-in-progress: false
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/template-astro
+          ref: d8d0275adda5414810e16474d18e218727366e1e
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: template-astro
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/template-php
+          ref: 72ddf076d78dc518163d203a4c156e462e19e0f7
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: template-php
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: 8e9ba8827a9576b76ed24741071dc86787aec1fc
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: target-astro
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-php
+          ref: ad4ce64c03341df70f1b05e7197aabb70dc39300
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: target-php
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Read-only design and baseline inventory
+        run: |
+          python3 - <<'PY'
+          import subprocess, re, json
+          from pathlib import Path
+          from collections import Counter
+          def git(repo,*args):
+              return subprocess.check_output(['git','-C',repo,*args],text=True)
+          results={}
+          for typ in ('astro','php'):
+              for prefix in ('template','target'):
+                  repo=prefix+'-'+typ
+                  paths=git(repo,'ls-files','-z').split('\0')
+                  rows=[]
+                  pat=re.compile(r'MuaVangReference|MuaVangPublicPage|MuaVangPolicyHero|Mv_(?:ref|sub|about)_|mvReference|mv-reference|mv_ref_|mv_sub_|mv_about_|referenceLayout|muavang\.ap\.vn|admin-template\.thegioihosting\.io\.vn',re.I)
+                  for name in paths:
+                      if not name or (typ=='php' and not name.startswith(('wp-content/mu-plugins/','wp-content/plugins/esc-visual-builder/','wp-content/plugins/github-trigger/','docs/','tests/'))):continue
+                      f=Path(repo)/name
+                      if not f.is_file() or f.stat().st_size>2_000_000 or f.suffix.lower() not in ('.astro','.ts','.tsx','.js','.mjs','.cjs','.css','.json','.php','.md','.yml','.yaml'):continue
+                      try: val=f.read_text()
+                      except UnicodeError:continue
+                      matches=Counter(m.group(0) for m in pat.finditer(val))
+                      if matches:rows.append({'path':name,'markers':dict(matches)})
+                  results[repo]={'sha':git(repo,'rev-parse','HEAD').strip(),'design_markers':rows}
+                  print(repo,'TRACKED',len(paths)-1,'MARKER FILES',len(rows))
+                  if typ=='astro':
+                      for row in rows:
+                          if any(k.lower() not in ('muavang.ap.vn','admin-template.thegioihosting.io.vn') for k in row['markers']): print(repo,row['path'],','.join(row['markers']))
+          Path('clean-source-inventory.json').write_text(json.dumps(results,indent=2,ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clean-source-inventory
+          path: clean-source-inventory.json
