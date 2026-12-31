@@ -167,8 +167,17 @@ fs.mkdirSync(out,{recursive:true});const results=[];let errors=0;
       const slot=main.locator('[data-tablepress-preview="'+id+'"] img[data-esc-builder-image-row="'+row+'"][data-esc-builder-image-field="'+field+'"]');
       await slot.scrollIntoViewIfNeeded();await slot.click();
       await p.waitForFunction(({id,row,field})=>document.querySelector('#esc-vb-image-caption')?.textContent?.includes(id+' · '+field+' · dòng '+(row+1))&&!document.querySelector('#esc-vb-image-choose')?.disabled,{id,row,field},{timeout:12000});
-      await choose.click();const modal=p.locator('.media-modal:visible');await modal.waitFor();const alt=modal.locator('li.attachment:visible:not(.selected)').first();await alt.waitFor();await alt.click();await modal.getByRole('button',{name:'Dùng hình ảnh này'}).click();await modal.waitFor({state:'hidden'});
-      const save=p.locator('#esc-vb-image-save');await p.waitForFunction(()=>!document.querySelector('#esc-vb-image-save')?.disabled,{},{timeout:15000});
+      const modal=p.locator('.media-modal:visible'),save=p.locator('#esc-vb-image-save'),tried=new Set();
+      const origId=originalImage.match(/wp-image-(\d+)/)?.[1];
+      for(let attempt=0;attempt<4;attempt++){
+        await choose.click();await modal.waitFor({timeout:20000});await modal.locator('li.attachment:visible').first().waitFor({timeout:30000});
+        const list=await modal.locator('li.attachment:visible').evaluateAll(ns=>ns.map(n=>({id:n.getAttribute('data-id'),selected:n.classList.contains('selected')||n.getAttribute('aria-checked')==='true'})));
+        const pick=list.find(x=>x.id&&!x.selected&&x.id!==origId&&!tried.has(x.id))||list.find(x=>x.id&&x.id!==origId&&!tried.has(x.id));assert(pick,'No alternative actual WordPress attachment available');
+        tried.add(pick.id);await modal.locator('li.attachment[data-id="'+pick.id+'"]:visible').first().click();
+        await modal.getByRole('button',{name:/Dùng hình ảnh này|Use this image|Select/i}).filter({visible:true}).last().click();await modal.waitFor({state:'hidden',timeout:10000});
+        try{await p.waitForFunction(()=>!document.querySelector('#esc-vb-image-save')?.disabled,{},{timeout:1500,polling:100});break}catch(e){assert(await save.isDisabled());}
+      }
+      await p.waitForFunction(()=>!document.querySelector('#esc-vb-image-save')?.disabled,{},{timeout:10000,polling:100});
       const pending=p.waitForResponse(r=>r.request().method()==='POST'&&r.url().includes('/esc-builder/v1/save-image'),{timeout:45000});
       await save.click();const res=await pending;assert(res.ok());const d=await res.json();assert(d.saved===true&&d.table_id===id&&d.row===row&&d.field===field,'Unexpected native save response');
       result.saved=true;
