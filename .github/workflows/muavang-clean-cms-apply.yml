@@ -1,0 +1,118 @@
+name: Mua Vang clean old CMS content
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-clean-cms-apply.yml']
+permissions:
+  contents: read
+concurrency:
+  group: muavang-clean-cms
+  cancel-in-progress: false
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: e9479b837eb06afc87932f309387ce46246d661d
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+          path: verified-private-archive
+      - name: Remove only verified old content and preserve system data
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          const fs=require('node:fs');
+          const crypto=require('node:crypto');
+          const plan={"pages":[82839,82836,82709,82706,82703,82700,82697,82694,82691,82688,82685,82682,82679,82676,82637,82635],"posts":[82458,82847,82734,82735,82736,82737,82738,82846,82725,82727,82729,82731,82733],"products":[82723,82722,82721,82720,82718,82716,82714,82459],"ids":["mv_about_achievements_en","mv_about_achievements_vi","mv_about_board_en","mv_about_board_vi","mv_about_facts_en","mv_about_facts_vi","mv_about_story_en","mv_about_story_vi","mv_about_values_en","mv_about_values_vi","mv_ref_categories_en","mv_ref_categories_heading_en","mv_ref_categories_heading_vi","mv_ref_categories_vi","mv_ref_category_links_en","mv_ref_category_links_vi","mv_ref_contact_en","mv_ref_contact_vi","mv_ref_dock_en","mv_ref_dock_vi","mv_ref_filters_en","mv_ref_filters_vi","mv_ref_footer_en","mv_ref_footer_vi","mv_ref_header_en","mv_ref_header_vi","mv_ref_hero_en","mv_ref_hero_vi","mv_ref_intro_en","mv_ref_intro_vi","mv_ref_news_en","mv_ref_news_heading_en","mv_ref_news_heading_vi","mv_ref_news_vi","mv_ref_products_en","mv_ref_products_heading_en","mv_ref_products_heading_vi","mv_ref_products_vi","mv_ref_services_en","mv_ref_services_heading_en","mv_ref_services_heading_vi","mv_ref_services_vi","mv_ref_top_en","mv_ref_top_vi","mv_ref_trust_en","mv_ref_trust_vi","mv_ref_videos_en","mv_ref_videos_heading_en","mv_ref_videos_heading_vi","mv_ref_videos_vi","mv_sub_about_en","mv_sub_about_vi","mv_sub_contact_en","mv_sub_contact_vi","mv_sub_knowledge_en","mv_sub_knowledge_vi","mv_sub_news_en","mv_sub_news_vi","mv_sub_products_en","mv_sub_products_vi","mv_sub_recruitment_en","mv_sub_recruitment_vi","mv_sub_services_en","mv_sub_services_vi"]};
+          (async()=>{const origin='https://admin.muavang.ap.vn';const browser=await chromium.launch({headless:true});
+          try{
+            const bytes=fs.readFileSync('verified-private-archive/cms-design-archive-20261231/tablepress-design.zip');
+            assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),'92964b390139288aea281e7c0a004b6aeef6972ea59f28494ac3e25bbd53d395');
+            assert.deepEqual(JSON.parse(fs.readFileSync('verified-private-archive/cms-design-archive-20261231/ids.json','utf8')),plan.ids);
+            const ctx=await browser.newContext();const p=await ctx.newPage();
+            await p.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded'});
+            await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);
+            await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);
+            await p.locator('#wp-submit').click();
+            await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:45000});
+            let nonce=(await (await ctx.request.get(origin+'/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+            assert.match(nonce,/^[a-zA-Z0-9]{8,30}$/);
+            const headers={'X-WP-Nonce':nonce};
+            async function get(path){const res=await ctx.request.get(origin+'/wp-json/'+path,{headers});assert(res.ok(),path+' HTTP '+res.status());return {rows:await res.json(),total:res.headers()['x-wp-total']};}
+            const count=await get('wc/v3/orders?per_page=1&_fields=id');
+            assert.equal(count.total,'0','Orders are present; preserve the catalog');
+            const routes={pages:'wp/v2/pages',posts:'wp/v2/posts',products:'wc/v3/products'};
+            const readPath=(kind)=>routes[kind]+(kind==='products'?'?per_page=100':'?context=edit&status=any&per_page=100')+'&_fields=id,status';
+            const before={};
+            for(const kind of Object.keys(routes)){
+              before[kind]=(await get(readPath(kind))).rows;
+              const listed=before[kind].map(x=>x.id);
+              assert(plan[kind].every(x=>listed.includes(x)),kind+' content changed; stop before writes');
+              assert.equal(before[kind].length,kind==='pages'?34:plan[kind].length);
+            }
+            const preserved=before.pages.filter(x=>!plan.pages.includes(x.id)).map(x=>x.id).sort((a,b)=>a-b);
+            await p.goto(origin+'/wp-admin/admin.php?page=tablepress_export',{waitUntil:'domcontentloaded'});
+            const tableIds=await p.locator('#tables-export-list option').evaluateAll(es=>es.map(e=>e.value));
+            assert.equal(tableIds.length,78);
+            assert.deepEqual(tableIds.filter(x=>/^mv_(ref|sub|about)_/.test(x)).sort(),[...plan.ids].sort());
+            const keptTables=tableIds.filter(x=>!plan.ids.includes(x)).sort();
+            // Explicitly disable automatic deployment while WordPress content is cleaned.
+            const settings=origin+'/wp-admin/options-general.php?page=esc-live-build';
+            await p.goto(settings,{waitUntil:'domcontentloaded'});
+            const live=p.locator('input[type=checkbox][name=muavang_live_build_enabled]');
+            assert.equal(await live.count(),1);
+            if(await live.isChecked()){
+              await live.uncheck();
+              await p.locator('#submit').click();
+              await p.waitForLoadState('domcontentloaded');
+            }
+            await p.goto(settings,{waitUntil:'domcontentloaded'});
+            assert.equal(await live.isChecked(),false);
+            console.log('LIVE_DISABLED',true);
+            // Trash explicitly inventoried old design/demo content; no permanent delete.
+            for(const kind of Object.keys(routes)){
+              let done=0;
+              for(const id of plan[kind]){
+                const res=await ctx.request.delete(origin+'/wp-json/'+routes[kind]+'/'+id+'?force=false',{headers,timeout:30000});
+                assert(res.ok(),kind+' '+id+' trash HTTP '+res.status());
+                done++;
+              }
+              const after=(await get(readPath(kind))).rows.map(x=>x.id);
+              assert(plan[kind].every(id=>!after.includes(id)),kind+' still active');
+              if(kind==='pages')assert.deepEqual(after.sort((a,b)=>a-b),preserved);
+              else assert.equal(after.length,0);
+              console.log('TRASHED',kind,done,'remaining',after.length);
+            }
+            // Native TablePress bulk deletion, only the exact 64 tables already archived.
+            await p.goto(origin+'/wp-admin/admin.php?page=tablepress',{waitUntil:'domcontentloaded'});
+            const checkboxes=p.locator('#the-list input[type=checkbox]');
+            const present=await checkboxes.evaluateAll(es=>es.map(e=>e.value));
+            assert(plan.ids.every(id=>present.includes(id)));
+            await checkboxes.evaluateAll((es,ids)=>{for(const e of es){e.checked=ids.includes(e.value);e.dispatchEvent(new Event('change',{bubbles:true}));}},plan.ids);
+            const checked=await p.locator('#the-list input[type=checkbox]:checked').evaluateAll(es=>es.map(e=>e.value).sort());
+            assert.deepEqual(checked,[...plan.ids].sort());
+            await p.locator('#bulk-action-selector-top').selectOption('delete');
+            p.on('dialog',async d=>{if(d.type()==='confirm')await d.accept();else await d.dismiss()});
+            await p.locator('#doaction').click();
+            await p.waitForLoadState('domcontentloaded');
+            await p.goto(origin+'/wp-admin/admin.php?page=tablepress_export',{waitUntil:'domcontentloaded'});
+            const afterTables=(await p.locator('#tables-export-list option').evaluateAll(es=>es.map(e=>e.value))).sort();
+            assert.deepEqual(afterTables,keptTables);
+            console.log('ESC_TABLES_DELETED',plan.ids.length,'remaining',afterTables.length);
+            const afterOrders=await get('wc/v3/orders?per_page=1&_fields=id');
+            assert.equal(afterOrders.total,'0');
+            await p.goto(settings,{waitUntil:'domcontentloaded'});assert.equal(await live.isChecked(),false);
+            console.log('VERIFY_FINAL','18 preserved system/legal pages, 14 commerce ESC tables, 0 active posts/products, 0 orders; Live Build OFF');
+          }finally{await browser.close()}})().catch(e=>{console.error('CLEANUP_FAILED',String(e.message).slice(0,400));process.exitCode=1;});
+          JS
