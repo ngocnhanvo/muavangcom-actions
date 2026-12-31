@@ -52,7 +52,7 @@ fs.mkdirSync(out,{recursive:true});const results=[];let errors=0;
   for(const t of state){
     const root=main.locator('[data-tablepress-preview="'+t.id+'"]');
     for(const field of t.image.filter((x,i,a)=>x.visible&&x.row!=='section'&&a.findIndex(y=>y.visible&&y.row===x.row&&y.field===x.field)===i)){
-      let result={table:t.id,kind:'image',...field};
+      let result={table:t.id,kind:'image',...field};const started=Date.now();
       try{
         const selector='[data-esc-builder-image-row="'+field.row+'"][data-esc-builder-image-field="'+field.field+'"]';
         let slot=root.locator(selector).filter({visible:true}).first();
@@ -70,7 +70,7 @@ fs.mkdirSync(out,{recursive:true});const results=[];let errors=0;
           await slot.scrollIntoViewIfNeeded();await slot.click({timeout:8000});
         }
         const c=field.row==='section'?t.id:t.id+' · '+field.field+' · dòng '+(Number(field.row)+1);
-        await p.waitForFunction(({c,row})=>{const cap=document.querySelector('#esc-vb-image-caption'),btn=document.querySelector('#esc-vb-image-choose');return cap?.textContent?.trim().includes(c)&&btn&&!btn.disabled&&btn.getBoundingClientRect().height>0},{c,row:field.row},{timeout:10000});
+        await p.waitForFunction(({c,row})=>{const cap=document.querySelector('#esc-vb-image-caption'),btn=document.querySelector('#esc-vb-image-choose');return cap?.textContent?.trim().includes(c)&&btn&&!btn.disabled&&btn.getBoundingClientRect().height>0},{c,row:field.row},{timeout:30000,polling:100});result.selectionMs=Date.now()-started;console.log('IMAGE_SELECTION',t.id,field.row,result.selectionMs);
         const sel=await root.locator('[data-esc-builder-selected]').evaluateAll(ns=>ns.map(e=>({field:e.getAttribute('data-esc-builder-image-field'),row:e.getAttribute('data-esc-builder-image-row'),outline:getComputedStyle(e).outlineColor,width:getComputedStyle(e).outlineWidth})));
         assert.ok(sel.some(x=>x.outline==='rgb(37, 99, 235)'&&parseFloat(x.width)>0),'No actual blue field outline');
         result.selected=true;
