@@ -13,6 +13,9 @@ jobs:
   catalog:
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    defaults:
+      run:
+        shell: bash
     container:
       image: mcr.microsoft.com/playwright:v1.64.0-noble
       options: --ipc=host
