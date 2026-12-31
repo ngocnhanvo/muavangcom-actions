@@ -45,6 +45,8 @@ const origin='https://admin.muavang.ap.vn';
   const fixHeader=expected[0][0]==='';
   if(fixHeader)expected[0][0]='image';
   await p.goto(origin+edit,{waitUntil:'domcontentloaded',timeout:90000});await meta.waitFor();
+  const needsMetaClear=Boolean(await meta.inputValue());
+  if(needsMetaClear)await meta.fill('');
   if(fixHeader){
     await p.waitForFunction(()=>typeof tp!=='undefined'&&tp.editor&&tp.editor.options?.data?.[0],{},{timeout:30000});
     const before=await p.evaluate(()=>tp.editor.options.data.map(row=>row.slice()));
@@ -52,10 +54,11 @@ const origin='https://admin.muavang.ap.vn';
     await p.evaluate(()=>tp.editor.setValueFromCoords(0,0,'image'));
     assert.equal(await p.evaluate(()=>tp.editor.options.data[0][0]),'image');
   }
-  if(fixHeader||await meta.inputValue()){
-    await meta.fill('');
+  if(fixHeader||needsMetaClear){
+    const observed=await p.evaluate(()=>tp.editor.options.data.map(row=>row.slice()));
+    assert.deepEqual(observed,expected,'native grid just before Save');
     const response=p.waitForResponse(r=>r.request().method()==='POST'&&r.request().url().includes('admin-ajax.php')&&String(r.request().postData()||'').includes('action=tablepress_save_table'),{timeout:45000});
-    await p.getByRole('button',{name:/^(Save Changes|Lưu thay đổi|Lưu)$/i}).filter({visible:true}).first().click();assert.ok((await response).ok());
+    await p.getByRole('button',{name:/^(Save Changes|Lưu thay đổi|Lưu)$/i}).filter({visible:true}).first().click();const res=await response;assert.ok(res.ok());const form=new URLSearchParams(res.request().postData()||'');const field=[...form.keys()].find(k=>k.endsWith('[data]'));const sent=field?JSON.parse(form.get(field)):null;console.log('NATIVE_SAVE_PAYLOAD_FIRST_KEY',sent?.[0]?.[0]??'unavailable');if(sent)assert.deepEqual(sent,expected,'native Save serialized grid');let answer;try{answer=await res.json()}catch{};console.log('NATIVE_SAVE_RESPONSE',answer?.success??'',answer?.data?.message??answer?.message??'');assert.notEqual(answer?.success,false,'native save rejected');
   }
   await p.goto(origin+edit,{waitUntil:'domcontentloaded',timeout:90000});await meta.waitFor();assert.equal(await meta.inputValue(),'');
   table=await retrieve(spec.id);fs.writeFileSync('evidence/benefits-native-saved.json',JSON.stringify(table,null,2));assert.deepEqual(table.data,expected,'native save rows');
