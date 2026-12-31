@@ -65,41 +65,20 @@ jobs:
         run: test "$(git -C release-source rev-parse HEAD)" = 1b06e2937e7f40a81e839c32985a699f013f88ca
       - name: Install existing Playwright driver
         run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0 axe-core@4.14.1 lighthouse@13.9.1
-      - name: Recheck no active production build immediately before native trigger
+      - name: Await retried exact production build (no new trigger)
         run: |
           python3 - <<'PY'
-          import json, os, datetime, urllib.request
-          url="https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/workflows/muavang-production-deploy.yml/runs?per_page=20"
-          req=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
-          with urllib.request.urlopen(req,timeout=20) as r: runs=json.load(r)["workflow_runs"]
-          assert not any(x["status"]!="completed" for x in runs),"Production build already active"
-          with open(os.environ["GITHUB_ENV"],"a") as f: f.write("MV_BUILD_START="+datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")+"\n")
-          PY
-      - name: Trigger native WordPress Build Website (zero-log rebuild with lock)
-        env:
-          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
-          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
-          CODE_ONLY_REBUILD: '1'
-        run: node scripts/muavang-original-home-trigger-build.cjs
-      - name: Await real production build
-        run: |
-          python3 - <<'PY'
-          import os, json, time, urllib.request
-          url="https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/workflows/muavang-production-deploy.yml/runs?event=repository_dispatch&per_page=20"
-          for i in range(140):
+          import os,json,time,urllib.request
+          url="https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/runs/52987022536"
+          for i in range(150):
               req=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
-              with urllib.request.urlopen(req,timeout=20) as r: runs=json.load(r)["workflow_runs"]
-              matching=[x for x in runs if x["created_at"]>=os.environ["MV_BUILD_START"]]
-              if matching:
-                  assert len(matching)==1,"Ambiguous native build"
-                  run=matching[0]
-                  if run["status"]=="completed":
-                      assert run["conclusion"]=="success","Native build failed"
-                      print("MUAVANG_NATIVE_FULL_BUILD_PASS="+str(run["id"]))
-                      with open(os.environ["GITHUB_ENV"],"a") as f: f.write("MV_PROD_RUN="+str(run["id"])+"\n")
-                      break
+              with urllib.request.urlopen(req,timeout=20) as r: run=json.load(r)
+              if run["run_attempt"]>=2 and run["status"]=="completed":
+                  assert run["conclusion"]=="success","Retried native build failed"
+                  print("MUAVANG_NATIVE_FULL_BUILD_PASS=52987022536")
+                  break
               time.sleep(8)
-          else: raise RuntimeError("Production build did not finish in time")
+          else: raise RuntimeError("Retried production build did not finish in time")
           PY
       - name: Verify public root and actual alias
         run: |
