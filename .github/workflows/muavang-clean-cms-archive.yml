@@ -1,0 +1,99 @@
+name: Mua Vang CMS preflight and private design archive
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-clean-cms-archive.yml']
+permissions:
+  contents: read
+concurrency:
+  group: muavang-clean-cms
+  cancel-in-progress: false
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: 8e9ba8827a9576b76ed24741071dc86787aec1fc
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: private-backup
+      - name: Confirm safe cleanup controls and snapshot design tables
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          const fs=require('node:fs');
+          const crypto=require('node:crypto');
+          (async()=>{const origin='https://admin.muavang.ap.vn';const browser=await chromium.launch({headless:true});
+          try {
+            const ctx=await browser.newContext({acceptDownloads:true});const p=await ctx.newPage();
+            await p.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded'});
+            await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);
+            await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);
+            await p.locator('#wp-submit').click();
+            await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:45000});
+            await p.goto(origin+'/wp-admin/options-general.php?page=esc-live-build',{waitUntil:'domcontentloaded'});
+            console.log('LIVE_CONTROLS',JSON.stringify(await p.evaluate(()=>[...document.querySelectorAll('form input[type=checkbox],form input[type=radio],form input[type=submit],form button,form select')].map(e=>({id:e.id,name:e.name,type:e.type,checked:e.checked,label:[...e.labels||[]].map(l=>l.textContent.trim()).join(' '),button:['submit','button'].includes(e.type)?e.textContent.trim()||e.value:undefined})))));
+            let nonce=(await (await ctx.request.get(origin+'/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+            const res=await ctx.request.get(origin+'/wp-json/wc/v3/orders?per_page=1&_fields=id',{headers:{'X-WP-Nonce':nonce}});
+            console.log('ORDER_COUNT',res.status(),res.headers()['x-wp-total']||'unknown');
+            await p.goto(origin+'/wp-admin/admin.php?page=tablepress_export',{waitUntil:'domcontentloaded'});
+            const all=await p.locator('#tables-export-list option').evaluateAll(es=>es.map(e=>({id:e.value,label:e.textContent.trim()})));
+            const ids=all.filter(x=>/^mv_(ref|sub|about)_/.test(x.id)).map(x=>x.id);
+            console.log('EXPORT_IDS',ids.length,JSON.stringify(ids));
+            assert.equal(all.length,78);assert(ids.length>=60&&ids.length<=64);
+            console.log('EXPORT_OPTIONS',JSON.stringify(await p.locator('#tables-export-format option').evaluateAll(es=>es.map(e=>({value:e.value,label:e.textContent.trim()})))));
+            await p.locator('#tables-export-list').selectOption(ids);
+            await p.locator('#tables-export-format').selectOption('json');
+            console.log('EXPORT_SUBMIT',JSON.stringify(await p.locator('form button[type=submit]').evaluateAll(es=>es.map(e=>({text:e.textContent.trim(),disabled:e.disabled})))));
+            const button=p.locator('form button[type=submit]').filter({hasText:/export/i});
+            assert.equal(await button.count(),1);
+            const downloading=p.waitForEvent('download',{timeout:30000});
+            await button.click();
+            const download=await downloading;
+            const tmp='/tmp/mv-esc-selected-backup';
+            await download.saveAs(tmp);
+            const bytes=fs.readFileSync(tmp);
+            assert(bytes.length>1000);
+            fs.mkdirSync('private-backup/cms-design-archive-20261231',{recursive:true});
+            const isZIP=bytes.subarray(0,2).toString()==='PK';
+            assert(isZIP,'Expected a ZIP of selected design-table JSON exports');
+            fs.copyFileSync(tmp,'private-backup/cms-design-archive-20261231/tablepress-design.zip');
+            fs.writeFileSync('private-backup/cms-design-archive-20261231/ids.json',JSON.stringify(ids,null,2));
+            console.log('EXPORT_SHA256',crypto.createHash('sha256').update(bytes).digest('hex'),'bytes',bytes.length);
+          }finally{await browser.close()}})().catch(e=>{console.error('PREFLIGHT_FAILED',String(e.message).slice(0,400));process.exitCode=1;});
+          JS
+      - name: Validate only design table exports and save to private archival branch
+        working-directory: private-backup
+        run: |
+          python3 - <<'PY'
+          import json,zipfile
+          from pathlib import Path
+          root=Path('cms-design-archive-20261231')
+          ids=json.loads((root/'ids.json').read_text())
+          with zipfile.ZipFile(root/'tablepress-design.zip') as z:
+              assert z.testzip() is None
+              names=z.namelist()
+              assert len(names)==len(ids),(len(names),len(ids))
+              for n in names:
+                  assert n.endswith('.json') and not n.startswith('/') and '..' not in n.split('/')
+                  x=json.loads(z.read(n))
+                  assert isinstance(x,dict)
+              print('VERIFIED DESIGN EXPORT COUNT',len(names))
+          PY
+          git switch -c archive-cms-design-20261231
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add cms-design-archive-20261231
+          git commit -m "Archive selected former public design tables before cleanup"
+          git push origin HEAD:refs/heads/archive-cms-design-20261231
+          git rev-parse HEAD
