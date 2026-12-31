@@ -116,7 +116,7 @@
           "Gửi lời nhắn",
           "Quý khách cần tư vấn về giống cây trồng, kỹ thuật canh tác hoặc hợp tác phân phối? Hãy để lại thông tin để Mùa Vàng liên hệ lại.",
           "",
-          "82825"
+          "83041"
         ],
         [
           "input_name",
@@ -171,5 +171,11 @@
     }
   ],
   "seo_title": "Liên hệ | Công ty Cổ phần Giống Cây Trồng Mùa Vàng",
-  "seo_description": "Liên hệ Mùa Vàng để được tư vấn giống cây trồng, kỹ thuật canh tác, đặt hàng và hợp tác phân phối. Gửi lời nhắn hoặc liên hệ qua điện thoại, Zalo và email."
+  "seo_description": "Liên hệ Mùa Vàng để được tư vấn giống cây trồng, kỹ thuật canh tác, đặt hàng và hợp tác phân phối. Gửi lời nhắn hoặc liên hệ qua điện thoại, Zalo và email.",
+  "form_contract": {
+    "id": 83041,
+    "original_preserved": 82825,
+    "delivery_test": "no real email",
+    "turnstile": "native CF7"
+  }
 }
