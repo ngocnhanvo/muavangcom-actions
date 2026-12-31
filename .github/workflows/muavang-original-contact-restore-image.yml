@@ -1,0 +1,78 @@
+name: Restore exact original Contact image from verified before-state
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-original-contact-restore-image.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: muavang-original-home-cms
+  cancel-in-progress: false
+jobs:
+  native-import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - uses: actions/download-artifact@v4
+        with:
+          name: original-contact-builder-save-evidence
+          run-id: 52950214436
+          github-token: ${{ github.token }}
+          path: prior
+      - name: Verify and restore only original contact image
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        run: |
+          mkdir -p evidence
+          node <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),crypto=require('node:crypto');
+          const origin='https://admin.muavang.ap.vn';
+          (async()=>{const browser=await chromium.launch();try{
+            const ctx=await browser.newContext(),p=await ctx.newPage();
+            await p.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded'});
+            await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);
+            await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);
+            await p.locator('#wp-submit').click();
+            await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:90000});
+            await p.goto(origin+'/wp-admin/options-general.php?page=esc-live-build',{waitUntil:'domcontentloaded'});
+            assert.equal(await p.locator('input[type=checkbox][name=muavang_live_build_enabled]').isChecked(),false);
+            const id='mv_original_contact_details_vi',before=JSON.parse(fs.readFileSync('prior/contact-builder/live-save-before.json','utf8'));
+            assert.equal(before.id,id);
+            async function exp(){await p.goto(origin+'/wp-admin/admin.php?page=tablepress_export',{waitUntil:'domcontentloaded'});const form=p.locator('#tablepress-page-form');await form.waitFor();await p.waitForTimeout(400);const v=await form.evaluate(f=>Object.fromEntries([...new FormData(f)].filter(([k,v])=>typeof v==='string')));v['export[format]']='json';v['export[tables_list]']=id;v['export[zip_file]']='false';const res=await ctx.request.post(origin+'/wp-admin/admin-post.php',{form:v,maxRetries:3});assert(res.ok());return res.json()}
+            const current=await exp(),col=before.data[0].indexOf('image'),original=before.data[2][col];assert(col>=0);assert(/<img\b/i.test(original));
+            const expected=before.data.map(x=>x.slice());expected[2][col]=current.data[2][col];
+            const oldCols=before.options.esc_column_schema?.columns||[],newCols=current.options.esc_column_schema?.columns||[];
+            console.log('NATIVE_RESTORE_DIAG',JSON.stringify({changed:original!==current.data[2][col],beforeCols:oldCols.length,currentCols:newCols.length,otherCellsMatch:JSON.stringify(expected)===JSON.stringify(current.data),artifactFiles:fs.readdirSync('prior/contact-builder')}));
+            assert.deepEqual(current.data,expected,'Unexpected other native cells; refuse to clobber');
+            if(oldCols.length)assert.deepEqual(current.options.esc_column_schema,before.options.esc_column_schema,'Existing column ids changed');
+            else if(newCols.length){assert.deepEqual(newCols.map(x=>x.key),before.data[0]);assert.equal(new Set(newCols.map(x=>x.column_id)).size,newCols.length);console.log('Native schema initialized stable IDs')}
+            if(original!==current.data[2][col]){
+              fs.writeFileSync('evidence/live-image-changed.json',JSON.stringify(current,null,2));
+              await p.goto(origin+'/wp-admin/admin.php?page=tablepress&action=edit&table_id='+id,{waitUntil:'domcontentloaded'});
+              await p.waitForFunction(()=>typeof tp!=='undefined'&&tp.editor?.options?.data?.[0],{},{timeout:30000});
+              assert.deepEqual(await p.evaluate(()=>tp.editor.options.data.map(r=>r.slice())),current.data);
+              await p.evaluate(({col,original})=>tp.editor.setValueFromCoords(col,2,original),{col,original});
+              assert.deepEqual(await p.evaluate(()=>tp.editor.options.data.map(r=>r.slice())),before.data);
+              const pending=p.waitForResponse(r=>r.request().method()==='POST'&&r.url().includes('admin-ajax.php')&&String(r.request().postData()||'').includes('action=tablepress_save_table'),{timeout:45000});
+              await p.getByRole('button',{name:/^(Save Changes|Lưu thay đổi|Lưu)$/i}).filter({visible:true}).first().click();const res=await pending;assert(res.ok());assert.equal((await res.json()).success,true);
+            }
+            const restored=await exp();assert.deepEqual(restored.data,before.data);
+            if(newCols.length)assert.deepEqual(restored.options.esc_column_schema,current.options.esc_column_schema);else {const cols=restored.options.esc_column_schema?.columns||[];assert.deepEqual(cols.map(x=>x.key),before.data[0]);assert.equal(new Set(cols.map(x=>x.column_id)).size,cols.length)}
+            assert.deepEqual((await exp()).options.esc_column_schema,restored.options.esc_column_schema);
+            fs.writeFileSync('evidence/live-image-restored.json',JSON.stringify(restored,null,2));console.log('NATIVE_ORIGINAL_IMAGE_RESTORED',original!==current.data[2][col], 'stable ids', restored.options.esc_column_schema?.columns?.length);
+          }finally{await browser.close()}})().catch(e=>{console.error(String(e.message).slice(0,900));process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: contact-native-image-restored
+          path: evidence/
