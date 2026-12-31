@@ -38,7 +38,7 @@ jobs:
           steps={s["name"]:s["conclusion"] for j in first["jobs"] for s in j["steps"]}
           assert steps["Verify source membership, native catalog records and menu"]=="success"
           assert steps["Restore native product rewrite contract"]=="success"
-          d=get("runs/52986072845")
+          d=get("runs/52986506945")
           assert d["status"]=="completed" and d["conclusion"]=="success"
           runs=get("workflows/muavang-production-deploy.yml/runs?per_page=20")["workflow_runs"]
           assert not any(x["status"]!="completed" for x in runs),"Production build already active"
@@ -46,7 +46,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: original-product-detail-evidence
-          run-id: 52986072845
+          run-id: 52986506945
           github-token: ${{ github.token }}
           path: accepted-detail
       - name: Confirm exact source and all successful acceptance cases
