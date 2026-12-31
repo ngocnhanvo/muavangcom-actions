@@ -230,18 +230,29 @@ jobs:
           set -euo pipefail
           MUAVANG_FRESH_LIVE_SOURCES="$(python3 ../actions-hub/scripts/muavang-epoch-cache.py .muavang-live-epoch.json .cache/muavang-live-epoch.json)"
           if [[ "$MUAVANG_LIVE_JOURNAL_RECOVERY" == "true" ]]; then MUAVANG_FRESH_LIVE_SOURCES=true; fi
+          # One-shot content reset: canonical WordPress data was intentionally
+          # replaced with a new homepage. Refresh data only, retain image reuse.
+          MUAVANG_RESET_CONTENT_BASELINE=false
+          if [[ "$MUAVANG_DEPLOY_COMMIT" == "6347440e180339837c191420ee1581973f94f6b1" ]]; then
+            MUAVANG_RESET_CONTENT_BASELINE=true
+            MUAVANG_FRESH_LIVE_SOURCES=true
+          fi
+          export MUAVANG_RESET_CONTENT_BASELINE
           export MUAVANG_FRESH_LIVE_SOURCES
           python3 - <<'PY'
           import os,re
           from pathlib import Path
           refresh=os.environ['MUAVANG_FRESH_LIVE_SOURCES']=='true'
-          blocked={'MUAVANG_FRESH_LIVE_SOURCES'} | ({'cacheAll'} if refresh else set())
+          reset=os.environ.get('MUAVANG_RESET_CONTENT_BASELINE')=='true'
+          data_keys={'cacheAll','cachePage','cacheProduct','cacheTablePress','cacheRedirect','cacheMenu','cacheProductCategory'}
+          blocked={'MUAVANG_FRESH_LIVE_SOURCES'} | (data_keys if reset else {'cacheAll'} if refresh else set())
           lines=[]
           for line in os.environ['ENV_FILE'].splitlines():
               match=re.match(r'^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=', line)
               if not match or match.group(1) not in blocked:
                   lines.append(line)
-          if refresh: lines.append('cacheAll=false')
+          if reset: lines.extend(k+'=false' for k in sorted(data_keys))
+          elif refresh: lines.append('cacheAll=false')
           lines.append('MUAVANG_FRESH_LIVE_SOURCES='+os.environ['MUAVANG_FRESH_LIVE_SOURCES'])
           Path('.env').write_text('\n'.join(lines)+'\n',encoding='utf-8')
           PY
@@ -312,6 +323,22 @@ jobs:
           test -s dist/server/muavang-live-overlay.mjs
           node --check dist/server/muavang-live-overlay.mjs
           grep -q "muavang-live-overlay.mjs" dist/server/entry.mjs
+          if [[ "$MUAVANG_DEPLOY_COMMIT" == "6347440e180339837c191420ee1581973f94f6b1" ]]; then
+            python3 - <<'PY'
+          from html.parser import HTMLParser
+          import json
+          expected=json.load(open('../actions-hub/harness/mv-original-home/reference-manifest.json'))['order']
+          class Mounts(HTMLParser):
+              def __init__(self): super().__init__(); self.ids=[]
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if 'data-tablepress-preview' in a: self.ids.append(a['data-tablepress-preview'])
+          for path in ('dist/client/index.html','dist/client/trang-chu/index.html'):
+              x=Mounts(); x.feed(open(path,encoding='utf-8').read())
+              assert [v for v in x.ids if v in expected]==expected,(path,x.ids)
+          print('EXACT_ORIGINAL_HOMEPAGE_MOUNTS_PASS')
+          PY
+          fi
           echo "MUAVANG_BUILD_STAGE=DIST_CHECKS_PASS $(date -u +%FT%TZ)"
           echo "Build source SHA: $(git rev-parse HEAD) (main)" >> "$GITHUB_STEP_SUMMARY"
       - name: Validate built-in Python FTPS upload client

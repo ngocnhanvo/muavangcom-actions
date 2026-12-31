@@ -164,3 +164,5 @@ jobs:
           name: original-home-production-evidence
           path: evidence/
           retention-days: 14
+
+# Retry approved content reset using canonical WordPress data, not stale incremental cache.
