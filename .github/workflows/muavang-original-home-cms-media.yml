@@ -64,8 +64,8 @@ jobs:
               let candidates=await api('GET','wp/v2/media?per_page=100&search='+encodeURIComponent(search)+'&_fields=id,source_url,slug');
               let result=null;
               for(const candidate of candidates){
-                if(!candidate.source_url||new URL(candidate.source_url).origin!==origin)continue;
-                const res=await ctx.request.get(candidate.source_url);
+                if(!candidate.source_url||new URL(candidate.source_url,origin).origin!==origin)continue;
+                const res=await ctx.request.get(new URL(candidate.source_url,origin).href,{maxRetries:3});
                 if(res.ok()&&hash(await res.body())===asset.sha256){result=candidate;break;}
               }
               if(!result){
@@ -77,8 +77,9 @@ jobs:
                 if(asset.alt)await api('POST','wp/v2/media/'+result.id,{alt_text:asset.alt});
               }
               const reread=await api('GET','wp/v2/media/'+result.id+'?_fields=id,source_url,media_details');
-              assert(reread.source_url&&new URL(reread.source_url).origin===origin,'unexpected origin');
-              const fileResponse=await ctx.request.get(reread.source_url);
+              assert(reread.source_url&&new URL(reread.source_url,origin).origin===origin,'unexpected origin');
+              reread.source_url=new URL(reread.source_url,origin).href;
+              const fileResponse=await ctx.request.get(reread.source_url,{maxRetries:3});
               assert(fileResponse.ok(),'uploaded image not served');assert.equal(hash(await fileResponse.body()),asset.sha256,'original bytes mismatch '+base);
               uploads.set(asset.sha256,reread);mediaReport.push({id:reread.id,original:base,url:reread.source_url,sha256:asset.sha256});
               fs.writeFileSync('evidence/media.json',JSON.stringify(mediaReport,null,2));
@@ -144,7 +145,7 @@ jobs:
               fs.writeFileSync('evidence/report.json',JSON.stringify(report,null,2));
             }
             console.log('UNATTACHED_MEDIA_TABLES',report.length);
-          }finally{await browser.close()}})().catch(e=>{console.error(String(e.message).split('\n')[0]);process.exitCode=1});
+          }finally{await browser.close()}})().catch(e=>{console.error(String(e.message).split('\n')[0],String(e.stack||'').split('\n').filter(x=>/\[stdin\]:\d+/.test(x)).slice(0,3).join(' '));process.exitCode=1});
           JS
       - uses: actions/upload-artifact@v4
         if: always()
