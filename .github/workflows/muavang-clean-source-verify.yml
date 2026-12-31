@@ -1,0 +1,31 @@
+name: Check Mua Vang clean source release safety
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/muavang-clean-source-verify.yml]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: e0aed6a9b926a005c2bdede40b3fc0226feb68da
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+          path: candidate
+      - name: Verify source-only triggers and existing style contract
+        shell: bash
+        run: |
+          echo 'ASTRO WORKFLOW PATHS'
+          git -C candidate ls-files .github/workflows
+          echo 'ACTIONS LEGACY DESIGN MATCHES'
+          git grep -l -E 'MuaVangReference|MuaVangPublicPage|mv_(ref|sub|about)_' -- .github/workflows ':!.github/workflows/muavang-clean-*' || true
+          cd candidate
+          node --test tests/style-contract.node.mjs
+          node scripts/esc-table-style-contract.mjs
+          echo 'STYLE_GATE_PASSED'
+          git status --short
