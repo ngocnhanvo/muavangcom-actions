@@ -76,13 +76,22 @@ fs.mkdirSync(out,{recursive:true});const results=[];let errors=0;
         result.selected=true;
         const stateKey=field.placeholder?'empty':'populated';
         {
-          await choose.click();const modal=p.locator('.media-modal:visible');await modal.waitFor({timeout:20000});
-          await modal.locator('li.attachment:visible').first().waitFor({timeout:30000});
-          await modal.locator('li.attachment:visible').first().click();
-          await modal.getByRole('button',{name:/Dùng hình ảnh này|Use this image|Select/i}).filter({visible:true}).last().click();
-          await modal.waitFor({state:'hidden',timeout:10000});
-          const save=p.locator('#esc-vb-image-save');await save.waitFor();
-          await p.waitForFunction(()=>!document.querySelector('#esc-vb-image-save')?.disabled,{},{timeout:10000});
+          const modal=p.locator('.media-modal:visible'),save=p.locator('#esc-vb-image-save');let tried=[];
+          const selectDifferentAttachment=async()=>{
+            await choose.click();await modal.waitFor({timeout:20000});
+            await modal.locator('li.attachment:visible').first().waitFor({timeout:30000});
+            const list=await modal.locator('li.attachment:visible').evaluateAll(ns=>ns.map(n=>({id:n.getAttribute('data-id'),selected:n.classList.contains('selected')||n.getAttribute('aria-checked')==='true'})));
+            const pick=list.find(x=>x.id&&!x.selected&&!tried.includes(x.id))||list.find(x=>x.id&&!tried.includes(x.id));
+            assert(pick,'No alternative actual WordPress attachment available');tried.push(pick.id);
+            await modal.locator('li.attachment[data-id="'+pick.id+'"]:visible').first().click();
+            await modal.getByRole('button',{name:/Dùng hình ảnh này|Use this image|Select/i}).filter({visible:true}).last().click();
+            await modal.waitFor({state:'hidden',timeout:10000});await save.waitFor();
+          };
+          await selectDifferentAttachment();
+          try{await p.waitForFunction(()=>!document.querySelector('#esc-vb-image-save')?.disabled,{},{timeout:1500,polling:100})}
+          catch(e){assert(await save.isDisabled(),'Unexpected media draft state');result.noChangeAttachmentRejected=true;await selectDifferentAttachment();}
+          await p.waitForFunction(()=>!document.querySelector('#esc-vb-image-save')?.disabled,{},{timeout:10000,polling:100});
+          result.alternativeAttachmentSelected=true;
           await p.locator('#esc-vb-image-cancel').click();
           result.mediaModal=true;result.draftCancel=true;modalStates.add(stateKey);
         }
