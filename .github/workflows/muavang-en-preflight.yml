@@ -80,7 +80,12 @@ jobs:
       - name: Start local server
         run: |
           cd app
-          HOST=127.0.0.1 PORT=4321 NODE_ENV=production node --env-file=.env dist/server/entry.mjs >/tmp/mv-jobs.log 2>&1 &
+          test -s dist/client/data/cms-common.json
+          test -s dist/client/data/cms-products.json
+          test -s dist/client/data/page-news.json
+          test -s dist/client/data/page-products.json
+          # getCachePage/getCacheData resolve runtime rootDir relative to cwd, not build location.
+          rootDir=dist/ HOST=127.0.0.1 PORT=4321 NODE_ENV=production node --env-file=.env dist/server/entry.mjs >/tmp/mv-jobs.log 2>&1 &
           cd ..
           for i in $(seq 1 30); do if curl -fsS localhost:4321/ -o /dev/null; then exit 0; fi; sleep 2; done
           exit 1
