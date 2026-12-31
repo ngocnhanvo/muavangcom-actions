@@ -47,9 +47,9 @@ jobs:
             const published=await pages.json();
             const list=origin+'/wp-admin/admin.php?page=wpcf7';
             await p.goto(list,{waitUntil:'domcontentloaded'});
-            const title='Mùa Vàng — Liên hệ (VI)';
+            const title='Mùa Vàng — Liên hệ website (VI)';
             console.log('FORM_LIST',JSON.stringify(await p.locator('a.row-title').evaluateAll(es=>es.map(e=>({title:e.textContent.trim(),id:new URL(e.href).searchParams.get('post')})))));
-            const existing=p.locator('tr').filter({has:p.locator('a.row-title').filter({hasText:/^Mùa Vàng — Liên hệ \(VI\)$/})});
+            const existing=p.locator('tr').filter({has:p.locator('a.row-title').filter({hasText:/^Mùa Vàng — Liên hệ website \(VI\)$/})});
             assert((await existing.count())<=1,'duplicate dedicated title');
             if(await existing.count()){
               const href=await existing.locator('a.row-title').getAttribute('href');id=Number(new URL(href,origin).searchParams.get('post'));
