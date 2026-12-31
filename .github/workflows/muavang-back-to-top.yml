@@ -1,0 +1,92 @@
+name: Mua Vang shared back-to-top verification
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-back-to-top.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: f05b1ff55885cd143d2099954d55cf684408020a
+          fetch-depth: 0
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - name: Verify regression failed before implementation
+        run: |
+          git worktree add --detach /tmp/mv-top-red e3637a1131f97f990e1c8165190c1cd7e34045c9
+          set +e
+          (cd /tmp/mv-top-red && node --test tests/mv-back-to-top.node.test.mjs) >/tmp/mv-top-red.log 2>&1
+          status=$?
+          set -e
+          test "$status" -ne 0
+          grep -q 'reference chrome must not hide existing back-to-top with launcher' /tmp/mv-top-red.log
+          echo BACK_TO_TOP_RED_CONFIRMED
+      - name: Verify shared control source contract
+        run: node --test tests/mv-back-to-top.node.test.mjs
+  qa:
+    needs: source
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Trigger existing native Build Website after source gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+          CODE_ONLY_REBUILD: '1'
+        run: |
+          python3 - <<'PY'
+          import json,os,urllib.request,datetime
+          url='https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/workflows/muavang-production-deploy.yml/runs?per_page=20'
+          with urllib.request.urlopen(urllib.request.Request(url,headers={'Authorization':'Bearer '+os.environ['GH_TOKEN']}),timeout=20) as f:r=json.load(f)['workflow_runs']
+          assert all(x['status']=='completed' for x in r),'Existing Full Build active'
+          with open(os.environ['GITHUB_ENV'],'a') as f:f.write('MV_BUILD_START='+datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')+'\n')
+          PY
+          node scripts/muavang-subpage-trigger-build.cjs
+      - name: Wait for existing production pipeline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import os,json,time,urllib.request
+          url='https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/workflows/muavang-production-deploy.yml/runs?event=repository_dispatch&per_page=20'
+          for i in range(140):
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(url,headers={'Authorization':'Bearer '+os.environ['GH_TOKEN']}),timeout=20) as f:r=json.load(f)['workflow_runs']
+              except OSError:
+                  time.sleep(6)
+                  continue
+              m=[x for x in r if x['created_at']>=os.environ['MV_BUILD_START']]
+              if m:
+                  assert len(m)==1
+                  if m[0]['status']=='completed':
+                      assert m[0]['conclusion']=='success','Production build failed'
+                      print('MUAVANG_FULL_BUILD_PASS='+str(m[0]['id']))
+                      break
+              time.sleep(6)
+          else:raise RuntimeError('Production deploy timeout')
+          PY
+      - name: Verify scroll interaction, layout and locale on live pages
+        run: node scripts/muavang-back-to-top-qa.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: back-to-top-public-evidence
+          path: back-to-top-evidence/
+          if-no-files-found: warn
