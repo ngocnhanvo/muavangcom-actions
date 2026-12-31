@@ -1,0 +1,68 @@
+name: Diagnose About parity and native menu mapping (read only)
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-original-about-diagnose.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: 478eb3f6df7b18b27a817701280954a03d5d6f9d
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+          path: app
+      - uses: actions/download-artifact@v4
+        with:
+          name: original-about-compile-evidence
+          run-id: 52938765067
+          github-token: ${{ github.token }}
+          path: prior
+      - name: Inspect all existing measured differences and mapping
+        run: |
+          node <<'JS'
+          const data=require('./prior/about-visual/results.json');
+          for(const {width,actual:a,expected:e} of data){
+            if(!a||!e){console.log('MISSING_DATA',width);continue}
+            console.log('MENU',width,JSON.stringify(a.menu));
+            console.log('FONT',width,JSON.stringify({actual:a.h1.style,expected:e.h1.style,body:a.bodyStyle.size,reference:e.bodyStyle.size}));
+            a.sections.forEach((s,i)=>{const t=e.sections[i];if(!t)return console.log('missing reference section',i);console.log('COMPARE',width,i,JSON.stringify({textSame:s.text===t.text,firstDifference:s.text===t.text?null:[s.text.slice(0,240),t.text.slice(0,240)],aWidth:s.rect.w,eWidth:t.rect.w,heads:s.heads.map(x=>x.style.size),refHeads:t.heads.map(x=>x.style.size),images:s.images.map((x,j)=>({actual:[x.rect.w,x.rect.h,x.fit],expected:t.images[j]?[t.images[j].rect.w,t.images[j].rect.h,t.images[j].fit]:null})).filter(x=>!x.expected||Math.abs(x.actual[0]-x.expected[0])>3||Math.abs(x.actual[1]-x.expected[1])>3||x.actual[2]!==x.expected[2])}));});
+          }
+          JS
+          grep -R -n --include='*.ts' 'linkMode:.*custom\|linkType:.*external\|linkType =.*external\|linkMode === "custom"' app/src | head -70 || true
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Inspect native WordPress About item and menu fields
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+          const m=JSON.parse(fs.readFileSync('harness/mv-original-about/reference-manifest.json','utf8')),origin='https://admin.muavang.ap.vn';
+          const hash=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
+          (async()=>{const b=await chromium.launch();try{
+           const ctx=await b.newContext(),p=await ctx.newPage();p.setDefaultTimeout(90000);
+           await p.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded'});await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);await p.locator('#wp-submit').click();await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:90000});
+           const nonce=(await (await ctx.request.get(origin+'/wp-admin/admin-ajax.php?action=rest-nonce',{maxRetries:3})).text()).trim();assert(/^[a-zA-Z0-9]{10}$/.test(nonce));
+           async function api(method,route,data){const res=await ctx.request.fetch(origin+'/wp-json/'+route,{method,headers:{'X-WP-Nonce':nonce},data,maxRetries:method==='GET'?3:0});assert(res.ok(),method+' '+route+' HTTP '+res.status());return res.json()}
+           async function off(){await p.goto(origin+'/wp-admin/options-general.php?page=esc-live-build',{waitUntil:'commit'});const c=p.locator('input[name=muavang_live_build_enabled][type=checkbox]');await c.waitFor({state:'attached'});assert.equal(await c.isChecked(),false)}
+           await off();
+           const menu=await api('GET','wp/v2/menu-items?context=edit&menus=1767&per_page=100');
+           const target=menu.find(x=>x.id===82995);assert(target);
+           const select=x=>({id:x.id,title:x.title?.raw||x.title?.rendered,type:x.type,object:x.object,object_id:x.object_id,url:x.url,link_mode:x.acf?.link_mode,acfKeys:Object.keys(x.acf||{}),parent:x.parent,menu_order:x.menu_order});
+           console.log('NATIVE_ABOUT_MENU',JSON.stringify(select(target)));
+           console.log('NATIVE_MENU_REFERENCE',JSON.stringify(menu.map(select)));
+           await p.goto(origin+'/wp-admin/nav-menus.php?action=edit&menu=1767',{waitUntil:'domcontentloaded'});
+           const item=p.locator('#menu-item-82995');await item.waitFor();
+           console.log('NATIVE_MENU_FIELD_NAMES',JSON.stringify(await item.locator('input,select').evaluateAll(ns=>ns.map(n=>({name:n.name,type:n.type,options:n.tagName==='SELECT'?[...n.options].map(o=>({label:o.label,value:o.value})):undefined})))));
+          }finally{await b.close()}})().catch(e=>{console.error(e.message);process.exitCode=1});
+          JS
