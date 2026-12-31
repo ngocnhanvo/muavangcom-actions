@@ -157,7 +157,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          echo '0655734c7802872cc136ac56172524a33894dbc00c2be75a8102f1d9f568eea8  config/esc-table-style-baseline.json' | sha256sum -c -
+          test "$(git hash-object config/esc-table-style-baseline.json)" = '430384c59242ee9a90c74598407111aff993ff62'
           echo '52ae8ab2556481b106cae411ab98b698f10bf14b14574639af74644c912bf93c  scripts/esc-table-style-contract.mjs' | sha256sum -c -
           node --test tests/style-contract.node.mjs
           node scripts/esc-table-style-contract.mjs
@@ -168,7 +168,8 @@ jobs:
         run: |
           set -euo pipefail
           echo "MUAVANG_TESTED_ASTRO_SHA=$(git rev-parse HEAD)"
-          pnpm test:run
+          pnpm exec vitest run --exclude '**/*.node.test.mjs' --exclude 'src/lib/wordpress/builderInfoBindings.test.mjs'
+          node --test tests/*.node.test.mjs tests/muavang-live-build.test.mjs src/lib/wordpress/builderInfoBindings.test.mjs
           if test -f tests/muavang-product-preview.node.test.mjs; then test -s 'src/pages/preview/product-detail/[slug].astro'; fi
       - name: Verify retired product catalog and SSR
         if: matrix.astro_ref == 'main'
@@ -181,32 +182,26 @@ jobs:
           test -s src/astro/pages/ProductsSSRPage.astro
           test -s src/lib/wordpress/builderItemAjax.test.ts
           grep -Fq 'data-esc-vb-table-version' 'src/pages/esc-builder/preview/[pageId].astro'
-      - name: Compile clean-room Mua Vang reference components
+      - name: Compile generic foundation and prevent retired sample renderers
         if: matrix.astro_ref == 'main'
         working-directory: source-astro
-        shell: bash
         run: |
-          set -euo pipefail
           node --input-type=module <<'JS'
           import {createRequire} from 'node:module';
-          import {readFile, readdir} from 'node:fs/promises';
+          import {readFile,readdir,access} from 'node:fs/promises';
           const require=createRequire(import.meta.url);
-          const astroRequire=createRequire(require.resolve('astro/package.json'));
-          const {transform}=await import(astroRequire.resolve('@astrojs/compiler'));
+          const {transform}=createRequire(require.resolve('astro/package.json'))('@astrojs/compiler');
           const dir='src/astro/tablepress';
           const names=await readdir(dir);
-          if(names.some(n=>/^Mua_vang_.*\.astro$/.test(n)))throw new Error('Superseded sample wrappers remain');
-          const wrappers=names.filter(n=>/^Mv_ref_.*\.astro$/.test(n));
-          if(wrappers.length!==20)throw new Error('Expected 20 registered section renderers');
-          const files=[...wrappers.map(n=>dir+'/'+n),'src/astro/components/MuaVangReference/Behavior.astro','src/astro/components/MuaVangReference/Section.astro','src/astro/components/Layout/Layout.astro','src/astro/pages/HomePage.astro'];
+          if(names.some(n=>/^(?:Mv_|Mua_vang_)/i.test(n)))throw new Error('Retired sample wrapper remains');
+          const files=[...names.filter(n=>n.endsWith('.astro')).map(n=>dir+'/'+n),'src/astro/components/Layout/Layout.astro','src/astro/pages/HomePage.astro','src/astro/pages/PublicPage.astro'];
           for(const filename of files){
             const result=await transform(await readFile(filename,'utf8'),{filename});
-            const errors=result.diagnostics.filter(d=>d.severity===1);
-            if(errors.length)throw new Error(filename+': '+JSON.stringify(errors));
+            if(result.diagnostics.some(d=>d.severity===1))throw new Error(filename+': '+JSON.stringify(result.diagnostics));
           }
-          if((await readdir('src/astro/components')).includes('MuaVang')||(await readdir('src/lib/wordpress')).some(n=>/^muaVangDemo\./.test(n)))throw new Error('Superseded sample source remains');
-          console.log('MUA_VANG_ASTRO_SYNTAX_OK '+files.length);
+          console.log('GENERIC_ASTRO_SYNTAX_OK',files.length);
           JS
+          if git grep -n -E 'MuaVangReference|MuaVangPublicPage|MuaVangPolicyHero|mvReference|mv_(ref|sub|about)_' -- src ':!*.test.*'; then exit 1; fi
       - name: Verify obsolete contact-bar source is completely removed
         shell: bash
         run: |
