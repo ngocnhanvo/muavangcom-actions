@@ -1,0 +1,45 @@
+name: Resume native homepage placeholder readback
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-original-home-placeholder-resume.yml']
+permissions:
+  contents: read
+concurrency:
+  group: muavang-wp-php-release
+  cancel-in-progress: false
+jobs:
+  footer-native:
+    if: github.repository == 'ngocnhanvo/muavangcom-actions' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: e317a81092772c7ad8110a78b5c9e019e56db9e4
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: app
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+          npx playwright install chromium
+      - name: Native media upload, exact ESC Table Save Changes and readback
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          mkdir -p evidence
+          node harness/mv-original-home/native-placeholder.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-homepage-placeholder-readback
+          path: evidence/
+          retention-days: 14
