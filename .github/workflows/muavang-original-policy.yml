@@ -131,3 +131,5 @@ jobs:
           name: muavang-original-policy-evidence
           path: evidence/
           retention-days: 14
+
+# Retry native editor after keyboard activation fix; existing Page guard remains.
