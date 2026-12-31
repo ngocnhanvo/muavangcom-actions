@@ -20,13 +20,13 @@ jobs:
         run: |
           python3 - <<'PY'
           import os,json,time,urllib.request
-          url='https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/runs/52948755242'
+          url='https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/runs/52949529366'
           for i in range(90):
               req=urllib.request.Request(url,headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json'})
               with urllib.request.urlopen(req,timeout=20) as r: d=json.load(r)
               if d['status']=='completed':
                   assert d['conclusion']=='success','Native repair failed; refuse QA of incomplete data'
-                  print('Verified native Page link 52948755242')
+                  print('Verified native Page link 52949529366')
                   break
               time.sleep(5)
           else: raise RuntimeError('Native repair waiting deadline')
@@ -35,7 +35,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/muavangcom-astro
-          ref: aaa6b81662868316f8126850332a7f59c6aa697f
+          ref: f893b4e9a7da5d4a80f5d20e87101e15141efdc2
           token: ${{ secrets.SOURCE_REPO_PAT }}
           persist-credentials: false
           path: app
@@ -143,3 +143,5 @@ jobs:
           retention-days: 14
 
 # Reverify actual replacement of a different existing attachment; same-image no-op is not a Builder defect.
+
+# Correct desktop native mount grid and verify native rich explanation with reversible image save.
