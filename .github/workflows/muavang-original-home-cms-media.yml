@@ -11,7 +11,7 @@ concurrency:
 jobs:
   native-import:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     container:
       image: mcr.microsoft.com/playwright:v1.64.0-noble
     steps:
@@ -47,7 +47,7 @@ jobs:
             const nonce=(await nonceResponse.text()).trim();assert(/^[a-zA-Z0-9]{10}$/.test(nonce),'REST nonce unavailable');
             const hdr={'X-WP-Nonce':nonce};
             async function api(method,route,data){
-              const res=await ctx.request.fetch(origin+'/wp-json/'+route,{method,headers:hdr,data});
+              const res=await ctx.request.fetch(origin+'/wp-json/'+route,{method,headers:hdr,data,maxRetries:method==="GET"?4:0,timeout:60000});
               if(!res.ok())throw new Error(method+' '+route+' HTTP '+res.status());
               return res.json();
             }
