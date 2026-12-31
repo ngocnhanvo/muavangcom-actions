@@ -1,0 +1,205 @@
+name: MuaVang original Service release and public QA (one-shot)
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-original-service-release.yml']
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: muavang-original-service-release
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'ngocnhanvo/muavangcom-actions' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify exact native CMS, build and browser acceptance
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json,os,time,urllib.request
+          root="https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/"
+          def get(path):
+              req=urllib.request.Request(root+path,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
+              with urllib.request.urlopen(req,timeout=20) as r: return json.load(r)
+          for run in (52957493260,52957776675,52959570471):
+              d=get("runs/"+str(run));assert d["status"]=="completed" and d["conclusion"]=="success",str(run)
+              print("Verified approved run",run)
+          r=get("workflows/muavang-production-deploy.yml/runs?per_page=20")["workflow_runs"]
+          assert not any(x["status"]!="completed" for x in r),"Production build already active; do not force"
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          name: original-service-compile-evidence
+          run-id: 52959570471
+          github-token: ${{ github.token }}
+          path: accepted-service
+      - name: Verify exact successful visual and native Builder evidence
+        run: |
+          node <<'JS'
+          const fs=require('fs'),assert=require('node:assert/strict');const base='./accepted-service/';
+          assert.equal(fs.readFileSync(base+'source-sha.txt','utf8').trim(),'1561eb2a95608ca25bc92fcbbf82a6c0e0199242');
+          const v=require(base+'service-browser/results.json'),d=require(base+'service-browser/details.json');assert.equal(v.length,9);assert(v.every(x=>x.pass));assert.equal(d.length,8);assert(d.every(x=>x.pass));
+          for(const slug of ['dich-vu','tu-van-khoa-hoc','sach-nong-nghiep','truyen-thong-khuyen-nong','dich-vu-cham-soc-cay-bonsai']){
+            const folder=base+'service-builder-'+slug+'/',r=require(folder+'field-results.json');assert(r.every(x=>!x.error));assert(r.some(x=>x.kind==='page-title'&&x.selected));assert.equal(r.filter(x=>x.kind==='page-seo'&&x.draftCancel).length,2);
+            const imgs=r.filter(x=>x.kind==='image');assert.equal(imgs.length,slug==='dich-vu'?4:1);assert(imgs.every(x=>x.selected&&x.mediaModal&&x.draftCancel));
+            assert.equal(r.filter(x=>x.advancedEditor&&x.draftCancel).length,slug==='dich-vu'?4:1);
+            if(slug==='dich-vu'){const s=r.find(x=>x.kind==='live-image-save-and-restore');assert(s?.saved&&s?.readback&&s?.restored);const before=require(folder+'live-save-before.json'),restored=require(folder+'live-save-restored.json');assert.deepEqual(restored.data,before.data);const cols=restored.options.esc_column_schema.columns;assert.deepEqual(cols.map(x=>x.key),before.data[0]);}
+          }
+          for(const mode of ['mobile','desktop']){const r=require(base+'lighthouse-'+mode+'.json');assert.equal(r.categories.accessibility.score,1);assert.equal(r.audits['color-contrast'].score,1)}
+          console.log('Verified exact service responsive, accessibility, and native Builder evidence')
+          JS
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: main
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+          path: release-source
+      - name: Verify Astro main is exact accepted source
+        run: test "$(git -C release-source rev-parse HEAD)" = 1561eb2a95608ca25bc92fcbbf82a6c0e0199242
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/design-showcase
+          ref: 0b383d231f3244a454cbba52689c7aebdf862e9f
+          persist-credentials: false
+          path: reference
+      - name: Install existing Playwright driver
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0 axe-core@4.14.1 lighthouse@13.9.1
+      - name: Recheck no active production build immediately before native trigger
+        run: |
+          python3 - <<'PY'
+          import json, os, datetime, urllib.request
+          url="https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/workflows/muavang-production-deploy.yml/runs?per_page=20"
+          req=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
+          with urllib.request.urlopen(req,timeout=20) as r: runs=json.load(r)["workflow_runs"]
+          assert not any(x["status"]!="completed" for x in runs),"Production build already active"
+          with open(os.environ["GITHUB_ENV"],"a") as f: f.write("MV_BUILD_START="+datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")+"\n")
+          PY
+      - name: Trigger native WordPress Build Website (zero-log rebuild with lock)
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+          CODE_ONLY_REBUILD: '1'
+        run: node scripts/muavang-original-home-trigger-build.cjs
+      - name: Await real production build
+        run: |
+          python3 - <<'PY'
+          import os, json, time, urllib.request
+          url="https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/workflows/muavang-production-deploy.yml/runs?event=repository_dispatch&per_page=20"
+          for i in range(140):
+              req=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
+              with urllib.request.urlopen(req,timeout=20) as r: runs=json.load(r)["workflow_runs"]
+              matching=[x for x in runs if x["created_at"]>=os.environ["MV_BUILD_START"]]
+              if matching:
+                  assert len(matching)==1,"Ambiguous native build"
+                  run=matching[0]
+                  if run["status"]=="completed":
+                      assert run["conclusion"]=="success","Native build failed"
+                      print("MUAVANG_NATIVE_FULL_BUILD_PASS="+str(run["id"]))
+                      with open(os.environ["GITHUB_ENV"],"a") as f: f.write("MV_PROD_RUN="+str(run["id"])+"\n")
+                      break
+              time.sleep(8)
+          else: raise RuntimeError("Production build did not finish in time")
+          PY
+      - name: Verify public root and actual alias
+        run: |
+          mkdir -p evidence
+          python3 - <<'PY'
+          import urllib.request,json
+          from html.parser import HTMLParser
+          class Mounts(HTMLParser):
+              def __init__(self): super().__init__(); self.ids=[]
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if 'data-tablepress-preview' in a: self.ids.append(a['data-tablepress-preview'])
+          expected=json.load(open('harness/mv-original-home/reference-manifest.json'))['order']
+          for suffix in ('/','/trang-chu'):
+              with urllib.request.urlopen('https://muavang.ap.vn'+suffix,timeout=30) as r:
+                  assert r.status==200
+                  p=Mounts();p.feed(r.read().decode())
+              assert [x for x in p.ids if x in expected]==expected, (suffix,p.ids)
+          about=json.load(open('harness/mv-original-about/reference-manifest.json'))['order']
+          with urllib.request.urlopen('https://muavang.ap.vn/gioi-thieu',timeout=30) as r:
+              assert r.status==200
+              p=Mounts();p.feed(r.read().decode())
+          assert [x for x in p.ids if x in about]==about, p.ids
+          for section,slugs in [('contact',['lien-he']),('service',['dich-vu','tu-van-khoa-hoc','sach-nong-nghiep','truyen-thong-khuyen-nong','dich-vu-cham-soc-cay-bonsai'])]:
+              expected=json.load(open('harness/mv-original-'+section+'/reference-manifest.json'))['order']
+              for slug in slugs:
+                  with urllib.request.urlopen('https://muavang.ap.vn/'+slug,timeout=30) as r:
+                      assert r.status==200
+                      p=Mounts();p.feed(r.read().decode())
+                  assert [x for x in p.ids if x in expected]==expected,(slug,p.ids)
+          PY
+          python3 -m http.server 4322 --bind 127.0.0.1 --directory reference/mua-vang-goc >/tmp/mv-reference.log 2>&1 &
+      - name: Actual public sidebar gutter at all 11 widths
+        run: |
+          mkdir -p evidence
+          python3 -m http.server 4322 --bind 127.0.0.1 --directory reference/mua-vang-goc >/tmp/mv-gap-release.log 2>&1 &
+          node harness/mv-original-home/gap-parity.cjs
+      - name: Actual public production page, responsive, menus and contrast
+        env:
+          MV_PRODUCTION_QA: '1'
+        run: node harness/mv-original-service/browser-qa.cjs
+      - name: Regression of existing homepage original font, Jssor and tablet layout
+        if: ${{ always() && env.MV_PROD_RUN != '' }}
+        run: |
+          test -n "$MV_PROD_RUN"
+          python3 -m http.server 4322 --bind 127.0.0.1 --directory reference/mua-vang-goc >/tmp/mv-reference-runtime.log 2>&1 &
+          node harness/mv-original-home/public-original-runtime.mjs
+      - name: Verify real native admin preview and cancellation without editing customer data
+        if: ${{ always() && env.MV_PROD_RUN != '' }}
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+          MV_PRODUCTION_QA: '1'
+        run: |
+          failed=0
+          for pair in '83052:dich-vu' '83054:tu-van-khoa-hoc' '83056:sach-nong-nghiep' '83058:truyen-thong-khuyen-nong' '83060:dich-vu-cham-soc-cay-bonsai'; do
+            SERVICE_PAGE_ID=${pair%%:*} SERVICE_SLUG=${pair#*:} node harness/mv-original-service/builder-final.cjs || failed=1
+          done
+          test "$failed" = 0
+      - name: Production Lighthouse
+        if: ${{ always() && env.MV_PROD_RUN != '' }}
+        run: |
+          test -n "$MV_PROD_RUN"
+          export CHROME_PATH=$(node -e "console.log(require('playwright').chromium.executablePath())")
+          mkdir -p evidence
+          for mode in mobile desktop; do
+            preset=""
+            if [ "$mode" = desktop ]; then preset="--preset=desktop"; fi
+            ok=0
+            for attempt in 1 2 3; do
+              if npx --no-install lighthouse "https://muavang.ap.vn/dich-vu" --only-categories=accessibility,performance $preset --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" --output=json --output-path="evidence/lighthouse-$mode.json" >"evidence/lighthouse-$mode-attempt-$attempt.log" 2>&1; then ok=1; break; fi
+              cat "evidence/lighthouse-$mode-attempt-$attempt.log"
+              grep -Eq 'NO_NAVSTART|PROTOCOL_TIMEOUT|NO_FCP|Runtime error encountered' "evidence/lighthouse-$mode-attempt-$attempt.log" || exit 1
+              sleep 3
+            done
+            test "$ok" = 1
+          done
+          node - <<'JS'
+          const fs=require('fs');let bad=0;
+          for(const mode of ['mobile','desktop']){const r=JSON.parse(fs.readFileSync('evidence/lighthouse-'+mode+'.json'));const a=r.audits['color-contrast'];console.log('LIGHTHOUSE_PRODUCTION',mode,r.categories.accessibility.score,r.categories.performance.score,a.score,r.audits['largest-contentful-paint'].displayValue,r.audits['total-byte-weight'].displayValue);if(a?.score!==1||a.details?.items?.length||r.categories.accessibility.score!==1)bad++}
+          if(bad)process.exitCode=1
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-service-production-evidence
+          path: evidence/
+          retention-days: 14
+
