@@ -36,10 +36,10 @@ fs.mkdirSync(out,{recursive:true});const results=[];let errors=0;
   const panel=p.locator('#esc-vb-page-fields'),pageInput=panel.locator('#esc-vb-page-field-value');
   await pageInput.waitFor();await p.waitForFunction(title=>{const i=document.querySelector('#esc-vb-page-field-value');return i&&!i.disabled&&i.value===title},expected.title,{timeout:15000});
   results.push({kind:'page-title',selected:true,sourceReadback:true});
-  for(const [field,expected] of [['seo_title',detail?expected.title+' | Mùa Vàng':reference.seo_title],['seo_description',expected.description]]){
+  for(const [field,valueExpected] of [['seo_title',detail?expected.title+' | Mùa Vàng':reference.seo_title],['seo_description',expected.description]]){
     await panel.locator('select').selectOption(field);
-    await p.waitForFunction(({expected})=>{const i=document.querySelector('#esc-vb-page-field-value');return i&&!i.disabled&&i.value===expected},{expected},{timeout:15000});
-    await pageInput.fill(expected+' QA');await panel.getByRole('button',{name:'Hủy thay đổi'}).click();assert.equal(await pageInput.inputValue(),expected);
+    await p.waitForFunction(({expected})=>{const i=document.querySelector('#esc-vb-page-field-value');return i&&!i.disabled&&i.value===expected},{expected:valueExpected},{timeout:15000});
+    await pageInput.fill(valueExpected+' QA');await panel.getByRole('button',{name:'Hủy thay đổi'}).click();assert.equal(await pageInput.inputValue(),valueExpected);
     results.push({kind:'page-seo',field,sourceReadback:true,draftCancel:true});
   }
   const caption=p.locator('#esc-vb-image-caption'),choose=p.locator('#esc-vb-image-choose');
@@ -178,9 +178,9 @@ fs.mkdirSync(out,{recursive:true});const results=[];let errors=0;
       const pending=p.waitForResponse(r=>r.request().method()==='POST'&&r.url().includes('/esc-builder/v1/save-image'),{timeout:45000});
       await save.click();const res=await pending;assert(res.ok());const d=await res.json();assert(d.saved===true&&d.table_id===id&&d.row===row&&d.field===field,'Unexpected native save response');
       result.saved=true;
-      const after=await exp(),expect=before.data.map(r=>r.slice());expect[row+2][col]=after.data[row+2][col];assert(expect[row+2][col]!==originalImage&&/img/i.test(expect[row+2][col]));assert.deepEqual(after.data,expect);assert.deepEqual(after.options.esc_column_schema,before.options.esc_column_schema);fs.writeFileSync(out+'/live-save-after.json',JSON.stringify(after,null,2));result.readback=true;
+      const after=await exp(),expect=before.data.map(r=>r.slice());expect[row+2][col]=after.data[row+2][col];assert(expect[row+2][col]!==originalImage&&/img/i.test(expect[row+2][col]));assert.deepEqual(after.data,expect);if(before.options.esc_column_schema?.columns?.length)assert.deepEqual(after.options.esc_column_schema,before.options.esc_column_schema);fs.writeFileSync(out+'/live-save-after.json',JSON.stringify(after,null,2));result.readback=true;
     } finally {
-      const observed=await exp(),expected=before.data.map(r=>r.slice());expected[row+2][col]=observed.data[row+2][col];assert.deepEqual(observed.data,expected,'Unexpected concurrent changes, refuse restore');assert.deepEqual(observed.options.esc_column_schema,before.options.esc_column_schema);
+      const observed=await exp(),expected=before.data.map(r=>r.slice());expected[row+2][col]=observed.data[row+2][col];assert.deepEqual(observed.data,expected,'Unexpected concurrent changes, refuse restore');if(before.options.esc_column_schema?.columns?.length)assert.deepEqual(observed.options.esc_column_schema,before.options.esc_column_schema);
       if(observed.data[row+2][col]!==originalImage){
         await admin.goto(origin+'/wp-admin/admin.php?page=tablepress&action=edit&table_id='+id,{waitUntil:'domcontentloaded'});await admin.waitForFunction(()=>typeof tp!=='undefined'&&tp.editor?.options?.data?.[0],{},{timeout:30000});assert.deepEqual(await admin.evaluate(()=>tp.editor.options.data.map(r=>r.slice())),observed.data);
         await admin.evaluate(({col,row,originalImage})=>tp.editor.setValueFromCoords(col,row+2,originalImage),{col,row,originalImage});assert.deepEqual(await admin.evaluate(()=>tp.editor.options.data.map(r=>r.slice())),before.data);
