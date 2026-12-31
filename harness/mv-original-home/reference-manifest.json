@@ -5,7 +5,7 @@
   "locale": "vi",
   "design_mode": "homepage-reference",
   "order": [
-    "mv_original_banner_vi",
+    "home_00_vi",
     "mv_original_seeds_vi",
     "mv_original_products_vi",
     "mv_original_news_vi",
