@@ -1,0 +1,104 @@
+name: Mua Vang clean source candidate
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/muavang-clean-source.yml]
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: 8e9ba8827a9576b76ed24741071dc86787aec1fc
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: target
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/template-astro
+          ref: e3774a4bfcd7cedc2df14ed15770ad99bb6adf9c
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+          path: baseline
+      - name: Remove customer design, retain project configuration and reusable capabilities
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json,re,shutil
+          t=Path('target'); b=Path('baseline')
+          paths=['src/astro/components/Layout/Layout.astro','src/astro/pages/HomePage.astro','src/astroutils/ExtractHTML.astro','src/astro/pages/PublicPage.astro','src/lib/liveBuild/renderPageEdit.ts','src/astro/pages/PostDetails.astro','src/astro/pages/PostsPage.astro','src/astro/pages/ProductsSSRPage.astro','src/astro/components/Product/RecentlyViewedProducts.astro','src/astro/components/Layout/FooterSection.astro']
+          for p in paths:
+              if not (b/p).exists():
+                  print('SKIP absent generic path',p); continue
+              dest=t/p; dest.parent.mkdir(parents=True,exist_ok=True)
+              s=(b/p).read_text().replace('templateLiveSsg','muaVangLiveSsg').replace('templateMiniSsg','muaVangMiniSsg').replace('template-live','muavang-live').replace('TemplateLive','MuaVangLive')
+              dest.write_text(s)
+          shutil.rmtree(t/'src/astro/components/MuaVangReference')
+          for p in list(t.glob('src/astro/tablepress/Mv_*.astro')) + [t/x for x in ['src/astro/components/MuaVangPolicyHero.astro','src/astro/components/MuaVangPublicPageHero.astro','src/astro/pages/MuaVangPublicPage.astro','src/lib/wordpress/mvReference.ts','src/lib/wordpress/mvReferenceEditorial.test.ts']]:
+              p.unlink(missing_ok=True)
+          for p in ['muavang-about-a11y.node.mjs','muavang-editorial-listing.node.test.mjs','muavang-header-menu-browser.cjs','muavang-header-menu.node.test.mjs','muavang-lcp-images.node.test.mjs','muavang-services.node.test.mjs','mv-reference-layout.test.ts','mv-reference-motion.test.ts','mv-back-to-top.node.test.mjs']:
+              (t/'tests'/p).unlink(missing_ok=True)
+          palette={'16583a':'332b8e','23704b':'221b72','11452e':'221b72','123b2a':'334155','f5f8f1':'f8fafc','f8f9ee':'f8fafc','f2f5ee':'f8fafc','dce4d9':'e2e8f0','d5dfce':'e2e8f0','e6ebe2':'e2e8f0','e0e7dc':'e2e8f0','c6d6c1':'e2e8f0','c4d2bd':'e2e8f0','435b4a':'475569','2b4536':'334155','52665a':'475569','63746a':'64748b','48754d':'332b8e','27804d':'332b8e','e8f2e6':'eef2ff','e7f0e2':'eef2ff','f0f5ed':'f8fafc','e6bf42':'d97706'}
+          for p in list((t/'src/astro/pages').glob('*.astro'))+list((t/'src/astroutils/Header').glob('*.astro')):
+              s=p.read_text()
+              for a,z in palette.items(): s=re.sub('#'+a,'#'+z,s,flags=re.I)
+              s=s.replace('data-mv-product-detail','data-product-detail')
+              if s!=p.read_text():p.write_text(s)
+          # Keep generic behavior regression tests; remove only assertions tied to removed customer markup.
+          p=t/'tests/muavang-contact-turnstile.node.test.mjs'
+          s=p.read_text()
+          for label in ['actual contact form forwards native token','contact layout dedicates full card width']:
+              s=re.sub(r"test\('"+re.escape(label)+r"[^\n]*\n.*?\n\}\);\s*", '', s, flags=re.S)
+          p.write_text(s)
+          p=t/'tests/muavang-font-contract.node.test.mjs'
+          s=p.read_text()
+          s='\n'.join(x for x in s.split('\n') if not ('reference.css' in x or ('ref' in x and 'assert' in x)))
+          p.write_text(s)
+          for p in [t/'tests/muavang-live-build.test.mjs',t/'src/lib/liveBuild/pageEdits.mjs',t/'src/lib/seo/cleanPageDescription.test.ts']:
+              if p.exists():
+                  s=p.read_text().replace('MuaVangPublicPage','PublicPage').replace('mv_sub_','sample_')
+                  p.write_text(s)
+          # Prune section-specific entries only, preserving unrelated baseline contracts.
+          for p in [t/'config/esc-table-style-manifest.json',t/'config/esc-table-style-baseline.json']:
+              obj=json.loads(p.read_text())
+              pattern=re.compile(r'Mv_|MuaVangReference|mvReference|mv_ref|mv_sub|mv_about',re.I)
+              def prune(v):
+                  if isinstance(v,list): return [prune(x) for x in v if not (isinstance(x,str) and pattern.search(x)) and not (isinstance(x,dict) and any(isinstance(y,str) and pattern.search(y) for y in x.values()))]
+                  if isinstance(v,dict): return {k:prune(x) for k,x in v.items() if not pattern.search(k)}
+                  return v
+              p.write_text(json.dumps(prune(obj),indent=2,ensure_ascii=False)+'\n')
+          # Report remaining design dependencies, without modifying project-domain identifiers.
+          for p in (t/'src').rglob('*'):
+              if p.is_file() and p.suffix in ['.astro','.ts','.mjs','.js','.css','.json'] and '.test.' not in p.name:
+                  s=p.read_text()
+                  if re.search(r'MuaVangReference|MuaVangPublicPage|MuaVangPolicyHero|mvReference|mv_(?:ref|sub|about)_|data-mv-',s):
+                      print('REMAINING',p.relative_to(t),[(i+1,line[:170]) for i,line in enumerate(s.splitlines()) if re.search(r'MuaVangReference|MuaVangPublicPage|MuaVangPolicyHero|mvReference|mv_(?:ref|sub|about)_|data-mv-',line)][:8])
+          PY
+          git -C target diff --stat
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - working-directory: target
+        run: pnpm install --frozen-lockfile
+      - working-directory: target
+        run: pnpm exec vitest run --exclude '**/*.node.test.mjs' --exclude 'src/lib/wordpress/builderInfoBindings.test.mjs'
+      - working-directory: target
+        run: node --test tests/*.node.test.mjs tests/muavang-live-build.test.mjs src/lib/wordpress/builderInfoBindings.test.mjs
+      - name: Save tested candidate only
+        working-directory: target
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git switch -c clean-base-20261231
+          git add -A
+          git commit -m "Prepare clean generic Mua Vang foundation, retain reusable services"
+          git push origin HEAD:refs/heads/clean-base-20261231
+          git rev-parse HEAD
