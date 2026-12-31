@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/muavangcom-astro
-          ref: 4006300f1d9232fa341cf9f17eba005e0bdd511e
+          ref: 6b491b72c4c4c7757b7219c38df4d1253c2f0760
           token: ${{ secrets.SOURCE_REPO_PAT }}
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -73,7 +73,7 @@ jobs:
       - name: Browser QA against exact approved mockup (no deploy)
         run: |
           set -euo pipefail
-          npm install --prefix /tmp/mv-parity-browser playwright@1.58.2
+          npm install --prefix /tmp/mv-parity-browser playwright@1.58.2 axe-core@4.14.1
           /tmp/mv-parity-browser/node_modules/.bin/playwright install chromium
           python3 -m http.server 8765 --directory dist/client >/tmp/mv-parity-http.log 2>&1 &
           SERVER=$!
@@ -104,7 +104,7 @@ jobs:
             const before=rendered.status;
             await page.waitForTimeout(7800);
             const after=await slider.locator('[data-slider-status]').textContent().catch(()=>null);
-            const interactions={};
+            await page.addScriptTag({path:'/tmp/mv-parity-browser/node_modules/axe-core/axe.min.js'}); const contrast=await page.evaluate(async()=>{const result=await axe.run({runOnly:{type:'rule',values:['color-contrast']}});return result.violations.flatMap(v=>v.nodes.map(n=>({target:n.target,summary:n.failureSummary})));}); const interactions={};
             if(width<=960){
               try{
                 await page.evaluate(()=>scrollTo(0,700));
@@ -136,12 +136,12 @@ jobs:
             let refError=null;
             try{await rpage.goto(ref,{waitUntil:'domcontentloaded',timeout:30000});await rpage.evaluate(()=>document.fonts.ready);await rpage.waitForTimeout(2800);await rpage.screenshot({path:'evidence/reference-'+width+'.png',fullPage:true});}catch(e){refError=e.message}
             await rpage.close();await page.close();
-            checks.push({width,stageReady,rendered,before,after,errors,refError,interactions});
+            checks.push({width,stageReady,rendered,before,after,errors,refError,interactions,contrast});
           }
           fs.writeFileSync('evidence/browser-results.json',JSON.stringify(checks,null,2));
           console.log(JSON.stringify(checks,null,2));
           await browser.close();
-          if(checks.some(c=>!c.stageReady||c.before===c.after||c.errors.length||c.refError||c.rendered.scrollOverflow||!/UTM/i.test(c.rendered.font)||c.rendered.nativeHidden!=='hidden'||c.interactions.error||(c.width<=960?(!c.interactions.sticky||!c.interactions.drawer||!c.interactions.escape):!c.interactions.hover)||Math.abs(c.rendered.video?.height-374)>1||(c.width<=460&&c.rendered.headingBorder!=='2px')||(c.width>=604&&Math.abs(c.rendered.newsletter?.y-c.rendered.videos?.y)>2)||(c.width<=960&&["home_00","mv_original_seeds","mv_original_products","mv_original_news","mv_original_services","mv_original_newsletter","mv_original_benefits"].some((k,i,a)=>i>0&&!(c.rendered.sectionY[k]>c.rendered.sectionY[a[i-1]])))))process.exitCode=1;
+          if(checks.some(c=>!c.stageReady||c.before===c.after||c.errors.length||c.contrast.length||c.refError||c.rendered.scrollOverflow||!/UTM/i.test(c.rendered.font)||c.rendered.nativeHidden!=='hidden'||c.interactions.error||(c.width<=960?(!c.interactions.sticky||!c.interactions.drawer||!c.interactions.escape):!c.interactions.hover)||Math.abs(c.rendered.video?.height-374)>1||(c.width<=460&&c.rendered.headingBorder!=='2px')||(c.width>=604&&Math.abs(c.rendered.newsletter?.y-c.rendered.videos?.y)>2)||(c.width<=960&&["home_00","mv_original_seeds","mv_original_products","mv_original_news","mv_original_services","mv_original_newsletter","mv_original_benefits"].some((k,i,a)=>i>0&&!(c.rendered.sectionY[k]>c.rendered.sectionY[a[i-1]])))))process.exitCode=1;
           JS
       - uses: actions/upload-artifact@v4
         if: always()
