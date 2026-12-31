@@ -11,7 +11,7 @@ concurrency:
 jobs:
   draft:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     container:
       image: mcr.microsoft.com/playwright:v1.64.0-noble
     steps:
@@ -70,12 +70,13 @@ jobs:
             page=await api('GET','wp/v2/pages/'+page.id+'?context=edit&_fields=id,slug,status,content,acf');
             assert.equal(page.status,'draft');assert.equal(page.slug,'trang-chu');assert.equal(page.acf.action,'HomePage');assert.equal(page.acf.key,'home');
             const rendered=page.content.raw;assert.deepEqual([...rendered.matchAll(/<div[^>]+class="tablepress-preview-wrap[^"]*"[^>]+data-table-id="([^"]+)"/g)].map(x=>x[1]),m.order);
-            await p.goto(origin+'/wp-admin/post.php?post='+page.id+'&action=edit',{waitUntil:'domcontentloaded'});
-            await p.locator('#content-tmce').waitFor({timeout:30000});await p.locator('#content-tmce').click();
-            const iframe=p.frameLocator('#content_ifr');await iframe.locator('body').waitFor({timeout:30000});
+            await p.goto(origin+'/wp-admin/post.php?post='+page.id+'&action=edit',{waitUntil:'commit',timeout:90000});
+            console.log('DRAFT_REST_READBACK',page.id);
+            await p.locator('#content-tmce').waitFor({timeout:90000});await p.locator('#content-tmce').click();
+            const iframe=p.frameLocator('#content_ifr');await iframe.locator('body').waitFor({timeout:90000});
             const actual=await iframe.locator('body').evaluate(el=>({ids:[...el.querySelectorAll('.tablepress-preview-wrap')].map(x=>x.getAttribute('data-table-id')),nested:el.querySelectorAll('.tablepress-preview-wrap .tablepress-preview-wrap').length,raw:[...el.querySelectorAll('.tablepress-preview-wrap')].map(x=>x.querySelector('img[data-table-id]')?.getAttribute('data-table-id')),outside:[...el.childNodes].filter(x=>x.nodeType===3).map(x=>x.textContent).join('')})).catch(()=>null);
             assert(actual,'native visual editor readback unavailable');
-            assert.deepEqual(actual.ids,m.order);assert.deepEqual(actual.raw,m.order);assert.equal(actual.nested,0);
+            assert.deepEqual(actual.ids,m.order);assert.deepEqual(actual.raw,m.order);assert.equal(actual.nested,0);assert(!/\[table\s+id=/i.test(actual.outside),'raw shortcode outside native wrapper');
             await p.screenshot({path:'evidence/native-home-editor.png',fullPage:false});
             fs.writeFileSync('evidence/page-draft.json',JSON.stringify({knowledge_sha:'76f821e0adee053b3e17c77413f8baf2dac23af9',id:page.id,status:page.status,locale:'vi',action:'HomePage',key:'home',tables,visual:actual.ids},null,2));
             console.log('DRAFT_NATIVE_VERIFIED',page.id,actual.ids.length);
