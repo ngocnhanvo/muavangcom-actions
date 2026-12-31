@@ -122,8 +122,10 @@ fs.mkdirSync(out,{recursive:true});const results=[];let errors=0;
           const binding=JSON.parse(info);
           const selected=await root.locator('[data-esc-builder-selected]').evaluateAll(ns=>ns.some(e=>getComputedStyle(e).outlineColor==='rgb(37, 99, 235)'));
           assert(selected,'Missing info outline');
-          const panelState=await p.evaluate(()=>[...document.querySelectorAll('[id*="info"]')].filter(e=>e.getBoundingClientRect().height>0).map(e=>({id:e.id,tag:e.tagName,text:e.tagName==='SELECT'?e.value:e.tagName==='INPUT'?e.name:undefined})));
-          assert(panelState.some(e=>e.id.includes('esc-vb-info')),'Info editor did not open');
+          const pane=p.locator('#esc-vb-footer-editor'),value=pane.locator('#esc-vb-footer-value');
+          await p.waitForFunction(field=>{const el=document.querySelector('#esc-vb-footer-editor'),v=document.querySelector('#esc-vb-footer-value');return el?.open&&el.querySelector('select')?.value===field&&v&&!v.disabled},{field:binding.field}.field,{timeout:15000});
+          const raw=await value.inputValue();assert(raw,'Info source empty');
+          await value.fill(raw+' QA draft');await pane.getByRole('button',{name:'Hủy thay đổi'}).click();assert.equal(await value.inputValue(),raw);
           r.selected=true;r.infoBinding=binding.field;r.panel=true;results.push(r);continue;
         }
         await p.waitForFunction(({row,field})=>{const select=document.querySelector('#esc-vb-edit-row');return select&&select.getBoundingClientRect().height>0&&[row+':'+field,row,field].includes(select.value)},f,{timeout:8000});
