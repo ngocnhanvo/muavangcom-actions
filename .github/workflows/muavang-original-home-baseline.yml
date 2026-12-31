@@ -1,0 +1,79 @@
+name: Mua Vang original homepage baseline and CMS contracts (READ ONLY)
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-original-home-baseline.yml']
+permissions:
+  contents: read
+concurrency:
+  group: muavang-original-home-preflight
+  cancel-in-progress: false
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/design-showcase
+          ref: 14653fb9dd318eed02da30c16b63ee41cc86e3cb
+          persist-credentials: false
+          path: reference
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Capture reference at matched viewport and inspect native CMS source
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          mkdir -p evidence
+          node <<'JS'
+          const {chromium}=require('playwright');
+          const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+          const {pathToFileURL}=require('node:url');
+          const selectors=['body','.wap_thongtin','.thongtin','.header','.wap_1200','#logo_cty','#logo','#ten_cty','.tim_mxh','.menu','.slider','.caption-box','.sanpham_nb','.sanpham_left','.tintuc_right','.tieude2','.page_danhmuc .item','.sp_img','.des_dv','.item_tin','.box-dichvu','.item-dv','.wap_tintuc','.tintuc','.video','.box-tieuchi','.item-tc','.wap_footer','.footer','.copy-right','.mxh'];
+          (async()=>{const origin='https://admin.muavang.ap.vn',browser=await chromium.launch();
+          try {
+            for(const [w,h] of [[1440,900],[1200,900],[768,1024],[390,844],[320,740]]){
+              const ctx=await browser.newContext({viewport:{width:w,height:h},reducedMotion:'reduce'});
+              const page=await ctx.newPage();
+              await page.goto(pathToFileURL(path.resolve('reference/mua-vang-goc/index.html')).href,{waitUntil:'domcontentloaded'});
+              await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(500);
+              await page.screenshot({path:'evidence/reference-'+w+'.png',fullPage:true,animations:'disabled'});
+              const d=await page.evaluate(ss=>Object.fromEntries(ss.map(s=>{
+                const e=document.querySelector(s);if(!e)return[s,null];const c=getComputedStyle(e),r=e.getBoundingClientRect();
+                return[s,{x:r.x,y:r.y,w:r.width,h:r.height,display:c.display,font:c.fontFamily,fontSize:c.fontSize,fontWeight:c.fontWeight,color:c.color,background:c.backgroundColor,padding:c.padding,margin:c.margin,border:c.border,position:c.position}];
+              })),selectors);
+              fs.writeFileSync('evidence/geometry-'+w+'.json',JSON.stringify(d,null,2));
+              console.log('REFERENCE_GEOMETRY',w,JSON.stringify(d));await ctx.close();
+            }
+            const ctx=await browser.newContext();const p=await ctx.newPage();
+            await p.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded'});
+            await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);
+            await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);
+            await p.locator('#wp-submit').click();
+            await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:45000});
+            const nonce=(await (await ctx.request.get(origin+'/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();assert.match(nonce,/^[a-zA-Z0-9]{8,30}$/);
+            const headers={'X-WP-Nonce':nonce};
+            async function get(route){const res=await ctx.request.get(origin+'/wp-json/'+route,{headers});if(!res.ok())return {status:res.status()};return await res.json();}
+            const native=await get('wp/v2/pages/82855?context=edit&_fields=id,slug,content,acf');
+            const types=await get('wp/v2/types?context=view&_fields=slug,rest_base,name');
+            const posts=await get('wp/v2/posts?context=edit&status=trash&per_page=100&_fields=id,slug,title,featured_media');
+            const pages=await get('wp/v2/pages?context=edit&status=trash&per_page=100&_fields=id,slug,title,acf');
+            const archivePages=Array.isArray(pages)?pages.map(x=>({id:x.id,slug:x.slug,title:x.title?.rendered,acf:{action:x.acf?.action,key:x.acf?.key,product_lang:x.acf?.product_lang}})):[];
+            await p.goto(origin+'/wp-admin/admin.php?page=tablepress_export',{waitUntil:'domcontentloaded'});
+            const exportForm=await p.locator('form').evaluateAll(es=>es.filter(e=>e.innerText.includes('JSON')||e.innerText.includes('Xuất')).map(e=>({id:e.id,action:e.getAttribute('action'),controls:[...e.elements].map(x=>({name:x.name,type:x.type,id:x.id,options:x.tagName==='SELECT'?[...x.options].map(o=>({value:o.value,text:o.text})):undefined})).filter(x=>x.name)})));
+            await p.goto(origin+'/wp-admin/admin.php?page=tablepress_import',{waitUntil:'domcontentloaded'});
+            const importForm=await p.locator('form').evaluateAll(es=>es.filter(e=>e.innerText.includes('JSON')||e.innerText.includes('Nhập')).map(e=>({id:e.id,action:e.getAttribute('action'),controls:[...e.elements].map(x=>({name:x.name,type:x.type,id:x.id,options:x.tagName==='SELECT'?[...x.options].map(o=>({value:o.value,text:o.text})):undefined})).filter(x=>x.name)})));
+            const out={native:{id:native.id,slug:native.slug,content:native.content?.raw,acf:{action:native.acf?.action,key:native.acf?.key,product_lang:native.acf?.product_lang}},types,posts,archivePages,exportForm,importForm};
+            fs.writeFileSync('evidence/cms-contracts.json',JSON.stringify(out,null,2));console.log('CMS_CONTRACTS',JSON.stringify(out));
+          }finally{await browser.close()}})().catch(e=>{console.error(e.message);process.exit(1)});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-home-baseline
+          path: evidence/
+          retention-days: 14
