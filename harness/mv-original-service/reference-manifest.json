@@ -1,0 +1,139 @@
+{
+  "knowledge_sha": "76f821e0adee053b3e17c77413f8baf2dac23af9",
+  "reference_sha": "0b383d231f3244a454cbba52689c7aebdf862e9f",
+  "locale": "vi",
+  "slug": "dich-vu",
+  "page_title": "Dịch vụ",
+  "action": "OriginalServicesPage",
+  "key": "services",
+  "seo_title": "Dịch vụ nông nghiệp | Mùa Vàng",
+  "seo_description": "Tư vấn khoa học, sách kỹ thuật nông nghiệp, khuyến nông và chăm sóc cây cảnh.",
+  "order": [
+    "mv_original_service_list_vi"
+  ],
+  "assets": [
+    {
+      "file": "jpg4572_445x365.jpeg",
+      "original": "jpg4572_445x365.jpeg",
+      "sha256": "fd13efd9227257e5def80fe3cb13b503473917f814974f46b1df505967ce019a",
+      "dimensions": [
+        445,
+        365
+      ],
+      "url": "https://bachthao.com/wp-content/uploads/2024/07/jpg4572_445x365.jpeg"
+    },
+    {
+      "file": "jpg0514_44.jpeg",
+      "original": "jpg0514_44.jpeg",
+      "sha256": "a1f48ef84336632e9a60ff50ea2930bb73f001ec997d116403a8e96f58b3216d",
+      "dimensions": [
+        445,
+        365
+      ],
+      "url": "https://bachthao.com/wp-content/uploads/2024/07/jpg0514_44.jpeg"
+    },
+    {
+      "file": "gif6372_445x365.jpeg",
+      "original": "gif6372_445x365.jpeg",
+      "sha256": "3bbafa8060f89b94801976206d5aec2f78bd994bb8da4a93375a7f735db41a57",
+      "dimensions": [
+        445,
+        365
+      ],
+      "url": "https://bachthao.com/wp-content/uploads/2024/07/gif6372_445x365.jpeg"
+    },
+    {
+      "file": "jpg5151_445x365.jpeg",
+      "original": "jpg5151_445x365.jpeg",
+      "sha256": "d8be4b47f9aa87033dd8269540ae0cc11283cc5bfaa57bb5b6333e03ed345cae",
+      "dimensions": [
+        445,
+        365
+      ],
+      "url": "https://bachthao.com/wp-content/uploads/2024/07/jpg5151_445x365.jpeg"
+    }
+  ],
+  "detailPages": [
+    {
+      "slug": "tu-van-khoa-hoc",
+      "title": "Tư vấn khoa học nông nghiệp",
+      "description": "Tư vấn về khoa học nông nghiệp, giống cây trồng và các vấn đề kỹ thuật trong quá trình canh tác.",
+      "key": "service-tu-van-khoa-hoc"
+    },
+    {
+      "slug": "sach-nong-nghiep",
+      "title": "Sách khoa học kỹ thuật nông nghiệp",
+      "description": "Tài liệu, sách tham khảo về khoa học và kỹ thuật nông nghiệp dành cho người quan tâm đến trồng trọt.",
+      "key": "service-sach-nong-nghiep"
+    },
+    {
+      "slug": "truyen-thong-khuyen-nong",
+      "title": "Khuyến nông – Truyền thông kỹ thuật nông nghiệp",
+      "description": "Thông tin khuyến nông về tình hình mùa vụ, sâu bệnh và các khuyến cáo kỹ thuật bảo vệ cây trồng.",
+      "key": "service-truyen-thong-khuyen-nong"
+    },
+    {
+      "slug": "dich-vu-cham-soc-cay-bonsai",
+      "title": "Dịch vụ chăm sóc cây cảnh",
+      "description": "Chăm sóc cây xanh, sân vườn và tiểu cảnh: tưới nước, cắt tỉa, vệ sinh, bón phân và phòng ngừa sâu bệnh.",
+      "key": "service-dich-vu-cham-soc-cay-bonsai"
+    }
+  ],
+  "specs": [
+    {
+      "id": "mv_original_service_list_vi",
+      "title": "Dịch vụ — danh sách",
+      "desc": "Danh sách bốn dịch vụ theo mockup đã duyệt; mô tả chi tiết dùng cùng nguồn.",
+      "keys": [
+        "image",
+        "title",
+        "description",
+        "link",
+        "button",
+        "detail"
+      ],
+      "labels": [
+        "Hình ảnh",
+        "Tiêu đề",
+        "Mô tả ngắn",
+        "Liên kết chi tiết",
+        "Nút xem chi tiết",
+        "Nội dung chi tiết"
+      ],
+      "rows": [
+        [
+          "jpg4572_445x365.jpeg",
+          "Tư vấn khoa học nông nghiệp",
+          "<p>Tư vấn về khoa học nông nghiệp, giống cây trồng và các vấn đề kỹ thuật trong quá trình canh tác.</p>",
+          "/tu-van-khoa-hoc",
+          "Xem chi tiết",
+          "<p>Tư vấn về khoa học nông nghiệp, giống cây trồng và các vấn đề kỹ thuật trong quá trình canh tác.</p>"
+        ],
+        [
+          "jpg0514_44.jpeg",
+          "Sách khoa học kỹ thuật nông nghiệp",
+          "<p>Tài liệu, sách tham khảo về khoa học và kỹ thuật nông nghiệp dành cho người quan tâm đến trồng trọt.</p>",
+          "/sach-nong-nghiep",
+          "Xem chi tiết",
+          "<p>Tài liệu, sách tham khảo về khoa học và kỹ thuật nông nghiệp dành cho người quan tâm đến trồng trọt.</p>"
+        ],
+        [
+          "gif6372_445x365.jpeg",
+          "Khuyến nông – Truyền thông kỹ thuật nông nghiệp",
+          "<p>Thông tin khuyến nông về tình hình mùa vụ, sâu bệnh và các khuyến cáo kỹ thuật bảo vệ cây trồng.</p>",
+          "/truyen-thong-khuyen-nong",
+          "Xem chi tiết",
+          "<p>Thông tin khuyến nông về tình hình mùa vụ, sâu bệnh và các khuyến cáo kỹ thuật bảo vệ cây trồng.</p><p>Nội dung tham khảo từ bản tin kỹ thuật vụ vải năm 2020 tại Bắc Giang và Hải Dương: theo dõi bọ xít nâu, sâu đục cuống quả, bệnh sương mai và thán thư; kiểm tra vườn thường xuyên để xác định tình trạng sâu bệnh theo từng giai đoạn sinh trưởng.</p>"
+        ],
+        [
+          "jpg5151_445x365.jpeg",
+          "Dịch vụ chăm sóc cây cảnh",
+          "<p>Chăm sóc cây xanh, sân vườn và tiểu cảnh: tưới nước, cắt tỉa, vệ sinh, bón phân và phòng ngừa sâu bệnh.</p>",
+          "/dich-vu-cham-soc-cay-bonsai",
+          "Xem chi tiết",
+          "<p>Chăm sóc cây xanh, sân vườn và tiểu cảnh: tưới nước, cắt tỉa, vệ sinh, bón phân và phòng ngừa sâu bệnh.</p><ul><li>Vệ sinh thảm cỏ và tiểu cảnh.</li><li>Cắt tỉa, tạo dáng cây, hàng rào.</li><li>Tưới nước, bón phân và bảo dưỡng cây định kỳ.</li><li>Thu gom lá rụng, theo dõi sâu bệnh, thay cây hoặc hoa ngắn hạn.</li></ul>"
+        ]
+      ]
+    }
+  ]
+}
