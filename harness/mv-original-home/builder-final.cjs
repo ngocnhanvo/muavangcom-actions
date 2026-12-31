@@ -4,7 +4,8 @@ const reference=require('./reference-manifest.json'),origin='https://admin.muava
 fs.mkdirSync(out,{recursive:true});const results=[];let errors=0;
 (async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1440,height:950},reducedMotion:'reduce'});try{
   let previews=[];
-  await ctx.route(publicOrigin+'/**',async route=>{
+  const production=process.env.MV_PRODUCTION_QA==='1';
+  if(!production) await ctx.route(publicOrigin+'/**',async route=>{
     const req=route.request(),u=new URL(req.url());
     if(!['GET','HEAD'].includes(req.method()))return route.abort();
     try{const response=await route.fetch({url:'http://127.0.0.1:4321'+u.pathname+u.search,maxRedirects:0,timeout:45000});
@@ -13,6 +14,8 @@ fs.mkdirSync(out,{recursive:true});const results=[];let errors=0;
     }catch{return route.abort();}
   });
   const p=await ctx.newPage();p.setDefaultTimeout(15000);
+  if(production) p.on('response',response=>{try{const u=new URL(response.url());if(u.origin===publicOrigin&&u.pathname.startsWith('/esc-builder/preview/'))previews.push({status:response.status(),source:response.headers()['x-esc-builder-source']||''});}catch{/* irrelevant resource */}});
+
   await p.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded',timeout:60000});await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);await p.locator('#wp-submit').click();await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:45000});
   await p.goto(origin+'/wp-admin/edit.php?post_type=page&page=esc-visual-builder&esc_vb_page=82993',{waitUntil:'domcontentloaded',timeout:90000});
   assert.equal(await p.locator('#esc-vb-page').inputValue(),'82993');
@@ -105,7 +108,7 @@ fs.mkdirSync(out,{recursive:true});const results=[];let errors=0;
   // Reversible live save into an intentionally vacant new homepage image row.
   // No public form, email or customer records are modified. Native source and
   // column schema are re-read before and after, restored in finally.
-  if(!errors){
+  if(!errors&&!production){
     const admin=await ctx.newPage(),id='mv_original_news_vi',row=1,field='image';
     const verifyOff=async()=>{await admin.goto(origin+'/wp-admin/options-general.php?page=esc-live-build',{waitUntil:'domcontentloaded'});assert.equal(await admin.locator('input[type=checkbox][name=muavang_live_build_enabled]').isChecked(),false);};
     const exp=async()=>{await admin.goto(origin+'/wp-admin/admin.php?page=tablepress_export',{waitUntil:'domcontentloaded'});const form=admin.locator('#tablepress-page-form');await form.waitFor();await admin.waitForTimeout(400);const v=await form.evaluate(f=>Object.fromEntries([...new FormData(f)].filter(([k,v])=>typeof v==='string')));assert.equal(v.action,'tablepress_export');v['export[format]']='json';v['export[tables_list]']=id;v['export[zip_file]']='false';const r=await ctx.request.post(origin+'/wp-admin/admin-post.php',{form:v,maxRetries:3});const x=await r.json();assert.equal(x.id,id);return x;};

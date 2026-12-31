@@ -1,7 +1,7 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
 const m=require('./reference-manifest.json');
 const out=[];let bad=0;
-const actual='http://127.0.0.1:4321/',reference='http://127.0.0.1:4322/';
+const actual=process.env.MV_PRODUCTION_QA==='1'?'https://muavang.ap.vn/':'http://127.0.0.1:4321/',reference='http://127.0.0.1:4322/';
 const roles=m.order.map(x=>x.replace(/_vi$/,''));
 (async()=>{const browser=await chromium.launch();try{
   for(const width of [1440,1200,1024,900,768,390,320]){

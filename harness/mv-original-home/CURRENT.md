@@ -98,3 +98,6 @@ Final combined QA [52904247397](https://github.com/ngocnhanvo/muavangcom-actions
 
 
 12:53 ICT: Lighthouse-only retry 52911391271 failed BEFORE audit, WordPress media origin image fetch timeouts (7 exact original photos aborted). Prior exact build/browser/Builder succeeded. No changes to source, add bounded retry of transient build network failure retaining image cache; retry Lighthouse only. Do not downgrade actual contrast gate or invent image output. No hosting deployment.
+
+
+12:56 ICT: Lighthouse retry [52911718973](https://github.com/ngocnhanvo/muavangcom-actions/actions/runs/52911718973) SUCCESS at exact Astro 74d4eb981b6b1bd70aa9d67aeda441d3c9a78dc2, mobile 80/96 desktop 97/97, contrast 1.0 both. Full native Builder and browser same SHA verified 52908138806 (only transient Lighthouse step failed), actual save/readback/restore 172/172. CAS Astro main from e0aed6a9 to tested 74d4eb9 succeeded; narrow PHP already deployed. One-shot release workflow checks exact prior run step results, exact Astro main, no active deploy, invokes native Build Website and waits for official repo_dispatch. Then real public URL/alias, 7 responsive widths, actual native Builder direct with no further Save, Lighthouse production. Poll by commit; no duplicate build. Keep Live Build OFF pending separate authorization.
