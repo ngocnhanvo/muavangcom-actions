@@ -1,0 +1,56 @@
+name: Mua Vang featured news API preflight
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-home-news-preflight.yml']
+permissions:
+  contents: read
+concurrency:
+  group: muavang-original-editorial-release
+  cancel-in-progress: false
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Read public data and native ESC Table controls
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          mkdir -p evidence
+          node <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
+          const origin='https://admin.muavang.ap.vn',site='https://muavang.ap.vn',id='mv_original_news_vi';
+          (async()=>{const b=await chromium.launch();try{
+          const ctx=await b.newContext(),p=await ctx.newPage();
+          const api=async(path)=>{const r=await fetch(origin+path);assert(r.ok,path+' '+r.status);return r.json()};
+          const cats=await api('/wp-json/wp/v2/categories?slug=tin-tuc');console.log('CATEGORIES',JSON.stringify(cats.map(({id,slug,name,count})=>({id,slug,name,count}))));
+          const posts=await api('/wp-json/wp/v2/posts?_embed=true&status=publish&cat=tin-tuc&lang=vi&orderby=date&order=desc&per_page=24');
+          console.log('POSTS',JSON.stringify(posts.map(x=>({id:x.id,slug:x.slug,title:x.title,link:x.link,date:x.date,categories:x.categories,media:x._embedded?.['wp:featuredmedia']?.[0]?.source_url,mediaKeys:Object.keys(x._embedded?.['wp:featuredmedia']?.[0]||{})}))));
+          const table=await api('/wp-json/tablepress/v1/table/'+id);console.log('TABLE',JSON.stringify({title:table.title,meta:table.meta,items:table.items.slice(0,2),count:table.items.length}));
+          const home=await p.goto(site);assert.equal(home.status(),200);console.log('PUBLIC_NEWS',JSON.stringify(await p.locator('[data-mv-rail="news"] article a').evaluateAll(a=>a.map(x=>({href:x.getAttribute('href'),title:x.textContent.trim()})))));
+          await p.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded'});await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);await p.locator('#wp-submit').click();await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:90000});
+          await p.goto(origin+'/wp-admin/admin.php?page=tablepress_export',{waitUntil:'domcontentloaded'});const form=p.locator('#tablepress-page-form');await form.waitFor();const v=await form.evaluate(f=>Object.fromEntries([...new FormData(f)].filter(([k,v])=>typeof v==='string')));v['export[format]']='json';v['export[tables_list]']=id;v['export[zip_file]']='false';const resp=await ctx.request.post(origin+'/wp-admin/admin-post.php',{form:v});const raw=JSON.parse((await resp.body()).toString());assert.equal(raw.id,id);console.log('NATIVE_TABLE',JSON.stringify({id:raw.id,name:raw.name,data:raw.data.slice(0,3),rows:raw.data.length,options:raw.options,visibility:raw.visibility}));
+          await p.goto(origin+'/wp-admin/admin.php?page=tablepress&action=edit&table_id='+id,{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.tp?.editor?.options?.data);
+          console.log('API_CONTROLS',JSON.stringify(await p.locator('input,select,textarea,button').evaluateAll(es=>es.filter(e=>/api|depend|row|column/i.test([e.id,e.name,e.textContent?.slice(0,70)].join(' '))&&e.type!=='hidden').map(e=>({tag:e.tagName,id:e.id,name:e.name,type:e.type,value:e.value,checked:e.checked,text:e.tagName==='SELECT'?[...e.options].map(o=>({v:o.value,t:o.text})):e.textContent?.trim().slice(0,80)})).slice(0,70))));
+          await p.screenshot({path:'evidence/table.png',fullPage:true});
+          console.log('READONLY_PASS');
+          }finally{await b.close()}})().catch(e=>{console.error(e.message);process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: featured-news-readonly
+          path: evidence/
+          retention-days: 7
