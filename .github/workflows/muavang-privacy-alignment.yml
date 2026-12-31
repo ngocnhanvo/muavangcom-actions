@@ -1,0 +1,130 @@
+name: Mua Vang privacy policy alignment and production QA
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-privacy-alignment.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: muavang-original-editorial-release
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'ngocnhanvo/muavangcom-actions' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: main
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+          path: app
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          test "$(git -C app rev-parse HEAD)" = 5396af727c791b7f08df90e770830f83ea27d7c1
+          (cd app && node --test tests/original-menu-state.test.mjs tests/original-home-parity.test.mjs tests/original-service.test.mjs tests/original-policy.test.mjs)
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0 axe-core@4.14.1 lighthouse@13.9.1
+      - name: Confirm idle production before native CMS update
+        run: |
+          python3 - <<'PY'
+          import json, os, datetime, urllib.request
+          url="https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/workflows/muavang-production-deploy.yml/runs?per_page=20"
+          req=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
+          with urllib.request.urlopen(req,timeout=20) as r: runs=json.load(r)["workflow_runs"]
+          assert not any(x["status"]!="completed" for x in runs),"Production build already active"
+          with open(os.environ["GITHUB_ENV"],"a") as f: f.write("MV_BUILD_START="+datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")+"\n")
+          PY
+      - name: Reproduce alignment, prove layout candidate, update only privacy Page
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/muavang-original-privacy-alignment.cjs
+      - name: Recheck no active production build immediately before native trigger
+        run: |
+          python3 - <<'PY'
+          import json, os, datetime, urllib.request
+          url="https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/workflows/muavang-production-deploy.yml/runs?per_page=20"
+          req=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
+          with urllib.request.urlopen(req,timeout=20) as r: runs=json.load(r)["workflow_runs"]
+          assert not any(x["status"]!="completed" for x in runs),"Production build already active"
+          with open(os.environ["GITHUB_ENV"],"a") as f: f.write("MV_BUILD_START="+datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")+"\n")
+          PY
+      - name: Trigger native WordPress Build Website (zero-log rebuild with lock)
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+          CODE_ONLY_REBUILD: '1'
+        run: node scripts/muavang-original-home-trigger-build.cjs
+      - name: Await real production build
+        run: |
+          python3 - <<'PY'
+          import os, json, time, urllib.request
+          url="https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/workflows/muavang-production-deploy.yml/runs?event=repository_dispatch&per_page=20"
+          for i in range(140):
+              req=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
+              with urllib.request.urlopen(req,timeout=20) as r: runs=json.load(r)["workflow_runs"]
+              matching=[x for x in runs if x["created_at"]>=os.environ["MV_BUILD_START"]]
+              if matching:
+                  assert len(matching)==1,"Ambiguous native build"
+                  run=matching[0]
+                  if run["status"]=="completed":
+                      assert run["conclusion"]=="success","Native build failed"
+                      print("MUAVANG_NATIVE_FULL_BUILD_PASS="+str(run["id"]))
+                      with open(os.environ["GITHUB_ENV"],"a") as f: f.write("MV_PROD_RUN="+str(run["id"])+"\n")
+                      break
+              time.sleep(8)
+          else: raise RuntimeError("Production build did not finish in time")
+          PY
+
+      - name: Compare privacy layout against approved general policy at six sizes
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),axe=require('axe-core');
+          const base='https://muavang.ap.vn',results=[];
+          const rect=async(p,selector)=>p.locator(selector).first().evaluate(e=>{const b=e.getBoundingClientRect(),h=document.querySelector('main h1').getBoundingClientRect();return {x:b.x,width:b.width,gap:b.y-h.bottom,overflow:document.documentElement.scrollWidth>innerWidth+1}});
+          (async()=>{const b=await chromium.launch();try{
+            for(const width of [1920,1440,1024,768,390,320]){
+              const ref=await b.newPage({viewport:{width,height:900},reducedMotion:'reduce'}),p=await b.newPage({viewport:{width,height:900},reducedMotion:'reduce'});
+              for(const [page,path] of [[ref,'/chinh-sach-quy-dinh-chung'],[p,'/chinh-sach-bao-mat']]){assert.equal((await page.goto(base+path,{waitUntil:'domcontentloaded'})).status(),200);await page.evaluate(()=>document.fonts.ready);assert.equal(await page.locator('.mv-original-header-parity').count(),1);assert.equal(await page.locator('footer').count(),1)}
+              const approved=await rect(ref,'main p'),actual=await rect(p,'main h2');
+              for(const k of ['x','width','gap'])assert(Math.abs(actual[k]-approved[k])<=2,JSON.stringify({width,k,actual,approved}));
+              assert(!actual.overflow);assert.equal(await p.locator('main h2').count(),7);assert.equal(await p.locator('main .wrap.max-w-3xl.article-content-post').count(),0);
+              await p.evaluate(axe.source);const violations=await p.evaluate(async()=> (await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}})).violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})));assert.equal(violations.length,0,JSON.stringify({width,violations}));
+              await p.screenshot({path:'evidence/privacy-final-'+width+'.png',fullPage:true});await ref.screenshot({path:'evidence/terms-reference-'+width+'.png',fullPage:true});results.push({width,approved,actual,pass:true});await p.close();await ref.close()
+            }
+            fs.writeFileSync('evidence/geometry-final.json',JSON.stringify(results,null,2));console.log('PRIVACY_GEOMETRY_PASS',JSON.stringify(results))
+          }finally{await b.close()}})().catch(e=>{console.error(e.message);process.exitCode=1});
+          JS
+      - name: Lighthouse accessibility mobile and desktop
+        run: |
+          export CHROME_PATH="$(node -e "console.log(require('playwright').chromium.executablePath())")"
+          for mode in mobile desktop; do
+            flags=()
+            if [ "$mode" = desktop ]; then flags+=(--preset=desktop); fi
+            npx --no-install lighthouse https://muavang.ap.vn/chinh-sach-bao-mat --only-categories=accessibility --output=json --output-path="evidence/privacy-lighthouse-$mode.json" --chrome-flags="--headless --no-sandbox" "${flags[@]}"
+          done
+          node -e "for(const mode of ['mobile','desktop']) {const l=require('./evidence/privacy-lighthouse-'+mode+'.json'); if(l.categories.accessibility.score!==1||l.audits['color-contrast'].score!==1)throw Error(mode+' '+l.categories.accessibility.score);console.log('PRIVACY_A11Y_PASS',mode)}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: muavang-privacy-alignment-evidence
+          path: evidence/
+          retention-days: 14
+
+# Retry native editor after keyboard activation fix; existing Page guard remains.
