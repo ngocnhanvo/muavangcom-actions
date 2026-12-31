@@ -1,0 +1,35 @@
+name: Original shell cart read-only a11y diagnostic
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-service-cart-a11y-diagnostic.yml']
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0 axe-core@4.14.1
+      - run: |
+          node <<'JS'
+          const {chromium}=require('playwright'),axe=require('axe-core');(async()=>{const b=await chromium.launch();try{const p=await b.newPage({viewport:{width:1440,height:900}});await p.goto('https://muavang.ap.vn/gioi-thieu',{waitUntil:'networkidle'});await p.evaluate(axe.source);
+          const r=await p.evaluate(async()=>{
+            const el=document.querySelector('#cart-navigation-link'),badge=el.querySelector('.js-cart-badge'),out=[];
+            const sample=async name=>{const a=await axe.run(document,{runOnly:['label-content-name-mismatch']});out.push({name,html:el.outerHTML,visible:el.innerText,aria:el.getAttribute('aria-label'),title:el.title,violations:a.violations.map(v=>v.nodes),incomplete:a.incomplete.map(v=>v.nodes)})};
+            await sample('original');
+            el.setAttribute('aria-label','Giỏ hàng (0)');await sample('count');
+            el.setAttribute('aria-label','0 Giỏ hàng');await sample('count-first');
+            el.removeAttribute('title');await sample('no-title');
+            badge.removeAttribute('aria-hidden');await sample('visible semantic badge');
+            el.setAttribute('aria-label','0');await sample('count-only');
+            el.removeAttribute('aria-label');await sample('no-label');
+            return out;
+          });console.log('CART_DIAGNOSTIC',JSON.stringify(r));
+          }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+          JS
