@@ -122,3 +122,5 @@ jobs:
         with:
           name: original-contact-cf7-contract
           path: evidence/
+
+# Requeue dedicated form after previous canceled pending job; exact source and scope unchanged.
