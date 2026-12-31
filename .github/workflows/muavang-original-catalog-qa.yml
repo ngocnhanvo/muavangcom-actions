@@ -1,4 +1,4 @@
-name: Mua Vang catalog exact source pre-production QA and category SEO
+name: Mua Vang catalog exact source pre-production QA and category SEO (aligned grid)
 on:
   push:
     branches: [main]
