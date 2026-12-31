@@ -1,0 +1,114 @@
+name: Mua Vang read-only hosting source audit
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-hosting-source-audit.yml']
+permissions:
+  contents: read
+concurrency:
+  group: muavang-hosting-readonly-audit
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-php
+          ref: ad4ce64c03341df70f1b05e7197aabb70dc39300
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: source-php
+          persist-credentials: false
+      - name: Read production release markers and compare PHP file bytes (RETR only)
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          python3 - <<'PY'
+          import ast, concurrent.futures, ftplib, ssl, hashlib, json, os, subprocess, io
+          from pathlib import Path
+          from urllib.parse import urlsplit
+          src=Path('source-php')
+          expected_astro='8e9ba8827a9576b76ed24741071dc86787aec1fc'
+          expected_php='ad4ce64c03341df70f1b05e7197aabb70dc39300'
+          assert subprocess.check_output(['git','-C',str(src),'rev-parse','HEAD'],text=True).strip()==expected_php
+          node=ast.parse(Path('scripts/muavang-php-live-release.py').read_text())
+          files=next(ast.literal_eval(n.value) for n in node.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='FILES' for t in n.targets))
+          assert len(files)==len(set(files)) and all((src/x).is_file() for x in files)
+          config={}
+          for line in os.environ['ENV_FILE'].splitlines():
+              l=line.strip()
+              if l.startswith('export '):l=l[7:].strip()
+              if '=' in l:
+                  k,v=l.split('=',1)
+                  if k in ('WC_URL','WC_URL_CLIENT'):config[k]=v.strip().strip('"').strip("'")
+          assert config['WC_URL']=='https://admin.muavang.ap.vn'
+          assert config['WC_URL_CLIENT']=='https://muavang.ap.vn'
+          front='/domains/muavang.ap.vn/public_html'
+          wp='/domains/admin.muavang.ap.vn/public_html'
+          raw=os.environ['FTP_SERVER'].strip()
+          u=urlsplit(raw if '://' in raw else 'ftp://'+raw)
+          assert u.scheme in ('ftp','ftps') and u.hostname and not u.username and not u.password and u.port in (None,21) and not u.path.strip('/')
+          def connect():
+              f=ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=25)
+              f.connect(u.hostname,u.port or 21)
+              f.auth()
+              f.login(os.environ['FTP_USERNAME'],os.environ['FTP_PASSWORD'])
+              f.prot_p()
+              return f
+          def get(f,root,rel):
+              buf=io.BytesIO()
+              f.retrbinary('RETR '+root+'/'+rel,buf.write)
+              return buf.getvalue()
+          f=connect()
+          try:
+              f.cwd(front); assert f.pwd().rstrip('/')==front
+              marker=json.loads(get(f,front,'muavang-staging-build.json'))
+              assert marker.get('branch')=='main' and marker.get('target')=='muavang.ap.vn'
+              actual=marker.get('commit')
+              assert isinstance(actual,str) and len(actual)==40 and all(c in '0123456789abcdef' for c in actual)
+              print('ASTRO_PRODUCTION_COMMIT='+actual, 'MATCH='+str(actual==expected_astro),flush=True)
+              f.cwd(wp); assert f.pwd().rstrip('/')==wp
+              assert f.size(wp+'/wp-load.php')>0
+          finally:
+              try:f.quit()
+              except Exception:f.close()
+          def digest(raw):return hashlib.sha256(raw).hexdigest()
+          def lane(paths):
+              results=[]
+              f=connect()
+              try:
+                  for rel in paths:
+                      try:
+                          local=digest((src/rel).read_bytes()); remote=digest(get(f,wp,rel)); status='match' if local==remote else 'different'
+                          results.append({'path':rel,'status':status,'repo_sha256':local,'host_sha256':remote})
+                      except ftplib.error_perm as e:
+                          results.append({'path':rel,'status':'missing_or_denied' if str(e).startswith('550') else 'read_error'})
+                      except (OSError,EOFError) as e:
+                          results.append({'path':rel,'status':'read_error'})
+              finally:
+                  try:f.quit()
+                  except Exception:f.close()
+              return results
+          with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+              rows=[row for group in pool.map(lane,[files[i::3] for i in range(3)]) for row in group]
+          counts={s:sum(r['status']==s for r in rows) for s in ('match','different','missing_or_denied','read_error')}
+          print('PHP_RELEASE_SCOPE='+str(len(files)), 'PHP_COUNTS='+json.dumps(counts),flush=True)
+          for row in rows:
+              if row['status']!='match':print('PHP_MISMATCH',row['status'],row['path'])
+          out={'astro':{'expected':expected_astro,'host':actual,'match':actual==expected_astro},'php':{'expected':expected_php,'scope':'existing production release allowlist','counts':counts,'files':rows}}
+          Path('hosting-audit.json').write_text(json.dumps(out,indent=2))
+          assert actual==expected_astro and counts['match']==len(files),'Production parity differs or could not be verified'
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hosting-source-audit
+          path: hosting-audit.json
+          if-no-files-found: warn
