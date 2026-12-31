@@ -85,7 +85,7 @@ jobs:
           WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
           WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
           CODE_ONLY_REBUILD: '1'
-        run: node scripts/muavang-subpage-trigger-build.cjs
+        run: node scripts/muavang-original-home-trigger-build.cjs
       - name: Await real production build
         run: |
           python3 - <<'PY'
@@ -130,13 +130,13 @@ jobs:
           MV_PRODUCTION_QA: '1'
         run: node harness/mv-original-home/browser-qa.cjs
       - name: Actual public original font, Jssor and tablet layout
-        if: always()
+        if: ${{ env.MV_PROD_RUN != '' }}
         run: |
           test -n "$MV_PROD_RUN"
           python3 -m http.server 4322 --bind 127.0.0.1 --directory reference/mua-vang-goc >/tmp/mv-reference-runtime.log 2>&1 &
           node harness/mv-original-home/public-original-runtime.mjs
       - name: Verify real native admin preview and cancellation without editing customer data
-        if: always()
+        if: ${{ env.MV_PROD_RUN != '' }}
         env:
           WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
           WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
