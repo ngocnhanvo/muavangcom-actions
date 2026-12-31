@@ -1,0 +1,205 @@
+name: Mua Vang catalog native CMS and pre-production QA
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-original-catalog.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: muavang-original-home-cms
+  cancel-in-progress: false
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: 923eee844c5fd3e2578cb71937508446098c3d92
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+          path: app
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - run: pnpm --dir app install --frozen-lockfile
+      - run: |
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0 lighthouse@13.9.1 axe-core@4.14.1
+          npx playwright install chromium
+      - name: Source and reuse contract
+        working-directory: app
+        run: |
+          node --test tests/original-catalog.test.mjs tests/original-recruitment.test.mjs tests/original-home-parity.test.mjs tests/original-home-builder-ownership.test.mjs tests/style-contract.node.mjs tests/muavang-category-compile.node.test.mjs
+          node scripts/esc-table-style-contract.mjs
+      - name: Verify source membership, native catalog records and menu
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+          const origin='https://admin.muavang.ap.vn',m={target:origin,source:'https://bachthao.com'},enc=encodeURIComponent,h=s=>crypto.createHash('sha256').update(s).digest('hex'),lang=x=>x?.value??x;
+          const slug='san-pham',desc='Danh mục hạt giống, phân bón và sản phẩm nông nghiệp của Mùa Vàng.',title='Sản phẩm | Mùa Vàng';
+          const out={source:'https://bachthao.com',media:[],products:[],membership:[]},write=()=>{fs.mkdirSync('evidence',{recursive:true});fs.writeFileSync('evidence/catalog-cms.json',JSON.stringify(out,null,2))};
+          (async()=>{const b=await chromium.launch();try{const ctx=await b.newContext(),p=await ctx.newPage();p.setDefaultTimeout(90000);
+          await p.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded'});await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);await p.locator('#wp-submit').click();await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:90000});
+          const nonce=(await (await ctx.request.get(origin+'/wp-admin/admin-ajax.php?action=rest-nonce',{maxRetries:3})).text()).trim();assert(/^[a-zA-Z0-9]{10}$/.test(nonce));
+          async function request(method,route,data,extra={}){const res=await ctx.request.fetch(origin+'/wp-json/'+route,{method,headers:{'X-WP-Nonce':nonce,...extra},data,maxRetries:method==='GET'?3:0});if(!res.ok()){const err=await res.json().catch(()=>({}));throw Error(method+' '+route.split('?')[0]+' HTTP '+res.status()+' '+String(err.code||'')+' '+JSON.stringify(err.data?.params||{}).slice(0,300))}return res.json()}
+          const api=request,get=r=>api('GET',r),post=(r,d)=>api('POST',r,d);
+          async function off(){await p.goto(origin+'/wp-admin/options-general.php?page=esc-live-build',{waitUntil:'commit'});const c=p.locator('input[name=muavang_live_build_enabled][type=checkbox]');await c.waitFor({state:'attached'});assert.equal(await c.isChecked(),false)}await off();
+          const unrelated=async()=>h(JSON.stringify((await get('wp/v2/pages?context=edit&status=publish&per_page=100&_fields=id,slug,content,acf')).filter(x=>x.slug!==slug).sort((a,b)=>a.id-b.id)));const before=await unrelated();
+          const imageIds=new Map;
+          async function media(url,title){
+           if(imageIds.has(url))return imageIds.get(url);
+           const u=new URL(url);assert.equal(u.origin,m.source);assert.ok(u.pathname.startsWith('/wp-content/uploads/'));
+           const filename=decodeURIComponent(u.pathname.split('/').pop());assert.match(filename,/^[A-Za-z0-9_.-]+\.(?:jpe?g|png|webp)$/i);
+           const res=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(30000)});assert.ok(res.ok,'source media '+res.status);const data=Buffer.from(await res.arrayBuffer());assert.ok(data.length>100&&data.length<16*1024*1024);
+           const mime=data[0]===0xff&&data[1]===0xd8?'image/jpeg':data.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))?'image/png':data.subarray(0,4).toString()==='RIFF'&&data.subarray(8,12).toString()==='WEBP'?'image/webp':'';
+           assert.ok(mime,'invalid source media');const sha=h(data);const slug=filename.replace(/\.[^.]+$/,'').toLowerCase().replace(/[^a-z0-9_-]/g,'-');
+           const candidates=await get('wp/v2/media?context=edit&search='+enc(filename.replace(/\.[^.]+$/,''))+'&per_page=100');
+           let item;
+           for(const q of candidates){
+            if(!q.source_url)continue;const u2=new URL(q.source_url,m.target);if(u2.origin!==m.target)continue;
+            if(decodeURIComponent(u2.pathname.split('/').pop())!==filename)continue;
+            const check=await fetch(u2.href,{signal:AbortSignal.timeout(30000)});if(check.ok&&h(Buffer.from(await check.arrayBuffer()))===sha){item=q;break}
+            throw Error('existing destination basename has different bytes: '+filename);
+           }
+           if(!item){
+            item=await api('POST','wp/v2/media',data,{'Content-Type':mime,'Content-Disposition':'attachment; filename="'+filename+'"'});
+            item=await post('wp/v2/media/'+item.id,{title,alt_text:title});
+           }
+           const targetMedia=new URL(item.source_url,m.target);assert.equal(targetMedia.origin,m.target);assert.equal(decodeURIComponent(targetMedia.pathname.split('/').pop()),filename);
+           const verify=await fetch(targetMedia.href,{signal:AbortSignal.timeout(30000)});assert.ok(verify.ok);assert.equal(h(Buffer.from(await verify.arrayBuffer())),sha,'media byte readback '+filename);
+           imageIds.set(url,item.id);out.media.push({source:url,id:item.id,filename,sha256:sha});write();return item.id;
+          }
+          
+          async function setSeo(type,id,title,desc){
+           await p.goto(origin+'/wp-admin/post.php?post='+id+'&action=edit',{waitUntil:'domcontentloaded'});
+           const page=await api('GET','wp/v2/'+type+'/'+id+'?context=edit');
+           const t=p.locator('#yoast_wpseo_title'),d=p.locator('#yoast_wpseo_metadesc');await t.waitFor({state:'attached'});
+           if(await t.inputValue()!==title||await d.inputValue()!==desc){await t.evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}))},title);await d.evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}))},desc);await Promise.all([p.waitForNavigation({waitUntil:'domcontentloaded',timeout:90000}),p.locator(page.status==='draft'?'#save-post':'#publish').click()]);}
+           assert.equal(await t.inputValue(),title);assert.equal(await d.inputValue(),desc);
+          }
+
+          const manifest=require('./tests/muavang-subpages-catalog-source.json');
+          const terms=await get('wc/v3/products/categories?per_page=100');
+          const expected=manifest.categories.filter(c=>c.locale==='vi');
+          const ids=new Map();
+          for(const c of [...expected].sort((a,b)=>Number(a.parent!==0)-Number(b.parent!==0))){const t=terms.find(t=>t.slug===c.slug);assert(t,'Missing native term '+c.slug);assert.equal(t.parent,c.parent?ids.get(c.parent):1769);ids.set(c.sourceId,t.id);}
+          const prod=manifest.products.filter(x=>x.locale==='vi');
+          // Read all actual source memberships before touching target content.
+          for(const row of prod){
+            const cat=expected.find(c=>c.sourceId===row.category);assert(cat);
+            const r=await fetch('https://bachthao.com/wp-json/wc/store/v1/products/'+row.sourceId,{signal:AbortSignal.timeout(30000)});let memberships=[],name=row.title;
+            if(r.ok){const d=await r.json();assert.equal(d.id,row.sourceId);memberships=(d.categories||[]).map(c=>({id:c.id,slug:c.slug}));name=d.name||name;}
+            if(!memberships.length){
+              const sourcePage=await b.newPage();try{await sourcePage.goto(row.sourceUrl,{waitUntil:'domcontentloaded',timeout:90000});const result=await sourcePage.evaluate(()=>({name:document.querySelector('h1.product-title,h1.product_title,h1')?.innerText,classes:[...document.querySelectorAll('[class*="product_cat-"]')].flatMap(e=>[...e.classList].filter(c=>c.startsWith('product_cat-')).map(c=>c.slice(12))),links:[...document.querySelectorAll('.posted_in a')].map(e=>new URL(e.href).pathname.split('/').filter(Boolean).pop())}));memberships=[...new Set([...result.classes,...result.links])].map(slug=>({slug}));name=result.name||name;}finally{await sourcePage.close();}
+            }
+            assert(memberships.some(c=>c.slug===cat.slug||c.id===row.category),'Source category missing: '+row.slug+' '+JSON.stringify(memberships));out.membership.push({id:row.sourceId,slug:row.slug,memberships,name:name.trim()});write();
+          }
+          const st=await get('wc/v3/products/tags?slug=standard&per_page=100');assert(st.length<=1);const standard=st[0]||await post('wc/v3/products/tags',{name:'Standard',slug:'standard'});
+          for(const row of prod){
+            const evidence=out.membership.find(x=>x.id===row.sourceId),category=ids.get(row.category),images=[];for(const img of row.images)images.push({id:await media(img,evidence.name)});
+            const existing=await get('wc/v3/products?status=any&slug='+enc(row.slug));assert(existing.length<=1);let item=existing[0];
+            if(item)assert(item.meta_data.some(x=>x.key==='mv_source_id'&&String(x.value)===String(row.sourceId)),'Unknown product collision');
+            else item=await post('wc/v3/products',{name:evidence.name,slug:row.slug,type:'simple',status:'draft',description:'<p>'+row.description+'</p>',short_description:'<p>'+row.description+'</p>',regular_price:'',sale_price:'',sku:row.sku,categories:[{id:category}],tags:[{id:standard.id}],images,meta_data:[{key:'mv_source_id',value:String(row.sourceId)},{key:'mv_source_url',value:row.sourceUrl}]});
+            await post('wp/v2/product/'+item.id,{acf:{product_lang:'vi'}});
+            let v=await get('wc/v3/products/'+item.id);assert.deepEqual(v.categories.map(x=>x.id),[category]);assert.deepEqual(v.images.map(x=>x.id),images.map(x=>x.id));assert.equal(v.regular_price,'');assert.equal(v.sale_price,'');
+            if(v.status==='draft')await post('wc/v3/products/'+v.id,{status:'publish'});v=await get('wc/v3/products/'+item.id);assert.equal(v.status,'publish');assert.equal(v.purchasable,false);out.products.push({id:v.id,slug:v.slug,category,sourceId:row.sourceId,images:images.map(x=>x.id)});write();
+          }
+          let pages=await get('wp/v2/pages?context=edit&status=any&slug='+slug);assert(pages.length<=1);let page=pages[0]||await post('wp/v2/pages',{title:'Sản phẩm',slug,status:'draft',content:'',acf:{action:'ProductsSSRPage',key:'ssr-products',product_lang:'vi'}});
+          const id=page.id;page=await get('wp/v2/pages/'+id+'?context=edit');assert.equal(page.slug,slug);assert.equal(lang(page.acf.action),'ProductsSSRPage');assert.equal(lang(page.acf.key),'ssr-products');assert.equal(lang(page.acf.product_lang),'vi');assert.equal(page.content.raw.trim(),'');
+          await setSeo('pages',id,title,desc);page=await get('wp/v2/pages/'+id+'?context=edit');if(page.status==='draft')await post('wp/v2/pages/'+id,{status:'publish'});page=await get('wp/v2/pages/'+id+'?context=edit');assert.equal(page.status,'publish');assert.equal(page.yoast_head_json?.description,desc);out.page={id,slug,action:lang(page.acf.action),key:lang(page.acf.key),nativeOrder:[]};write();
+          assert.equal(await unrelated(),before,'Unrelated Pages changed');
+          const readMenu=()=>api('GET','wp/v2/menu-items?context=edit&menus=1767&per_page=100');
+          const menu=await readMenu(),root=menu.find(x=>x.id===82996);assert(root&&root.parent===0);
+          const children=menu.filter(x=>x.parent===root.id),descendants=menu.filter(x=>children.some(c=>c.id===x.parent)),targets=[root,...children,...descendants];assert.equal(targets.length,12);
+          const routes=new Map([[root.id,'/san-pham']]);for(const item of targets.slice(1)){const label=item.title.raw||item.title.rendered;const cat=expected.find(c=>c.name.toLocaleLowerCase('vi')===label.toLocaleLowerCase('vi'));assert(cat,'Menu label mismatch '+label);routes.set(item.id,'/san-pham/'+cat.slug);}
+          await p.goto(origin+'/wp-admin/nav-menus.php?action=edit&menu=1767',{waitUntil:'domcontentloaded'});
+          const form=p.locator('#update-nav-menu'),targetIds=[...routes.keys()];
+          const nativeSnapshot=()=>form.evaluate((f,ids)=>[...new FormData(f)].filter(([n])=>/^esc-menu-item-/.test(n)&&!ids.some(id=>n.includes('['+id+']'))).map(([k,v])=>[k,String(v)]),targetIds);
+          const others=await nativeSnapshot();
+          for(const item of targets){const li=p.locator('#menu-item-'+item.id);await li.waitFor();await li.locator('.item-edit').click();const type=li.locator('[name="esc-menu-item-link-type['+item.id+']"]');
+            if(item.id===root.id){await type.selectOption('page');const field=li.locator('[name="esc-menu-item-page-id['+item.id+']"]');await p.waitForFunction(({mid,id})=>[...document.querySelector('[name="esc-menu-item-page-id['+mid+']"]').options].some(o=>o.value===String(id)),{mid:item.id,id});await field.selectOption(String(id));}
+            else {await type.selectOption('custom');await li.locator('[name="esc-menu-item-custom-url['+item.id+']"]').fill(routes.get(item.id));}
+          }
+          assert.deepEqual(await nativeSnapshot(),others);await Promise.all([p.waitForNavigation({waitUntil:'domcontentloaded',timeout:90000}),p.locator('#save_menu_footer').click()]);
+          const dto=await get('esc-api/v1/menus');const nodes=[];const walk=xs=>{for(const n of xs||[]){nodes.push(n);walk(n.children)}};walk(dto.menus.Header.vi.items);
+          for(const item of targets){const n=nodes.find(n=>Number(n.id)===item.id);assert(n,'Missing menu '+item.id);assert.equal(n.linkType,'internal');assert.equal('/'+String(n.href||n.slug).replace(/^\/+|\/+$/g,''),routes.get(item.id));}
+          const after=await readMenu();assert.deepEqual(after.filter(x=>!routes.has(x.id)),menu.filter(x=>!routes.has(x.id)));for(const item of targets){const v=after.find(q=>q.id===item.id);assert.equal(v.parent,item.parent);assert.deepEqual(v.title,item.title);}
+          out.menu=Object.fromEntries(routes);await off();write();console.log('CATALOG_NATIVE_CMS_PASS',JSON.stringify(out));
+          }finally{await b.close()}})().catch(e=>{console.error(String(e.message).slice(0,500));process.exitCode=1});
+          JS
+      - name: Restore native product rewrite contract
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+          APPLY_ROUTES: 'yes'
+        run: |
+          sed -e "0,/^];/s//].filter(r=>r[0].startsWith('product-'));/" scripts/muavang-subpage-routing.cjs > scripts/muavang-catalog-routing-temp.cjs
+          node scripts/muavang-catalog-routing-temp.cjs
+      - name: Build exact accepted source with native CMS
+        working-directory: app
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+          NODE_ENV: production
+          MUAVANG_FRESH_LIVE_SOURCES: 'true'
+          cacheAll: 'false'
+          cachePage: 'false'
+          cacheMenu: 'false'
+          cacheProduct: 'false'
+          cacheTablePress: 'false'
+          cacheRedirect: 'false'
+          cacheProductCategory: 'false'
+        run: |
+          set -euo pipefail
+          test -n "$ENV_FILE"
+          python3 - <<'PY'
+          import os,re
+          from pathlib import Path
+          blocked={'MUAVANG_FRESH_LIVE_SOURCES','cacheAll','cachePage','cacheMenu','cacheProduct','cacheTablePress','cacheRedirect','cacheProductCategory'}
+          rows=[]
+          for line in os.environ['ENV_FILE'].splitlines():
+              match=re.match(r'^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=',line)
+              if not match or match.group(1) not in blocked: rows.append(line)
+          rows.extend(k+'='+os.environ[k] for k in sorted(blocked))
+          Path('.env').write_text('\n'.join(rows)+'\n',encoding='utf-8')
+          PY
+          timeout --signal=TERM --kill-after=15s 900s pnpm run build-git
+          mkdir -p ../evidence
+          git rev-parse HEAD > ../evidence/source-sha.txt
+          find dist/client -name '*.html' -printf '%P\n' | sort > ../evidence/static-routes.txt
+          test -f dist/client/index.html
+          test -f dist/client/trang-chu/index.html
+          test -f dist/client/dich-vu/index.html
+          test -f dist/client/gioi-thieu/index.html
+      - name: Start local server
+        run: |
+          cd app
+          HOST=127.0.0.1 PORT=4321 NODE_ENV=production node --env-file=.env dist/server/entry.mjs >/tmp/mv-jobs.log 2>&1 &
+          cd ..
+          for i in $(seq 1 30); do if curl -fsS localhost:4321/ -o /dev/null; then exit 0; fi; sleep 2; done
+          exit 1
+      - name: Verify catalog hierarchy and responsive navigation
+        run: node scripts/muavang-original-catalog-qa.cjs
+      - name: Lighthouse mobile and desktop
+        run: |
+          export CHROME_PATH=$(node -e "console.log(require('playwright').chromium.executablePath())")
+          for mode in mobile desktop; do
+            preset=""
+            if [ "$mode" = desktop ]; then preset="--preset=desktop"; fi
+            npx --no-install lighthouse 'http://127.0.0.1:4321/ssr/products/san-pham/null?basename=/&curUrl=/san-pham/danh-muc-hat-giong&catSlug=danh-muc-hat-giong' --only-categories=accessibility,performance $preset --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" --output=json --output-path="evidence/catalog-lighthouse-$mode.json" --quiet
+          done
+          node -e "for(const m of ['mobile','desktop']){const r=require('./evidence/catalog-lighthouse-'+m+'.json');if(r.categories.accessibility.score!==1||r.audits['color-contrast'].score!==1)process.exitCode=1;console.log(m,r.categories.accessibility.score,r.categories.performance.score)}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-catalog-evidence
+          path: evidence/
+          retention-days: 14
