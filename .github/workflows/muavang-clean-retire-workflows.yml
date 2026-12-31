@@ -1,0 +1,23 @@
+name: Retire old Mua Vang design-only workflows
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/muavang-clean-retire-workflows.yml]
+permissions:
+  contents: write
+jobs:
+  retire:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+      - name: Remove obsolete sample-specific active workflows only
+        run: |
+          git rm -- .github/workflows/muavang-about-empty-photo.yml .github/workflows/muavang-about-hide-founder.yml .github/workflows/muavang-about-leader-alignment.yml .github/workflows/muavang-about-original-photo.yml .github/workflows/muavang-about-rebuild.yml .github/workflows/muavang-about-timeline.yml .github/workflows/muavang-contact-button-selection.yml .github/workflows/muavang-header-consult-removal.yml .github/workflows/muavang-hero-caption.yml .github/workflows/muavang-home-field-background.yml .github/workflows/muavang-home-filter-empty.yml .github/workflows/muavang-home-intro-photo.yml .github/workflows/muavang-home-link-preflight.yml .github/workflows/muavang-home-link-repair.yml .github/workflows/muavang-lcp-source.yml .github/workflows/muavang-live-journal-reconcile-20261230.yml .github/workflows/muavang-menu-hover-parity.yml .github/workflows/muavang-menu-hover-style-retry.yml .github/workflows/muavang-menu-spacing.yml .github/workflows/muavang-page-live-save-qa-20261230.yml .github/workflows/muavang-sticky-header-blur.yml .github/workflows/muavang-subpages-drafts.yml .github/workflows/muavang-subpages-source-qa.yml
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git commit -m "Retire 23 obsolete Mua Vang design-only workflows; keep generic build and CI"
+          git push origin main
+          git rev-parse HEAD
