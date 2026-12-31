@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/muavangcom-astro
-          ref: 923eee844c5fd3e2578cb71937508446098c3d92
+          ref: 65e9f53f282d30cde0552f4f68b13082a0e16432
           token: ${{ secrets.SOURCE_REPO_PAT }}
           persist-credentials: false
           path: app
@@ -122,7 +122,7 @@ jobs:
               }
             }
             await post('wp/v2/product/'+item.id,{acf:{product_lang:'vi'}});
-            let v=await get('wc/v3/products/'+item.id);assert.deepEqual(v.categories.map(x=>x.id),[category]);assert.deepEqual(v.images.map(x=>x.id),images.map(x=>x.id));assert.equal(v.regular_price,'');assert.equal(v.sale_price,'');
+            let v=await get('wc/v3/products/'+item.id);assert.deepEqual(v.categories.map(x=>x.id),[category]);assert.deepEqual(v.images.map(x=>x.id),images.map(x=>x.id));assert.equal(v.regular_price,'');assert.equal(v.sale_price,'');if(row.sku){assert.equal(v.sku,row.sku);const skuMatches=await get('wc/v3/products?status=any&sku='+enc(row.sku));assert.deepEqual(skuMatches.map(x=>x.id),[v.id],'SKU duplicate or inconsistent lookup '+row.slug);}
             if(v.status==='draft')await post('wc/v3/products/'+v.id,{status:'publish'});v=await get('wc/v3/products/'+item.id);assert.equal(v.status,'publish');assert.equal(v.purchasable,false);out.products.push({id:v.id,slug:v.slug,category,sourceId:row.sourceId,images:images.map(x=>x.id)});write();
           }
           let pages=await get('wp/v2/pages?context=edit&status=any&slug='+slug);assert(pages.length<=1);let page=pages[0]||await post('wp/v2/pages',{title:'Sản phẩm',slug,status:'draft',content:'',acf:{action:'ProductsSSRPage',key:'ssr-products',product_lang:'vi'}});
@@ -135,6 +135,7 @@ jobs:
           const routes=new Map([[root.id,'/san-pham']]);for(const item of targets.slice(1)){const label=item.title.raw||item.title.rendered;const cat=expected.find(c=>c.name.toLocaleLowerCase('vi')===label.toLocaleLowerCase('vi'));assert(cat,'Menu label mismatch '+label);routes.set(item.id,'/san-pham/'+cat.slug);}
           await p.goto(origin+'/wp-admin/nav-menus.php?action=edit&menu=1767',{waitUntil:'domcontentloaded'});
           const form=p.locator('#update-nav-menu'),targetIds=[...routes.keys()];
+          await p.locator('.esc-menu-tree-toolbar').getByRole('button',{name:'Mở tất cả',exact:true}).click();
           const nativeSnapshot=()=>form.evaluate((f,ids)=>[...new FormData(f)].filter(([n])=>/^esc-menu-item-/.test(n)&&!ids.some(id=>n.includes('['+id+']'))).map(([k,v])=>[k,String(v)]),targetIds);
           const others=await nativeSnapshot();
           for(const item of targets){const li=p.locator('#menu-item-'+item.id);await li.waitFor();await li.locator('.item-edit').click();const type=li.locator('[name="esc-menu-item-link-type['+item.id+']"]');
