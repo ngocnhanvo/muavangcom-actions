@@ -1,0 +1,150 @@
+name: Import approved Service media and create unattached native ESC Tables
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-original-service-cms.yml']
+permissions:
+  contents: read
+concurrency:
+  group: muavang-original-home-cms
+  cancel-in-progress: false
+jobs:
+  native-import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/design-showcase
+          ref: 0b383d231f3244a454cbba52689c7aebdf862e9f
+          path: reference
+          persist-credentials: false
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Import native JSON using verified form nonce and read back without publishing
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          mkdir -p evidence
+          node <<'JS'
+          const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto'),path=require('node:path');
+          const m=JSON.parse(fs.readFileSync('harness/mv-original-service/reference-manifest.json','utf8'));
+          const origin='https://admin.muavang.ap.vn';
+          (async()=>{const browser=await chromium.launch();try{
+            const ctx=await browser.newContext({acceptDownloads:true}),p=await ctx.newPage();
+            await p.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded'});
+            await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);
+            await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);
+            await p.locator('#wp-submit').click();
+            await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:90000});
+            async function values(url){await p.goto(origin+url,{waitUntil:'domcontentloaded'});const form=p.locator('#tablepress-page-form');await form.waitFor();await p.waitForTimeout(600);return await form.evaluate(f=>Object.fromEntries([...new FormData(f)].filter(([k,v])=>typeof v==='string').map(([k,v])=>[k,v])))}
+            async function retrieve(id){const v=await values('/wp-admin/admin.php?page=tablepress_export');assert.equal(v.action,'tablepress_export');v['export[format]']='json';v['export[tables_list]']=id;v['export[zip_file]']='false';const res=await ctx.request.post(origin+'/wp-admin/admin-post.php',{form:v,maxRetries:3});let obj;try{obj=JSON.parse((await res.body()).toString());}catch{}return obj?.id===id?obj:null;}
+            const sample=await retrieve('cart_ui_vi');assert(sample&&sample.options&&sample.visibility);
+            const nonceResponse=await ctx.request.get(origin+'/wp-admin/admin-ajax.php?action=rest-nonce');
+            const nonce=(await nonceResponse.text()).trim();assert(/^[a-zA-Z0-9]{10}$/.test(nonce),'REST nonce unavailable');
+            const hdr={'X-WP-Nonce':nonce};
+            async function api(method,route,data){
+              const res=await ctx.request.fetch(origin+'/wp-json/'+route,{method,headers:hdr,data,maxRetries:method==="GET"?4:0,timeout:60000});
+              if(!res.ok())throw new Error(method+' '+route+' HTTP '+res.status());
+              return res.json();
+            }
+            const me=await api('GET','wp/v2/users/me?_fields=id');assert(me.id);
+            const hash=b=>crypto.createHash('sha256').update(b).digest('hex');
+            const uploads=new Map(),mediaReport=[];
+            async function media(asset){
+              if(!asset||asset.notfound)return null;
+              if(uploads.has(asset.sha256))return uploads.get(asset.sha256);
+              const sourceResponse=await ctx.request.get(asset.url,{maxRetries:3,timeout:60000});assert(sourceResponse.ok(),'approved asset HTTP '+sourceResponse.status());const bytes=await sourceResponse.body();
+              assert.equal(hash(bytes),asset.sha256,'source image checksum mismatch');
+              const base=asset.original;assert(/^[a-zA-Z0-9_.() -]+$/.test(base),'unsafe filename');
+              const search=base.replace(/\.[^.]+$/,'');
+              let candidates=await api('GET','wp/v2/media?per_page=100&search='+encodeURIComponent(search)+'&_fields=id,source_url,slug');
+              let result=null;
+              for(const candidate of candidates){
+                if(!candidate.source_url||new URL(candidate.source_url,origin).origin!==origin)continue;
+                const res=await ctx.request.get(new URL(candidate.source_url,origin).href,{maxRetries:3});
+                if(res.ok()&&hash(await res.body())===asset.sha256){result=candidate;break;}
+              }
+              if(!result){
+                const ext=base.split('.').pop().toLowerCase();const mime=ext==='png'?'image/png':['jpg','jpeg'].includes(ext)?'image/jpeg':ext==='gif'?'image/gif':'';
+                assert(mime,'unexpected media type');
+                const res=await ctx.request.post(origin+'/wp-json/wp/v2/media',{headers:{...hdr,'Content-Disposition':'attachment; filename="'+base+'"','Content-Type':mime},data:bytes});
+                assert(res.ok(),'media upload HTTP '+res.status()+' '+base);
+                result=await res.json();assert(result.id&&result.source_url);
+                if(asset.alt)await api('POST','wp/v2/media/'+result.id,{alt_text:asset.alt});
+              }
+              const reread=await api('GET','wp/v2/media/'+result.id+'?_fields=id,source_url,media_details');
+              assert(reread.source_url&&new URL(reread.source_url,origin).origin===origin,'unexpected origin');
+              reread.source_url=new URL(reread.source_url,origin).href;
+              const fileResponse=await ctx.request.get(reread.source_url,{maxRetries:3});
+              assert(fileResponse.ok(),'uploaded image not served');assert.equal(hash(await fileResponse.body()),asset.sha256,'original bytes mismatch '+base);
+              uploads.set(asset.sha256,reread);mediaReport.push({id:reread.id,original:base,url:reread.source_url,sha256:asset.sha256});
+              fs.writeFileSync('evidence/media.json',JSON.stringify(mediaReport,null,2));
+              return reread;
+            }
+            const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+            async function imageCell(asset){const item=await media(asset);return item?'<img src="'+esc(item.source_url)+'" alt="'+esc(asset.alt)+'" width="'+asset.dimensions[0]+'" height="'+asset.dimensions[1]+'" />':''}
+            const sources=new Map(m.assets.map(a=>[a.file,a]));
+            const specs=[];
+            for(const spec of m.specs){
+              const rows=[];
+              for(const row of spec.rows){
+                const result=[];
+                for(let i=0;i<spec.keys.length;i++){
+                  if(spec.keys[i]==='image'&&row[i]){
+                    const source=sources.get(row[i]);assert(source,'Unapproved source asset');
+                    result.push(await imageCell({...source,alt:row[spec.keys.indexOf('title')]||''}));
+                  }else result.push(row[i]);
+                }
+                rows.push(result);
+              }
+              specs.push({id:spec.id,title:spec.title,desc:spec.desc,data:[spec.keys,spec.labels,...rows]});
+            }
+            assert.equal(mediaReport.length,4,'Expected four approved populated image slots');
+            const report=[];
+            for(const spec of specs){
+              let table=await retrieve(spec.id);
+              if(!table){
+                const v=await values('/wp-admin/admin.php?page=tablepress_import');assert.equal(v.action,'tablepress_import');
+                const input={id:spec.id,name:spec.title,description:spec.desc,author:String(me.id),last_modified:new Date().toISOString().replace('T',' ').slice(0,19),data:spec.data,options:{...sample.options,esc_column_schema:[],use_datatables:false,datatables_sort:false,datatables_filter:false,datatables_paginate:false},visibility:{rows:spec.data.map(()=>1),columns:spec.data[0].map(()=>1)}};
+                const form={...v,'import[source]':'file-upload','import[type]':'add','import[legacy_import]':'false','import[existing_table]':'','import_file_upload[]':{name:spec.id+'.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(input))}};
+                const res=await ctx.request.post(origin+'/wp-admin/admin-post.php',{multipart:form});
+                const url=new URL(res.url());console.log('IMPORT',spec.id,res.status(),url.searchParams.get('message'),url.searchParams.get('table_id'));
+                assert.equal(url.searchParams.get('message'),'success_import','native importer failed');
+                assert.equal(url.searchParams.get('table_id'),spec.id,'native importer generated unexpected ID');
+                table=await retrieve(spec.id);
+              }
+              assert(table,'readback failed '+spec.id);assert.equal(table.name,spec.title);assert.deepEqual(table.data,spec.data,'row mismatch '+spec.id);
+              if(spec.api||spec.background){
+                await p.goto(origin+'/wp-admin/admin.php?page=tablepress&action=edit&table_id='+spec.id,{waitUntil:'domcontentloaded'});
+                await p.waitForTimeout(1200);
+                if(spec.api){
+                  const option=p.locator('select').filter({has:p.locator('option').filter({hasText:/^ProductCategory$/})});
+                  assert.equal(await option.count(),1,'native data source selector missing');
+                  await option.selectOption({label:'ProductCategory'});
+                }
+                if(spec.background)await p.locator('#js_custom_image').fill(spec.background);
+                await p.getByRole('button',{name:'Save Changes',exact:true}).first().click();
+                await p.waitForTimeout(1400);
+                await p.reload({waitUntil:'domcontentloaded'});await p.waitForTimeout(1000);
+                if(spec.api)assert.equal(await p.locator('#js_custom_api').inputValue(),'ProductCategory','source metadata not saved');
+                if(spec.background)assert.equal(await p.locator('#js_custom_image').inputValue(),spec.background,'background metadata not saved');
+              }
+              report.push({id:spec.id,rows:table.data.length,columns:table.data[0].length,verified:true});
+              fs.writeFileSync('evidence/'+spec.id+'.json',JSON.stringify(table,null,2));
+              fs.writeFileSync('evidence/report.json',JSON.stringify(report,null,2));
+            }
+            console.log('UNATTACHED_SERVICE_TABLES',report.length);
+          }finally{await browser.close()}})().catch(e=>{console.error(String(e.message).split('\n')[0],String(e.stack||'').split('\n').filter(x=>/\[stdin\]:\d+/.test(x)).slice(0,3).join(' '));process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-service-cms-readback
+          path: evidence/
+          retention-days: 14
