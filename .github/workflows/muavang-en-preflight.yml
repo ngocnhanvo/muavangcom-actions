@@ -1,0 +1,107 @@
+name: Mua Vang EN native and frontend preflight
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-en-preflight.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: muavang-original-home-cms
+  cancel-in-progress: false
+jobs:
+  en-preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: 79b3edc4972d2fecd850532c513d06dde271d458
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+          path: app
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - run: pnpm --dir app install --frozen-lockfile
+      - run: |
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0 lighthouse@13.9.1 axe-core@4.14.1
+          npx playwright install chromium
+      - name: Source and reuse contract
+        working-directory: app
+        run: |
+          node --test tests/original-recruitment.test.mjs tests/original-home-parity.test.mjs tests/original-home-builder-ownership.test.mjs tests/style-contract.node.mjs tests/original-service.test.mjs
+          node scripts/esc-table-style-contract.mjs
+      - name: Audit real EN CMS and unchanged VI source
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node harness/mv-localization/verify-native.cjs
+      - name: Build exact accepted source with native CMS
+        working-directory: app
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+          NODE_ENV: production
+          MUAVANG_FRESH_LIVE_SOURCES: 'true'
+          cacheAll: 'false'
+          cachePage: 'false'
+          cacheMenu: 'false'
+          cacheProduct: 'false'
+          cacheTablePress: 'false'
+          cacheRedirect: 'false'
+          cacheProductCategory: 'false'
+        run: |
+          set -euo pipefail
+          test -n "$ENV_FILE"
+          python3 - <<'PY'
+          import os,re
+          from pathlib import Path
+          blocked={'MUAVANG_FRESH_LIVE_SOURCES','cacheAll','cachePage','cacheMenu','cacheProduct','cacheTablePress','cacheRedirect','cacheProductCategory'}
+          rows=[]
+          for line in os.environ['ENV_FILE'].splitlines():
+              match=re.match(r'^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=',line)
+              if not match or match.group(1) not in blocked: rows.append(line)
+          rows.extend(k+'='+os.environ[k] for k in sorted(blocked))
+          Path('.env').write_text('\n'.join(rows)+'\n',encoding='utf-8')
+          PY
+          timeout --signal=TERM --kill-after=15s 900s pnpm run build-git
+          mkdir -p ../evidence
+          git rev-parse HEAD > ../evidence/source-sha.txt
+          find dist/client -name '*.html' -printf '%P\n' | sort > ../evidence/static-routes.txt
+          test -f dist/client/index.html
+          test -f dist/client/trang-chu/index.html
+          test -f dist/client/dich-vu/index.html
+          test -f dist/client/gioi-thieu/index.html
+      - name: Start local server
+        run: |
+          cd app
+          HOST=127.0.0.1 PORT=4321 NODE_ENV=production node --env-file=.env dist/server/entry.mjs >/tmp/mv-jobs.log 2>&1 &
+          cd ..
+          for i in $(seq 1 30); do if curl -fsS localhost:4321/ -o /dev/null; then exit 0; fi; sleep 2; done
+          exit 1
+      - name: Browser parity and accessibility
+        run: node harness/mv-localization/browser-qa.cjs
+      - name: Lighthouse mobile and desktop representative EN layouts
+        run: |
+          export CHROME_PATH=$(node -e "console.log(require('playwright').chromium.executablePath())")
+          for slug in home about-us contact services news farming-knowledge products; do
+            route="/$slug"
+            case "$slug" in news|farming-knowledge) route="/ssr/posts/$slug/null?basename=/&curUrl=/$slug";; products) route="/ssr/products/products/null?basename=/&curUrl=/products";; esac
+            for mode in mobile desktop; do
+              preset=""
+              if [ "$mode" = desktop ]; then preset="--preset=desktop"; fi
+              npx --no-install lighthouse "http://127.0.0.1:4321$route" --only-categories=accessibility,performance $preset --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" --output=json --output-path="evidence/$slug-lighthouse-$mode.json" --quiet
+            done
+          done
+          node -e "for(const s of ['home','about-us','contact','services','news','farming-knowledge','products'])for(const m of ['mobile','desktop']){const r=require('./evidence/'+s+'-lighthouse-'+m+'.json');if(r.categories.accessibility.score!==1||r.audits['color-contrast'].score!==1)process.exitCode=1;console.log(s,m,r.categories.accessibility.score,r.categories.performance.score)}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: english-native-preflight
+          path: evidence/
+          retention-days: 14
