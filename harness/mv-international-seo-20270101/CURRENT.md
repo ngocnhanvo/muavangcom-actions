@@ -6,3 +6,5 @@ User approved correction of robots, WordPress sitemap and bilingual pairing. Pro
 - Astro candidate 23bee8f4f7b2cfac2547158554fe8a833c3e78a4, shared locale route resolution, canonical, hreflang and header mapping, cache hydration. Exact source suite required before trigger.
 - Combined release workflow calls preexisting official native WordPress Build Website and checks exact deployed source SHA. Final QA verifies 70 canonical routes, reciprocal links, actual flags on desktop/mobile, exact sitemap loc vs canonical; do not report completion unless all pass.
 - Out-of-scope discovery: llms.txt still contains PTSC source content; not changed in this approved scope.
+
+- Original combined gate #53092528105 stopped before build: existing test:run mixes Vitest and Node suites; 23 suite errors, 3 assertions. Replacement gate #53092769519 runs full differential baseline vs exact candidate, blocks any new failure, runs targeted locale/cache tests and established Node regression suites before native CMS gate. Current workflow SHA 958c6ed37f5ae19695bdbc9e21c09bdf403d2ada. No production build has yet been requested by this task.
