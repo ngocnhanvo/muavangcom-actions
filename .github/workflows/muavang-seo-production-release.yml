@@ -1,0 +1,126 @@
+name: Mua Vang SEO production release
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-seo-production-release.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: muavang-original-home-cms
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.repository == 'ngocnhanvo/muavangcom-actions' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      EXPECTED_SOURCE: 30bf9092c979e892519032f75388c510741c9318
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: main
+          fetch-depth: 2
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+          path: app
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - name: Verify exact preflight source
+        run: |
+          test "$(git -C app rev-parse HEAD)" = "$EXPECTED_SOURCE"
+      - name: Require completed CMS metadata pass before production
+        run: |
+          python3 - <<'PY'
+          import os, json, time, urllib.request
+          url="https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/runs/53079004706"
+          for i in range(100):
+              req=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
+              with urllib.request.urlopen(req,timeout=20) as r: run=json.load(r)
+              if run["status"]=="completed":
+                  assert run["conclusion"]=="success","CMS QA failed; no deployment"
+                  break
+              time.sleep(8)
+          else: raise RuntimeError("CMS QA still pending; no deployment")
+          PY
+      - name: Prepare browser automation
+        run: |
+          mkdir -p evidence
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+          npx playwright install chromium
+      - name: Recheck no active production build immediately before native trigger
+        run: |
+          python3 - <<'PY'
+          import json, os, datetime, urllib.request
+          url="https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/workflows/muavang-production-deploy.yml/runs?per_page=20"
+          req=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
+          with urllib.request.urlopen(req,timeout=20) as r: runs=json.load(r)["workflow_runs"]
+          assert not any(x["status"]!="completed" for x in runs),"Production build already active"
+          with open(os.environ["GITHUB_ENV"],"a") as f: f.write("MV_BUILD_START="+datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")+"\n")
+          PY
+      - name: Trigger native WordPress Build Website (with native lock)
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+          CODE_ONLY_REBUILD: '1'
+        run: node scripts/muavang-original-home-trigger-build.cjs
+      - name: Await real production build
+        run: |
+          python3 - <<'PY'
+          import os, json, time, urllib.request
+          url="https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/workflows/muavang-production-deploy.yml/runs?event=repository_dispatch&per_page=20"
+          for i in range(140):
+              req=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
+              with urllib.request.urlopen(req,timeout=20) as r: runs=json.load(r)["workflow_runs"]
+              matching=[x for x in runs if x["created_at"]>=os.environ["MV_BUILD_START"]]
+              if matching:
+                  assert len(matching)==1,"Ambiguous native build"
+                  run=matching[0]
+                  if run["status"]=="completed":
+                      assert run["conclusion"]=="success","Native build failed"
+                      print("MUAVANG_NATIVE_FULL_BUILD_PASS="+str(run["id"]))
+                      with open(os.environ["GITHUB_ENV"],"a") as f: f.write("MV_PROD_RUN="+str(run["id"])+"\n")
+                      break
+              time.sleep(8)
+          else: raise RuntimeError("Production build did not finish in time")
+          PY
+
+      - name: Confirm production deployed the exact tested source
+        run: |
+          python3 - <<'PY'
+          import io,json,os,urllib.request,zipfile,re
+          rid=os.environ['MV_PROD_RUN']
+          expected=os.environ['EXPECTED_SOURCE']
+          req=urllib.request.Request('https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/runs/'+rid+'/logs',headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json'})
+          with urllib.request.urlopen(req,timeout=60) as r: data=r.read()
+          z=zipfile.ZipFile(io.BytesIO(data))
+          found=set()
+          for name in z.namelist():
+              if name.endswith('.txt'):
+                  raw=z.read(name).decode('utf-8','replace')
+                  found.update(re.findall(r'MUAVANG_DEPLOY_COMMIT:\s*([0-9a-f]{40})',raw))
+          assert found=={expected},'Production source provenance mismatch'
+          print('PRODUCTION_SOURCE_VERIFIED',expected,rid)
+          open('evidence/deployed-source.json','w').write(json.dumps({'sha':expected,'run':rid}))
+          PY
+      - name: Audit all published Vietnamese and English pages, posts, products and categories
+        env:
+          SEO_MODE: verify
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node harness/mv-seo-20270101/apply-and-verify.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: muavang-seo-production-evidence
+          path: evidence/
+          retention-days: 14
