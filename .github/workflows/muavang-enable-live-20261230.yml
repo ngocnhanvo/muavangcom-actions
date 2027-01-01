@@ -50,29 +50,34 @@ jobs:
               }break;
             }catch(e){if(i===3)throw Error('WordPress login unavailable');await delay(3000*(i+1))}}
             async function form(){
-              const r=await ctx.request.get(settings,{timeout:45000,maxRetries:1});
-              assert.equal(r.status(),200);assert.equal(new URL(r.url()).searchParams.get('page'),'esc-live-build');
-              return parser.evaluate(({html,opt})=>{
-                const doc=new DOMParser().parseFromString(html,'text/html'),c=doc.querySelectorAll('input[type=checkbox][name="'+opt+'"]');
-                if(c.length!==1)throw Error('Native checkbox missing or ambiguous');
-                const f=c[0].closest('form');return {enabled:c[0].checked,action:f.getAttribute('action'),fields:[...new FormData(f).entries()].filter(([k,v])=>typeof v==='string')};
-              },{html:await r.text(),opt});
+              for(let i=0;i<3;i++){
+                try{
+                  const r=await p.goto(settings,{waitUntil:'commit',timeout:35000});assert.ok(r&&r.status()<400);
+                  assert.equal(new URL(p.url()).searchParams.get('page'),'esc-live-build');
+                  const checkbox=p.locator('input[type=checkbox][name="'+opt+'"]');
+                  await checkbox.waitFor({state:'attached',timeout:30000});assert.equal(await checkbox.count(),1);
+                  return {enabled:await checkbox.isChecked()};
+                }catch(e){console.log('SETTINGS_READ_RETRY='+String(i+1));if(i===2)throw e;await delay(1500)}
+              }
             }
             async function pending(){
-              const r=await ctx.request.get(admin+'/wp-admin/admin.php?page=vcs-build-trigger',{timeout:45000,maxRetries:1});assert.equal(r.status(),200);
-              return parser.evaluate(html=>new DOMParser().parseFromString(html,'text/html').querySelector('#vcs-pending-count')?.textContent?.trim()||'unknown',await r.text());
+              try{
+                const r=await parser.goto(admin+'/wp-admin/admin.php?page=vcs-build-trigger',{waitUntil:'commit',timeout:20000});assert.ok(r&&r.status()<400);
+                return (await parser.locator('#vcs-pending-count').innerText({timeout:10000})).trim();
+              }catch(e){return 'not_observed'}
             }
             const before=await form();console.log('LIVE_ENABLED_BEFORE='+Number(before.enabled));
             console.log('FULL_PENDING_BEFORE='+await pending());
             if(!before.enabled){
               assert.equal(await fullRuns(),latest,'Full Build changed before write');
-              const fields=new URLSearchParams(before.fields);
-              assert.equal(fields.get('option_page'),'esc-live-build');assert.equal(fields.get('action'),'update');assert.ok(fields.get('_wpnonce'));
-              assert.equal(new URL(before.action,admin+'/wp-admin/').href,admin+'/wp-admin/options.php');
-              fields.set(opt,'1');
-              const response=await ctx.request.post(admin+'/wp-admin/options.php',{headers:{'Content-Type':'application/x-www-form-urlencoded'},data:fields.toString(),timeout:60000,maxRedirects:0});
-              assert.ok([301,302,303].includes(response.status()),'Native setting save HTTP '+response.status());
-              const loc=new URL(response.headers()['location'],admin);assert.equal(loc.origin,admin);assert.equal(loc.searchParams.get('page'),'esc-live-build');console.log('NATIVE_SAVE_ACCEPTED=1');
+              const checkbox=p.locator('input[type=checkbox][name="'+opt+'"]');
+              assert.equal(await checkbox.count(),1);
+              await checkbox.check();
+              const submit=p.locator('form').filter({has:checkbox}).locator('input[type=submit]');
+              assert.equal(await submit.count(),1);
+              await submit.click({noWaitAfter:true,timeout:20000});
+              await p.waitForURL(u=>u.origin===admin&&u.searchParams.get('page')==='esc-live-build'&&u.searchParams.get('settings-updated')==='true',{waitUntil:'commit',timeout:60000}).catch(()=>console.log('NATIVE_SAVE_RECEIPT_NOT_OBSERVED'));
+
             }
             const after=await form();assert.equal(after.enabled,true,'Live Build did not persist: compatible Full Build baseline needed');
             console.log('LIVE_ENABLED_PERSISTED=1');
