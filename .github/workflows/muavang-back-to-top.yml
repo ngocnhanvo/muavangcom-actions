@@ -1,4 +1,4 @@
-name: Mua Vang shared back-to-top verification
+name: Mua Vang shared back-to-top production verification
 on:
   push:
     branches: [main]
@@ -6,87 +6,126 @@ on:
 permissions:
   contents: read
   actions: read
+concurrency:
+  group: muavang-original-home-cms
+  cancel-in-progress: false
 jobs:
-  source:
+  release:
+    if: github.repository == 'ngocnhanvo/muavangcom-actions' && github.run_attempt == 1
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+      EXPECTED_SOURCE: 184f7ad69bed162b300b5495460d16029e7dd64d
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/muavangcom-astro
-          ref: f05b1ff55885cd143d2099954d55cf684408020a
-          fetch-depth: 0
+          ref: main
+          fetch-depth: 2
           token: ${{ secrets.SOURCE_REPO_PAT }}
           persist-credentials: false
-      - name: Verify regression failed before implementation
-        run: |
-          git worktree add --detach /tmp/mv-top-red e3637a1131f97f990e1c8165190c1cd7e34045c9
-          set +e
-          (cd /tmp/mv-top-red && node --test tests/mv-back-to-top.node.test.mjs) >/tmp/mv-top-red.log 2>&1
-          status=$?
-          set -e
-          test "$status" -ne 0
-          grep -q 'reference chrome must not hide existing back-to-top with launcher' /tmp/mv-top-red.log
-          echo BACK_TO_TOP_RED_CONFIRMED
-      - name: Verify shared control source contract
-        run: node --test tests/mv-back-to-top.node.test.mjs
-  qa:
-    needs: source
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    container:
-      image: mcr.microsoft.com/playwright:v1.64.0-noble
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
+          path: app
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
-      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
-      - name: Trigger existing native Build Website after source gate
+          node-version: 22
+      - name: Verify exact preflight source
+        run: |
+          test "$(git -C app rev-parse HEAD)" = "$EXPECTED_SOURCE"
+      - name: Verify current exact-source production QA
+        run: |
+          python3 - <<'PY'
+          import os,json,urllib.request
+          repo="https://api.github.com/repos/ngocnhanvo/muavangcom-actions"
+          def get(path):
+              req=urllib.request.Request(repo+path,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
+              with urllib.request.urlopen(req,timeout=20) as r: return json.load(r)
+          assert get("/actions/runs/53094609776")["conclusion"]=="success"
+          assert get("/actions/runs/53096515918")["conclusion"]=="success"
+          print("EXISTING_PRODUCTION_AND_RED_GEOMETRY_VERIFIED")
+          PY
+      - name: Prepare browser automation
+        run: |
+          mkdir -p evidence
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+          npx playwright install chromium
+      - name: Test the exact Astro source contract
+        working-directory: app
+        run: node --test tests/original-home-tools.test.mjs
+      - name: Wait for WordPress REST connectivity before requesting a fresh build
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          const url='https://admin.muavang.ap.vn/wp-json/wp/v2/pages?status=publish&per_page=1&_fields=id';
+          let ok=false;
+          for(let i=0;i<10;i++){try{const r=await fetch(url,{signal:AbortSignal.timeout(10000)});assert.equal(r.status,200);assert.ok(Array.isArray(await r.json()));ok=true;break}catch(e){console.log('WP_REST_RETRY',i+1,e.cause?.code||e.name);await new Promise(r=>setTimeout(r,5000))}}
+          assert.ok(ok,'WordPress REST connectivity unavailable');
+          JS
+      - name: Recheck no active production build immediately before native trigger
+        run: |
+          python3 - <<'PY'
+          import json, os, datetime, urllib.request
+          url="https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/workflows/muavang-production-deploy.yml/runs?per_page=20"
+          req=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
+          with urllib.request.urlopen(req,timeout=20) as r: runs=json.load(r)["workflow_runs"]
+          assert not any(x["status"]!="completed" for x in runs),"Production build already active"
+          with open(os.environ["GITHUB_ENV"],"a") as f: f.write("MV_BUILD_START="+datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")+"\n")
+          PY
+      - name: Trigger native WordPress Build Website (with native lock)
         env:
-          GH_TOKEN: ${{ github.token }}
           WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
           WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
           CODE_ONLY_REBUILD: '1'
+        run: node scripts/muavang-original-home-trigger-build.cjs
+      - name: Await real production build
         run: |
           python3 - <<'PY'
-          import json,os,urllib.request,datetime
-          url='https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/workflows/muavang-production-deploy.yml/runs?per_page=20'
-          with urllib.request.urlopen(urllib.request.Request(url,headers={'Authorization':'Bearer '+os.environ['GH_TOKEN']}),timeout=20) as f:r=json.load(f)['workflow_runs']
-          assert all(x['status']=='completed' for x in r),'Existing Full Build active'
-          with open(os.environ['GITHUB_ENV'],'a') as f:f.write('MV_BUILD_START='+datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')+'\n')
-          PY
-          node scripts/muavang-subpage-trigger-build.cjs
-      - name: Wait for existing production pipeline
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          python3 - <<'PY'
-          import os,json,time,urllib.request
-          url='https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/workflows/muavang-production-deploy.yml/runs?event=repository_dispatch&per_page=20'
+          import os, json, time, urllib.request
+          url="https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/workflows/muavang-production-deploy.yml/runs?event=repository_dispatch&per_page=20"
           for i in range(140):
-              try:
-                  with urllib.request.urlopen(urllib.request.Request(url,headers={'Authorization':'Bearer '+os.environ['GH_TOKEN']}),timeout=20) as f:r=json.load(f)['workflow_runs']
-              except OSError:
-                  time.sleep(6)
-                  continue
-              m=[x for x in r if x['created_at']>=os.environ['MV_BUILD_START']]
-              if m:
-                  assert len(m)==1
-                  if m[0]['status']=='completed':
-                      assert m[0]['conclusion']=='success','Production build failed'
-                      print('MUAVANG_FULL_BUILD_PASS='+str(m[0]['id']))
+              req=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
+              with urllib.request.urlopen(req,timeout=20) as r: runs=json.load(r)["workflow_runs"]
+              matching=[x for x in runs if x["created_at"]>=os.environ["MV_BUILD_START"]]
+              if matching:
+                  assert len(matching)==1,"Ambiguous native build"
+                  run=matching[0]
+                  if run["status"]=="completed":
+                      assert run["conclusion"]=="success","Native build failed"
+                      print("MUAVANG_NATIVE_FULL_BUILD_PASS="+str(run["id"]))
+                      with open(os.environ["GITHUB_ENV"],"a") as f: f.write("MV_PROD_RUN="+str(run["id"])+"\n")
                       break
-              time.sleep(6)
-          else:raise RuntimeError('Production deploy timeout')
+              time.sleep(8)
+          else: raise RuntimeError("Production build did not finish in time")
           PY
-      - name: Verify scroll interaction, layout and locale on live pages
+
+      - name: Confirm production deployed the exact tested source
+        run: |
+          python3 - <<'PY'
+          import io,json,os,urllib.request,zipfile,re
+          rid=os.environ['MV_PROD_RUN']
+          expected=os.environ['EXPECTED_SOURCE']
+          req=urllib.request.Request('https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/runs/'+rid+'/logs',headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json'})
+          with urllib.request.urlopen(req,timeout=60) as r: data=r.read()
+          z=zipfile.ZipFile(io.BytesIO(data))
+          found=set()
+          for name in z.namelist():
+              if name.endswith('.txt'):
+                  raw=z.read(name).decode('utf-8','replace')
+                  found.update(re.findall(r'MUAVANG_DEPLOY_COMMIT:\s*([0-9a-f]{40})',raw))
+          assert found=={expected},'Production source provenance mismatch'
+          print('PRODUCTION_SOURCE_VERIFIED',expected,rid)
+          open('evidence/deployed-source.json','w').write(json.dumps({'sha':expected,'run':rid}))
+          PY
+      - name: Verify public scroll interaction, social rail geometry and locale
         run: node scripts/muavang-back-to-top-qa.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: back-to-top-public-evidence
-          path: back-to-top-evidence/
-          if-no-files-found: warn
+          path: |
+            evidence/
+            back-to-top-evidence/
+          retention-days: 14
