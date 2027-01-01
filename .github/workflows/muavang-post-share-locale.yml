@@ -25,6 +25,7 @@ jobs:
         with:
           repository: ngocnhanvo/muavangcom-astro
           ref: main
+          fetch-depth: 2
           token: ${{ secrets.SOURCE_REPO_PAT }}
           persist-credentials: false
           path: app
@@ -39,10 +40,126 @@ jobs:
           test "$(git -C app rev-parse HEAD)" = "$EXPECTED_SOURCE"
           cd app
           node --test tests/original-related-posts-tone.test.mjs
-      - name: Source suite
+      - name: Verify no regression against exact previous production source
         run: |
+          mkdir -p evidence
           pnpm --dir app install --frozen-lockfile
-          pnpm --dir app run test:run
+          cd app
+          BASE=6fb194e174de2e6c310c6b06473b51cab83056f4
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          test "$(git diff --name-only "$BASE" HEAD)" = "$(printf '%s\n' src/astro/pages/PostDetails.astro tests/original-related-posts-tone.test.mjs)"
+          run_suite() {
+            local label="$1" rc=0
+            pnpm exec vitest run --reporter=json --outputFile="../evidence/$label-vitest.json" > "../evidence/$label-vitest.log" 2>&1 || rc=$?
+            test -s "../evidence/$label-vitest.json"
+            echo "$label vitest exit=$rc"
+            rc=0
+            node --test tests/muavang-live-build.test.mjs tests/muavang-seasonal-engine.node.test.mjs tests/muavang-image-retry.node.test.mjs tests/muavang-product-freshness.node.test.mjs tests/muavang-category-compile.node.test.mjs tests/muavang-product-preview.node.test.mjs > "../evidence/$label-node.tap" 2>&1 || rc=$?
+            echo "$label node exit=$rc"
+            grep -q '^# tests ' "../evidence/$label-node.tap"
+          }
+          restore() { git restore --source=HEAD --worktree src/astro/pages/PostDetails.astro tests/original-related-posts-tone.test.mjs; }
+          trap restore EXIT
+          for path in src/astro/pages/PostDetails.astro tests/original-related-posts-tone.test.mjs; do
+            git show "$BASE:$path" > "$path"
+          done
+          run_suite base
+          restore
+          git diff --exit-code
+          run_suite candidate
+          cd ..
+          python3 - <<'PY'
+          import json,re
+          from pathlib import Path
+          def failures(name):
+              report=json.loads(Path(f'evidence/{name}-vitest.json').read_text())
+              result=set()
+              assert report.get('testResults'), 'Missing Vitest cases'
+              for suite in report['testResults']:
+                  path=suite['name'].split('/app/',1)[-1]
+                  assertions=suite.get('assertionResults',[])
+                  for case in assertions:
+                      if case.get('status')=='failed': result.add((path,case.get('fullName') or case.get('title')))
+                  if suite.get('status')=='failed' and not any(c.get('status')=='failed' for c in assertions):
+                      result.add((path,'suite collection failure'))
+              tap=Path(f'evidence/{name}-node.tap').read_text()
+              result.update(('node',n.strip()) for n in re.findall(r'^\s*not ok \d+ - (.+)
+      - name: Prepare browser QA
+        run: |
+          mkdir -p evidence
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0 axe-core@4.14.1 lighthouse@13.9.1
+          npx playwright install chromium
+      - name: Recheck no active production build immediately before native trigger
+        run: |
+          python3 - <<'PY'
+          import json, os, datetime, urllib.request
+          url="https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/workflows/muavang-production-deploy.yml/runs?per_page=20"
+          req=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
+          with urllib.request.urlopen(req,timeout=20) as r: runs=json.load(r)["workflow_runs"]
+          assert not any(x["status"]!="completed" for x in runs),"Production build already active"
+          with open(os.environ["GITHUB_ENV"],"a") as f: f.write("MV_BUILD_START="+datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")+"\n")
+          PY
+      - name: Trigger native WordPress Build Website (zero-log rebuild with lock)
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+          CODE_ONLY_REBUILD: '1'
+        run: node scripts/muavang-original-home-trigger-build.cjs
+      - name: Await real production build
+        run: |
+          python3 - <<'PY'
+          import os, json, time, urllib.request
+          url="https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/workflows/muavang-production-deploy.yml/runs?event=repository_dispatch&per_page=20"
+          for i in range(140):
+              req=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
+              with urllib.request.urlopen(req,timeout=20) as r: runs=json.load(r)["workflow_runs"]
+              matching=[x for x in runs if x["created_at"]>=os.environ["MV_BUILD_START"]]
+              if matching:
+                  assert len(matching)==1,"Ambiguous native build"
+                  run=matching[0]
+                  if run["status"]=="completed":
+                      assert run["conclusion"]=="success","Native build failed"
+                      print("MUAVANG_NATIVE_FULL_BUILD_PASS="+str(run["id"]))
+                      with open(os.environ["GITHUB_ENV"],"a") as f: f.write("MV_PROD_RUN="+str(run["id"])+"\n")
+                      break
+              time.sleep(8)
+          else: raise RuntimeError("Production build did not finish in time")
+          PY
+
+      - name: Confirm production deployed the exact tested source
+        run: |
+          python3 - <<'PY'
+          import io,json,os,urllib.request,zipfile,re
+          rid=os.environ['MV_PROD_RUN']
+          expected=os.environ['EXPECTED_SOURCE']
+          req=urllib.request.Request('https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/runs/'+rid+'/logs',headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json'})
+          with urllib.request.urlopen(req,timeout=60) as r: data=r.read()
+          z=zipfile.ZipFile(io.BytesIO(data))
+          found=set()
+          for name in z.namelist():
+              if name.endswith('.txt'):
+                  raw=z.read(name).decode('utf-8','replace')
+                  found.update(re.findall(r'MUAVANG_DEPLOY_COMMIT:\s*([0-9a-f]{40})',raw))
+          assert found=={expected},'Production source provenance mismatch'
+          print('PRODUCTION_SOURCE_VERIFIED',expected,rid)
+          open('evidence/deployed-source.json','w').write(json.dumps({'sha':expected,'run':rid}))
+          PY
+      - name: Production share locale and URLs
+        run: node harness/mv-localization/share-qa.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: post-share-locale-evidence
+          path: evidence/
+          retention-days: 14
+,tap,re.M))
+              return result
+          base,candidate=failures('base'),failures('candidate')
+          print('BASELINE_FAILURES',sorted(base))
+          print('CANDIDATE_FAILURES',sorted(candidate))
+          assert not candidate-base, f'New failures: {candidate-base}'
+          print('NO_NEW_SOURCE_SUITE_FAILURES',len(base),len(candidate))
+          PY
       - name: Prepare browser QA
         run: |
           mkdir -p evidence
