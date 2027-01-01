@@ -15,11 +15,12 @@ const origin='https://admin.muavang.ap.vn';
   await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:45000,waitUntil:'commit'});
   async function liveBuildState(){await p.goto(origin+'/wp-admin/options-general.php?page=esc-live-build',{waitUntil:'commit',timeout:90000});const c=p.locator('input[type=checkbox][name=muavang_live_build_enabled]');await c.waitFor({state:'attached',timeout:60000});return await c.isChecked();}
   const initialLiveBuild=await liveBuildState(); if(lang==='vi')assert.equal(initialLiveBuild,false,'Live Build must remain OFF');
-  let candidates=[];
-  for(let page=1;page<=20;page++){const r=await ctx.request.get(origin+'/wp-json/tablepress/v1/tables/prefix/pub_?per_page=30&page='+page);assert.ok(r.ok(),'public table prefix unavailable');const entries=await r.json();assert.ok(Array.isArray(entries));candidates.push(...entries.filter(t=>String(t.component||'').trim().toLowerCase()==='footerassets'&&(String(t.id).endsWith('_en')===(lang==='en'))));if(page>=Number(r.headers()['x-wp-totalpages']||1))break;if(page===20)throw Error('prefix scan incomplete');}
+  let candidates=[], existingId=false;
+  console.log('READ_PUBLIC_PREFIX');
+  for(let page=1;page<=20;page++){const r=await ctx.request.get(origin+'/wp-json/tablepress/v1/tables/prefix/pub_?per_page=30&page='+page);assert.ok(r.ok(),'public table prefix unavailable');const entries=await r.json();assert.ok(Array.isArray(entries));existingId ||= entries.some(t=>String(t.id)===spec.id);candidates.push(...entries.filter(t=>String(t.component||'').trim().toLowerCase()==='footerassets'&&(String(t.id).endsWith('_en')===(lang==='en'))));if(page>=Number(r.headers()['x-wp-totalpages']||1))break;if(page===20)throw Error('prefix scan incomplete');}
   assert.ok(candidates.every(t=>t.id===spec.id)&&candidates.length<=1,'another native footer source exists');
   async function values(url){await p.goto(origin+url,{waitUntil:'domcontentloaded'});const form=p.locator('#tablepress-page-form');await form.waitFor();await p.waitForTimeout(600);return await form.evaluate(f=>Object.fromEntries([...new FormData(f)].filter(([k,v])=>typeof v==='string').map(([k,v])=>[k,v])))}
-  async function retrieve(id){const v=await values('/wp-admin/admin.php?page=tablepress_export');assert.equal(v.action,'tablepress_export');v['export[format]']='json';v['export[tables_list]']=id;v['export[zip_file]']='false';const res=await ctx.request.post(origin+'/wp-admin/admin-post.php',{form:v,maxRetries:3});let obj;try{obj=JSON.parse((await res.body()).toString());}catch{}return obj?.id===id?obj:null;}
+  async function retrieve(id){console.log('EXPORT',id);for(let attempt=0;attempt<3;attempt++){try{const v=await values('/wp-admin/admin.php?page=tablepress_export');assert.equal(v.action,'tablepress_export');v['export[format]']='json';v['export[tables_list]']=id;v['export[zip_file]']='false';const res=await ctx.request.post(origin+'/wp-admin/admin-post.php',{form:v,maxRetries:3});let obj;try{obj=JSON.parse((await res.body()).toString());}catch{}return obj?.id===id?obj:null;}catch(e){if(attempt===2)throw e;console.log('EXPORT_RETRY',id,attempt+1);await p.waitForTimeout(1500*(attempt+1));}}}
   const sourceVI=lang==='en'?await retrieve(viSpec.id):null;
   if(lang==='en'){assert(sourceVI,'Vietnamese source unavailable');assert.deepEqual(sourceVI.data,viSpec.data,'Vietnamese registration data changed; review translation before write');}
   const sample=await retrieve('cart_ui_vi');assert(sample&&sample.options&&sample.visibility);
@@ -27,6 +28,8 @@ const origin='https://admin.muavang.ap.vn';
   for(const spec of specs){
     let table=await retrieve(spec.id);
     if(!table){
+      assert.ok(!existingId,'target is listed but native export unavailable; refusing duplicate');
+      console.log('IMPORT_START',spec.id);
       const v=await values('/wp-admin/admin.php?page=tablepress_import');assert.equal(v.action,'tablepress_import');
       const input={id:spec.id,name:spec.title,description:spec.desc,author:sample.author,last_modified:new Date().toISOString().replace('T',' ').slice(0,19),data:spec.data,options:{...sample.options,esc_column_schema:[],use_datatables:false,datatables_sort:false,datatables_filter:false,datatables_paginate:false},visibility:{rows:spec.data.map(()=>1),columns:spec.data[0].map(()=>1)}};
       const form={...v,'import[source]':'file-upload','import[type]':'add','import[legacy_import]':'false','import[existing_table]':'','import_file_upload[]':{name:spec.id+'.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(input))}};
@@ -41,6 +44,7 @@ const origin='https://admin.muavang.ap.vn';
     fs.writeFileSync('evidence/'+spec.id+'.json',JSON.stringify(table,null,2));
     fs.writeFileSync('evidence/report.json',JSON.stringify(report,null,2));
   }
+  console.log('NATIVE_COMPONENT_EDIT');
   const nativeEdit='/wp-admin/admin.php?page=tablepress&action=edit&table_id='+spec.id;
   await p.goto(origin+nativeEdit,{waitUntil:'domcontentloaded',timeout:90000});const component=p.locator('#js_custom_component');await component.waitFor({timeout:30000});
   if(await component.inputValue()!=='FooterAssets'){
