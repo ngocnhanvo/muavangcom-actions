@@ -1,6 +1,7 @@
 const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict');
 const lang=process.env.MV_FOOTER_LOCALE||'vi';
-const addCopyright=process.env.MV_FOOTER_ADD_COPYRIGHT==='1';
+const addYear=process.env.MV_FOOTER_ADD_YEAR==='1';
+const addCopyright=process.env.MV_FOOTER_ADD_COPYRIGHT==='1'||addYear;
 const split=process.env.MV_FOOTER_SPLIT_LABELS==='1'||addCopyright;
 assert(['vi','en'].includes(lang),'unsupported Footer locale');
 const viSpec={id:'pub_original_footer_vi',title:'Footer - Thông tin đăng ký doanh nghiệp',desc:'',data:[['group','label','image','value','href','visible'],['Nhóm','Nhãn','Hình ảnh','Giá trị','Liên kết','Hiển thị'],['responsible','','','Số ĐKKD 0311536347 do Sở KHĐT Tp. HCM cấp ngày 13/02/2012','','1']]};
@@ -71,6 +72,11 @@ const origin='https://admin.muavang.ap.vn';
         spec.data=JSON.parse(JSON.stringify(before.data));
         spec.title=before.name;
         if(!credits.length)spec.data.push(['credit','Copyright ©','','All rights reserved.','','1']);
+        if(addYear){
+          const years=before.data.slice(2).filter(r=>r[0]==='credit_year');
+          assert(years.length<=1,'Ambiguous copyright year rows');
+          if(!years.length)spec.data.push(['credit_year',lang==='en'?'Copyright year':'Năm Copyright','','','','1']);
+        }
       }
       const eq=(x,y)=>JSON.stringify(x)===JSON.stringify(y);
       const withoutSchema=x=>Object.fromEntries(Object.entries(x).filter(([k])=>!['esc_column_schema','last_editor'].includes(k)).sort());
@@ -125,7 +131,7 @@ const origin='https://admin.muavang.ap.vn';
       assert.deepEqual(table.visibility,expectedVisibility,'visibility changed');
       assert.deepEqual(withoutSchema(table.options),withoutSchema(baseline.options),'non-schema settings changed');
       assert.deepEqual(table.options.esc_column_schema,wantedSchema,'stable column IDs not preserved');
-      console.log(addCopyright?'NATIVE_FOOTER_COPYRIGHT_PASS':'NATIVE_FOOTER_SPLIT_PASS',spec.id);
+      console.log(addYear?'NATIVE_FOOTER_YEAR_PASS':addCopyright?'NATIVE_FOOTER_COPYRIGHT_PASS':'NATIVE_FOOTER_SPLIT_PASS',spec.id);
     }else if(!table){
       assert.ok(!existingId,'target is listed but native export unavailable; refusing duplicate');
       console.log('IMPORT_START',spec.id);
