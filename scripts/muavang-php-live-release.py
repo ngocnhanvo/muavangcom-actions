@@ -74,6 +74,8 @@ FILES = (
     "wp-content/plugins/esc-visual-builder/includes/text-editor-ui.php",
     "wp-content/plugins/esc-visual-builder/includes/image-editor-ui.php",
     "wp-content/plugins/esc-visual-builder/includes/shared-footer.php",
+    "wp-content/plugins/esc-visual-builder/includes/shared-footer-assets.php",
+    "wp-content/plugins/esc-visual-builder/includes/shared-footer-assets-ui.php",
     "wp-content/plugins/esc-visual-builder/includes/shared-footer-media.php",
     "wp-content/plugins/esc-visual-builder/includes/shared-footer-ui.php",
     "wp-content/plugins/esc-visual-builder/includes/shared-footer-media-ui.php",
@@ -108,9 +110,12 @@ FILES = (
     "wp-content/plugins/github-trigger/vcs-build-trigger.js",
 )
 scope = os.environ.get("MUAVANG_PHP_RELEASE_SCOPE", "all")
-assert scope in ("all", "builder-toolbar"), "Unknown release scope"
+assert scope in ("all", "builder-toolbar", "footer-independent-fields"), "Unknown release scope"
 if scope == "builder-toolbar":
     FILES = ("wp-content/plugins/esc-visual-builder/esc-visual-builder.php",)
+if scope == "footer-independent-fields":
+    FILES = tuple("wp-content/plugins/esc-visual-builder/includes/"+name for name in (
+        "shared-footer.php", "shared-footer-assets.php", "shared-footer-assets-ui.php"))
 raw = os.environ.get("FTP_SERVER", "").strip()
 if "://" not in raw:
     raw = "ftp://" + raw

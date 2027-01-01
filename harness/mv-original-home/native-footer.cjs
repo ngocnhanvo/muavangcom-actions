@@ -1,9 +1,19 @@
 const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict');
 const lang=process.env.MV_FOOTER_LOCALE||'vi';
+const split=process.env.MV_FOOTER_SPLIT_LABELS==='1';
 assert(['vi','en'].includes(lang),'unsupported Footer locale');
 const viSpec={id:'pub_original_footer_vi',title:'Footer - Thông tin đăng ký doanh nghiệp',desc:'',data:[['group','label','image','value','href','visible'],['Nhóm','Nhãn','Hình ảnh','Giá trị','Liên kết','Hiển thị'],['responsible','','','Số ĐKKD 0311536347 do Sở KHĐT Tp. HCM cấp ngày 13/02/2012','','1']]};
 const enSpec={id:'pub_original_footer_en',title:'Footer - Business registration information',desc:'',data:[['group','label','image','value','href','visible'],['Group','Label','Image','Value','Link','Visible'],['responsible','','','Business Registration No. 0311536347, issued by the Ho Chi Minh City Department of Planning and Investment on 13 February 2012','','1']]};
 const spec=lang==='en'?enSpec:viSpec;
+const labels=lang==='en'?['Address:','Telephone:','Mobile:','Zalo/wechat/WhatsApp/LINE:','Email:','Website:']:['Địa Chỉ:','Điện Thoại:','Di Động:','Zalo/wechat/WhatsApp/LINE:','Email:','Website:'];
+const keys=['address','landline','mobile','zalo','email','website'];
+const originalData=JSON.parse(JSON.stringify(spec.data));
+if(split){
+  const prefix=lang==='en'?'Business Registration No.':'Số ĐKKD';
+  assert(spec.data[2][3].startsWith(prefix+' '));
+  spec.data[2][1]=prefix;spec.data[2][3]=spec.data[2][3].slice(prefix.length+1);
+  for(let i=0;i<keys.length;i++)spec.data.push(['contact_'+keys[i],labels[i],'','','','1']);
+}
 const specs=[spec];
 const origin='https://admin.muavang.ap.vn';
 (async()=>{const browser=await chromium.launch();try{
@@ -14,7 +24,7 @@ const origin='https://admin.muavang.ap.vn';
   await p.locator('#wp-submit').click();
   await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:45000,waitUntil:'commit'});
   async function liveBuildState(){await p.goto(origin+'/wp-admin/options-general.php?page=esc-live-build',{waitUntil:'commit',timeout:90000});const c=p.locator('input[type=checkbox][name=muavang_live_build_enabled]');await c.waitFor({state:'attached',timeout:60000});return await c.isChecked();}
-  const initialLiveBuild=await liveBuildState(); if(lang==='vi')assert.equal(initialLiveBuild,false,'Live Build must remain OFF');
+  const initialLiveBuild=await liveBuildState(); if(lang==='vi'&&!split)assert.equal(initialLiveBuild,false,'Live Build must remain OFF');
   let candidates=[], existingId=false;
   console.log('READ_PUBLIC_PREFIX');
   for(let page=1;page<=20;page++){const r=await ctx.request.get(origin+'/wp-json/tablepress/v1/tables/prefix/pub_?per_page=30&page='+page);assert.ok(r.ok(),'public table prefix unavailable');const entries=await r.json();assert.ok(Array.isArray(entries));existingId ||= entries.some(t=>String(t.id)===spec.id);candidates.push(...entries.filter(t=>String(t.component||'').trim().toLowerCase()==='footerassets'&&(String(t.id).endsWith('_en')===(lang==='en'))));if(page>=Number(r.headers()['x-wp-totalpages']||1))break;if(page===20)throw Error('prefix scan incomplete');}
@@ -22,12 +32,33 @@ const origin='https://admin.muavang.ap.vn';
   async function values(url){await p.goto(origin+url,{waitUntil:'domcontentloaded'});const form=p.locator('#tablepress-page-form');await form.waitFor();await p.waitForTimeout(600);return await form.evaluate(f=>Object.fromEntries([...new FormData(f)].filter(([k,v])=>typeof v==='string').map(([k,v])=>[k,v])))}
   async function retrieve(id){console.log('EXPORT',id);for(let attempt=0;attempt<3;attempt++){try{const v=await values('/wp-admin/admin.php?page=tablepress_export');assert.equal(v.action,'tablepress_export');v['export[format]']='json';v['export[tables_list]']=id;v['export[zip_file]']='false';const res=await ctx.request.post(origin+'/wp-admin/admin-post.php',{form:v,maxRetries:3});let obj;try{obj=JSON.parse((await res.body()).toString());}catch{}return obj?.id===id?obj:null;}catch(e){if(attempt===2)throw e;console.log('EXPORT_RETRY',id,attempt+1);await p.waitForTimeout(1500*(attempt+1));}}}
   const sourceVI=lang==='en'?await retrieve(viSpec.id):null;
-  if(lang==='en'){assert(sourceVI,'Vietnamese source unavailable');assert.deepEqual(sourceVI.data,viSpec.data,'Vietnamese registration data changed; review translation before write');}
+  if(lang==='en'){assert(sourceVI,'Vietnamese source unavailable');if(!split)assert.deepEqual(sourceVI.data,viSpec.data,'Vietnamese registration data changed; review translation before write');}
   const sample=await retrieve('cart_ui_vi');assert(sample&&sample.options&&sample.visibility);
   const report=[];
   for(const spec of specs){
     let table=await retrieve(spec.id);
-    if(!table){
+    if(split){
+      assert(table&&existingId,'Refuse migration if existing Footer cannot be exported');
+      fs.writeFileSync('evidence/'+spec.id+'-before.json',JSON.stringify(table,null,2));
+      const before=table;
+      if(JSON.stringify(table.data)!==JSON.stringify(spec.data)){
+        assert.deepEqual(table.data,originalData,'Footer changed since approved baseline; refusing to overwrite');
+        assert.equal(table.name,spec.title);
+        const v=await values('/wp-admin/admin.php?page=tablepress_import');assert.equal(v.action,'tablepress_import');
+        const reread=await retrieve(spec.id);assert.deepEqual(reread,before,'Footer changed after export');
+        const importForm=await values('/wp-admin/admin.php?page=tablepress_import');
+        const input={...before,data:spec.data,visibility:{...before.visibility,rows:[...before.visibility.rows,...keys.map(()=>1)]}};
+        const form={...importForm,'import[source]':'file-upload','import[type]':'replace','import[legacy_import]':'false','import[existing_table]':spec.id,'import_file_upload[]':{name:spec.id+'.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(input))}};
+        const res=await ctx.request.post(origin+'/wp-admin/admin-post.php',{multipart:form});
+        const url=new URL(res.url());assert.equal(url.searchParams.get('message'),'success_import','native replacement failed');
+        assert.equal(url.searchParams.get('table_id'),spec.id,'native importer changed table ID');
+        table=await retrieve(spec.id);assert(table,'migration readback failed');
+        assert.deepEqual(table.data,spec.data,'migrated rows differ');
+        assert.deepEqual(table.visibility,input.visibility,'visibility changed');
+        assert.deepEqual(table.options,before.options,'table options changed');
+        console.log('NATIVE_FOOTER_SPLIT_PASS',spec.id);
+      }
+    }else if(!table){
       assert.ok(!existingId,'target is listed but native export unavailable; refusing duplicate');
       console.log('IMPORT_START',spec.id);
       const v=await values('/wp-admin/admin.php?page=tablepress_import');assert.equal(v.action,'tablepress_import');
