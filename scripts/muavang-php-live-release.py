@@ -107,6 +107,10 @@ FILES = (
     "wp-content/plugins/github-trigger/vcs-build-trigger.php",
     "wp-content/plugins/github-trigger/vcs-build-trigger.js",
 )
+scope = os.environ.get("MUAVANG_PHP_RELEASE_SCOPE", "all")
+assert scope in ("all", "builder-toolbar"), "Unknown release scope"
+if scope == "builder-toolbar":
+    FILES = ("wp-content/plugins/esc-visual-builder/esc-visual-builder.php",)
 raw = os.environ.get("FTP_SERVER", "").strip()
 if "://" not in raw:
     raw = "ftp://" + raw
@@ -174,14 +178,15 @@ try:
 
     # Existing MuaVang may predate the private source journal directory.
     # Create only that exact source folder, under a verified existing MU root.
-    mini_dir=root+"/wp-content/mu-plugins/muavang-mini"
-    try:
-        in_dir(mini_dir)
-    except ftplib.error_perm as e:
-        if not str(e).startswith("550"): raise
-        in_dir(root+"/wp-content/mu-plugins")
-        ftp.mkd("muavang-mini")
-        in_dir(mini_dir)
+    if scope == "all":
+        mini_dir=root+"/wp-content/mu-plugins/muavang-mini"
+        try:
+            in_dir(mini_dir)
+        except ftplib.error_perm as e:
+            if not str(e).startswith("550"): raise
+            in_dir(root+"/wp-content/mu-plugins")
+            ftp.mkd("muavang-mini")
+            in_dir(mini_dir)
     # Fail before touching files if any optional component is not installed.
     for rel in FILES:
         directory=root+"/"+str(Path(rel).parent).replace("\\","/")

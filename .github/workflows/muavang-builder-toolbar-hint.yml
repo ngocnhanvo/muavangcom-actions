@@ -149,6 +149,7 @@ jobs:
       - name: Release only MUAVANG WordPress PHP files with protected FTPS
         shell: bash
         env:
+          MUAVANG_PHP_RELEASE_SCOPE: builder-toolbar
           ENV_FILE: ${{ secrets.ENV_FILE }}
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
