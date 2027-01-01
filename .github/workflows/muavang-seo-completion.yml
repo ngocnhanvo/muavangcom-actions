@@ -33,3 +33,5 @@ jobs:
           name: muavang-seo-cms-evidence
           path: evidence/
           retention-days: 14
+
+# Retry after canonical native form endpoint validation.
