@@ -22,16 +22,22 @@ jobs:
           fetch-depth: 2
           token: ${{ secrets.SOURCE_REPO_PAT }}
           persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+          run_install: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
       - name: Source regression and project test suite
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = '345e343e5e9fc70f5d833f8e7de8f838303a88f4'
           node tests/footer-independent-selection.node.test.mjs
-          npm ci --no-audit --no-fund
-          npm run test:run
+          pnpm install --frozen-lockfile --prefer-offline
+          pnpm run test:run
   release:
     needs: source
     runs-on: ubuntu-latest
