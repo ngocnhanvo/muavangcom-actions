@@ -1,0 +1,35 @@
+name: Mua Vang complete SEO
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-seo-completion.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: muavang-original-home-cms
+  cancel-in-progress: false
+jobs:
+  seo:
+    if: github.repository == 'ngocnhanvo/muavangcom-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Save exact missing native Yoast fields and confirm REST
+        env:
+          SEO_MODE: apply
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+          GH_TOKEN: ${{ github.token }}
+        run: node harness/mv-seo-20270101/apply-and-verify.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: muavang-seo-cms-evidence
+          path: evidence/
+          retention-days: 14
