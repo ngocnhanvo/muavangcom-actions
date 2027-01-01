@@ -1,6 +1,7 @@
 const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict');
 const lang=process.env.MV_FOOTER_LOCALE||'vi';
-const split=process.env.MV_FOOTER_SPLIT_LABELS==='1';
+const addCopyright=process.env.MV_FOOTER_ADD_COPYRIGHT==='1';
+const split=process.env.MV_FOOTER_SPLIT_LABELS==='1'||addCopyright;
 assert(['vi','en'].includes(lang),'unsupported Footer locale');
 const viSpec={id:'pub_original_footer_vi',title:'Footer - Thông tin đăng ký doanh nghiệp',desc:'',data:[['group','label','image','value','href','visible'],['Nhóm','Nhãn','Hình ảnh','Giá trị','Liên kết','Hiển thị'],['responsible','','','Số ĐKKD 0311536347 do Sở KHĐT Tp. HCM cấp ngày 13/02/2012','','1']]};
 const enSpec={id:'pub_original_footer_en',title:'Footer - Business registration information',desc:'',data:[['group','label','image','value','href','visible'],['Group','Label','Image','Value','Link','Visible'],['responsible','','','Business Registration No. 0311536347, issued by the Ho Chi Minh City Department of Planning and Investment on 13 February 2012','','1']]};
@@ -8,7 +9,7 @@ const spec=lang==='en'?enSpec:viSpec;
 const labels=lang==='en'?['Address:','Telephone:','Mobile:','Zalo/wechat/WhatsApp/LINE:','Email:','Website:']:['Địa Chỉ:','Điện Thoại:','Di Động:','Zalo/wechat/WhatsApp/LINE:','Email:','Website:'];
 const keys=['address','landline','mobile','zalo','email','website'];
 const originalData=JSON.parse(JSON.stringify(spec.data));
-if(split){
+if(split&&!addCopyright){
   const prefix=lang==='en'?'Business Registration No.':'Số ĐKKD';
   assert(spec.data[2][3].startsWith(prefix+' '));
   spec.data[2][1]=prefix;spec.data[2][3]=spec.data[2][3].slice(prefix.length+1);
@@ -61,16 +62,25 @@ const origin='https://admin.muavang.ap.vn';
       // native Save Changes request (nonce + current column revision) instead.
       const before=table;
       const priorFile='prior-footer/'+spec.id+'-before.json';
-      const baseline=fs.existsSync(priorFile)?JSON.parse(fs.readFileSync(priorFile,'utf8')):before;
+      const baseline=addCopyright?before:(fs.existsSync(priorFile)?JSON.parse(fs.readFileSync(priorFile,'utf8')):before);
+      if(addCopyright){
+        assert.deepEqual(before.data[0],spec.data[0],'Footer schema mismatch');
+        assert(before.data.length>=9,'Native localized contact/registration fields missing');
+        const credits=before.data.slice(2).filter(r=>r[0]==='credit');
+        assert(credits.length<=1,'Ambiguous credit rows');
+        spec.data=JSON.parse(JSON.stringify(before.data));
+        spec.title=before.name;
+        if(!credits.length)spec.data.push(['credit','Copyright ©','','All rights reserved.','','1']);
+      }
       const eq=(x,y)=>JSON.stringify(x)===JSON.stringify(y);
       const withoutSchema=x=>Object.fromEntries(Object.entries(x).filter(([k])=>!['esc_column_schema','last_editor'].includes(k)).sort());
-      assert(eq(baseline.data,originalData)||eq(baseline.data,spec.data),'backup baseline data mismatch');
-      assert(eq(before.data,originalData)||eq(before.data,spec.data),'Footer changed since approved baseline; refuse overwrite');
+      if(!addCopyright)assert(eq(baseline.data,originalData)||eq(baseline.data,spec.data),'backup baseline data mismatch');
+      if(!addCopyright)assert(eq(before.data,originalData)||eq(before.data,spec.data),'Footer changed since approved baseline; refuse overwrite');
       assert.deepEqual(withoutSchema(before.options),withoutSchema(baseline.options),'non-schema options changed');
       const wantedSchema=baseline.options.esc_column_schema;
       assert(wantedSchema?.version===1&&wantedSchema.columns.length===spec.data[0].length);
       assert.deepEqual(wantedSchema.columns.map(c=>c.key),spec.data[0]);
-      const expectedVisibility={rows:spec.data.map(()=>1),columns:baseline.visibility.columns};
+      const expectedVisibility={rows:addCopyright?[...baseline.visibility.rows,...Array(spec.data.length-baseline.data.length).fill(1)]:spec.data.map(()=>1),columns:baseline.visibility.columns};
       if(!eq(before.data,spec.data)||!eq(before.options.esc_column_schema,wantedSchema)){
         await openNative('/wp-admin/admin.php?page=tablepress&action=edit&table_id='+spec.id,'#js_custom_component');
         await p.waitForFunction(()=>window.tp?.editor&&window.tp?.columnSchema?.revision&&window.escTableColumnEditor);
@@ -115,7 +125,7 @@ const origin='https://admin.muavang.ap.vn';
       assert.deepEqual(table.visibility,expectedVisibility,'visibility changed');
       assert.deepEqual(withoutSchema(table.options),withoutSchema(baseline.options),'non-schema settings changed');
       assert.deepEqual(table.options.esc_column_schema,wantedSchema,'stable column IDs not preserved');
-      console.log('NATIVE_FOOTER_SPLIT_PASS',spec.id);
+      console.log(addCopyright?'NATIVE_FOOTER_COPYRIGHT_PASS':'NATIVE_FOOTER_SPLIT_PASS',spec.id);
     }else if(!table){
       assert.ok(!existingId,'target is listed but native export unavailable; refusing duplicate');
       console.log('IMPORT_START',spec.id);
