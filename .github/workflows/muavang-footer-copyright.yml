@@ -1,4 +1,5 @@
 name: Mua Vang Footer Copyright acceptance
+# Native readback uses the existing prefix API after hosting reset on a single-table GET.
 on:
   push:
     branches: [main]
