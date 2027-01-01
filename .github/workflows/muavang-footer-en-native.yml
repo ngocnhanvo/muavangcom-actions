@@ -1,4 +1,4 @@
-name: Mua Vang English native Footer source
+name: Mua Vang English native Footer source (guarded retry)
 on:
   push:
     branches: [main]
