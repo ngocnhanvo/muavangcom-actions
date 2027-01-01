@@ -1,0 +1,938 @@
+{
+  "plan": [
+    {
+      "kind": "page",
+      "id": 82993,
+      "slug": "trang-chu",
+      "path": "/",
+      "title": "Mùa Vàng – Hạt giống cây trồng & vật tư nông nghiệp",
+      "desc": "Khám phá hạt giống bắp, lúa, rau, hoa, phân bón và vật tư nông nghiệp của Mùa Vàng. Tìm sản phẩm phù hợp và liên hệ tư vấn kỹ thuật canh tác."
+    },
+    {
+      "kind": "product",
+      "id": 83079,
+      "slug": "giong-bap-nep-lai-bach-long-f1",
+      "path": "/san-pham/giong-bap-nep-lai-bach-long-f1",
+      "title": "Giống bắp nếp lai Bạch Long F1 | Mùa Vàng",
+      "desc": "Giống bắp nếp lai ngắn ngày. Thông tin tham khảo ghi nhận thời điểm thu hoạch khoảng 65–67 ngày sau gieo. Liên hệ để được tư vấn điều kiện canh tác."
+    },
+    {
+      "kind": "product",
+      "id": 83077,
+      "slug": "giong-bap-nep-thanh-bach-f1",
+      "path": "/san-pham/giong-bap-nep-thanh-bach-f1",
+      "title": "Giống bắp nếp Thanh Bạch F1 | Mùa Vàng",
+      "desc": "Giống bắp nếp lai đơn. Liên hệ để được tư vấn thời vụ, điều kiện canh tác và nguồn giống."
+    },
+    {
+      "kind": "product",
+      "id": 83075,
+      "slug": "bap-nep-lai-cam-tu-f1",
+      "path": "/san-pham/bap-nep-lai-cam-tu-f1",
+      "title": "Bắp nếp lai Cẩm Tú F1 | Mùa Vàng",
+      "desc": "Giống bắp nếp lai đơn Cẩm Tú F1. Liên hệ Mùa Vàng để được tư vấn thời vụ, điều kiện canh tác và nguồn giống."
+    },
+    {
+      "kind": "product",
+      "id": 83072,
+      "slug": "cac-san-pham-rau-cu-qua-nong-san-sach-nong-san-huu-co",
+      "path": "/san-pham/cac-san-pham-rau-cu-qua-nong-san-sach-nong-san-huu-co",
+      "title": "Rau củ quả và nông sản hữu cơ | Mùa Vàng",
+      "desc": "Nhóm rau củ quả và nông sản hữu cơ. Liên hệ Mùa Vàng để xác nhận danh mục và nguồn cung."
+    },
+    {
+      "kind": "product_category",
+      "id": 1770,
+      "slug": "products",
+      "path": "/products",
+      "title": "Products | Mùa Vàng",
+      "desc": "Explore Mùa Vàng's range of seeds, fertilizers and agricultural products."
+    },
+    {
+      "kind": "product_category",
+      "id": 1769,
+      "slug": "san-pham",
+      "path": "/san-pham",
+      "title": "Sản phẩm | Mùa Vàng",
+      "desc": "Danh mục hạt giống, phân bón và sản phẩm nông nghiệp của Mùa Vàng."
+    },
+    {
+      "kind": "post_category",
+      "id": 1798,
+      "slug": "careers",
+      "path": "/careers",
+      "title": "Careers | Mùa Vàng",
+      "desc": "Mùa Vàng welcomes talented candidates interested in careers in seeds and agriculture."
+    },
+    {
+      "kind": "post_category",
+      "id": 1796,
+      "slug": "farming-knowledge",
+      "path": "/farming-knowledge",
+      "title": "Farming knowledge | Mùa Vàng",
+      "desc": "Cultivation information and farming knowledge from Mùa Vàng."
+    },
+    {
+      "kind": "post_category",
+      "id": 1795,
+      "slug": "kien-thuc-nha-nong",
+      "path": "/kien-thuc-nha-nong",
+      "title": "Kiến thức nhà nông | Mùa Vàng",
+      "desc": "Thông tin và kiến thức canh tác dành cho nhà nông từ Mùa Vàng."
+    },
+    {
+      "kind": "post_category",
+      "id": 1772,
+      "slug": "news",
+      "path": "/news",
+      "title": "News | Mùa Vàng",
+      "desc": "Mùa Vàng news about crop varieties, products and agricultural activities."
+    },
+    {
+      "kind": "post_category",
+      "id": 1771,
+      "slug": "tin-tuc",
+      "path": "/tin-tuc",
+      "title": "Tin tức | Mùa Vàng",
+      "desc": "Tin tức Mùa Vàng về giống cây trồng, sản phẩm và hoạt động nông nghiệp."
+    },
+    {
+      "kind": "post_category",
+      "id": 1799,
+      "slug": "viec-lam",
+      "path": "/viec-lam",
+      "title": "Việc làm | Mùa Vàng",
+      "desc": "Mùa Vàng chào đón ứng viên có năng lực, quan tâm đến phát triển nghề nghiệp trong lĩnh vực giống cây trồng và nông nghiệp."
+    }
+  ],
+  "qa": [
+    {
+      "kind": "page",
+      "id": 83168,
+      "slug": "contact",
+      "path": "/contact",
+      "title": "Contact | Mùa Vàng",
+      "desc": "Contact Mùa Vàng for seed advice, cultivation techniques, orders and distribution partnerships. Send a message or reach us by phone, Zalo or email.",
+      "lang": "en"
+    },
+    {
+      "kind": "page",
+      "id": 83162,
+      "slug": "farming-knowledge",
+      "path": "/farming-knowledge",
+      "title": "Farming knowledge | Mùa Vàng",
+      "desc": "Cultivation information and farming knowledge from Mùa Vàng.",
+      "lang": "en"
+    },
+    {
+      "kind": "page",
+      "id": 83160,
+      "slug": "news",
+      "path": "/news",
+      "title": "News | Mùa Vàng",
+      "desc": "Mùa Vàng news about crop varieties, products and agricultural activities.",
+      "lang": "en"
+    },
+    {
+      "kind": "page",
+      "id": 83158,
+      "slug": "products",
+      "path": "/products",
+      "title": "Products | Mùa Vàng",
+      "desc": "Explore Mùa Vàng's range of seeds, fertilizers and agricultural products.",
+      "lang": "en"
+    },
+    {
+      "kind": "page",
+      "id": 83156,
+      "slug": "careers",
+      "path": "/careers",
+      "title": "Careers | Mùa Vàng",
+      "desc": "Mùa Vàng welcomes talented candidates interested in careers in seeds and agriculture.",
+      "lang": "en"
+    },
+    {
+      "kind": "page",
+      "id": 83154,
+      "slug": "ornamental-plant-care",
+      "path": "/ornamental-plant-care",
+      "title": "Ornamental plant care | Mùa Vàng",
+      "desc": "Care for plants, gardens and landscapes: watering, pruning, cleaning, fertilizing and pest prevention.",
+      "lang": "en"
+    },
+    {
+      "kind": "page",
+      "id": 83152,
+      "slug": "agricultural-extension",
+      "path": "/agricultural-extension",
+      "title": "Agricultural extension – technical communications | Mùa Vàng",
+      "desc": "Agricultural extension information on growing seasons, pests and technical recommendations for crop protection.",
+      "lang": "en"
+    },
+    {
+      "kind": "page",
+      "id": 83150,
+      "slug": "agricultural-science-books",
+      "path": "/agricultural-science-books",
+      "title": "Agricultural science and technology books | Mùa Vàng",
+      "desc": "Reference books and resources on agricultural science and technology for growers.",
+      "lang": "en"
+    },
+    {
+      "kind": "page",
+      "id": 83148,
+      "slug": "agricultural-science-consulting",
+      "path": "/agricultural-science-consulting",
+      "title": "Agricultural science consulting | Mùa Vàng",
+      "desc": "Advice on agricultural science, crop varieties and technical matters during cultivation.",
+      "lang": "en"
+    },
+    {
+      "kind": "page",
+      "id": 83146,
+      "slug": "services",
+      "path": "/services",
+      "title": "Services | Mùa Vàng",
+      "desc": "Agricultural science consulting, technical books, agricultural extension and ornamental plant care.",
+      "lang": "en"
+    },
+    {
+      "kind": "page",
+      "id": 83144,
+      "slug": "about-us",
+      "path": "/about-us",
+      "title": "About us | Mùa Vàng",
+      "desc": "Discover Mùa Vàng Seeds Joint Stock Company, our mission, core values, founders and milestones.",
+      "lang": "en"
+    },
+    {
+      "kind": "page",
+      "id": 83142,
+      "slug": "home",
+      "path": "/home",
+      "title": "Home | Mùa Vàng",
+      "desc": "Discover Mùa Vàng's high-quality seeds, agricultural products and services.",
+      "lang": "en"
+    },
+    {
+      "kind": "page",
+      "id": 83094,
+      "slug": "kien-thuc-nha-nong",
+      "path": "/kien-thuc-nha-nong",
+      "title": "Kiến thức nhà nông | Mùa Vàng",
+      "desc": "Thông tin và kiến thức canh tác dành cho nhà nông từ Mùa Vàng.",
+      "lang": "vi"
+    },
+    {
+      "kind": "page",
+      "id": 83092,
+      "slug": "tin-tuc",
+      "path": "/tin-tuc",
+      "title": "Tin tức | Mùa Vàng",
+      "desc": "Tin tức Mùa Vàng về giống cây trồng, sản phẩm và hoạt động nông nghiệp.",
+      "lang": "vi"
+    },
+    {
+      "kind": "page",
+      "id": 83080,
+      "slug": "san-pham",
+      "path": "/san-pham",
+      "title": "Sản phẩm | Mùa Vàng",
+      "desc": "Danh mục hạt giống, phân bón và sản phẩm nông nghiệp của Mùa Vàng.",
+      "lang": "vi"
+    },
+    {
+      "kind": "page",
+      "id": 83070,
+      "slug": "viec-lam",
+      "path": "/viec-lam",
+      "title": "Việc làm | Mùa Vàng",
+      "desc": "Mùa Vàng chào đón ứng viên có năng lực, quan tâm đến phát triển nghề nghiệp trong lĩnh vực giống cây trồng và nông nghiệp.",
+      "lang": "vi"
+    },
+    {
+      "kind": "page",
+      "id": 83060,
+      "slug": "dich-vu-cham-soc-cay-bonsai",
+      "path": "/dich-vu-cham-soc-cay-bonsai",
+      "title": "Dịch vụ chăm sóc cây cảnh | Mùa Vàng",
+      "desc": "Chăm sóc cây xanh, sân vườn và tiểu cảnh: tưới nước, cắt tỉa, vệ sinh, bón phân và phòng ngừa sâu bệnh.",
+      "lang": "vi"
+    },
+    {
+      "kind": "page",
+      "id": 83058,
+      "slug": "truyen-thong-khuyen-nong",
+      "path": "/truyen-thong-khuyen-nong",
+      "title": "Khuyến nông – Truyền thông kỹ thuật nông nghiệp | Mùa Vàng",
+      "desc": "Thông tin khuyến nông về tình hình mùa vụ, sâu bệnh và các khuyến cáo kỹ thuật bảo vệ cây trồng.",
+      "lang": "vi"
+    },
+    {
+      "kind": "page",
+      "id": 83056,
+      "slug": "sach-nong-nghiep",
+      "path": "/sach-nong-nghiep",
+      "title": "Sách khoa học kỹ thuật nông nghiệp | Mùa Vàng",
+      "desc": "Tài liệu, sách tham khảo về khoa học và kỹ thuật nông nghiệp dành cho người quan tâm đến trồng trọt.",
+      "lang": "vi"
+    },
+    {
+      "kind": "page",
+      "id": 83054,
+      "slug": "tu-van-khoa-hoc",
+      "path": "/tu-van-khoa-hoc",
+      "title": "Tư vấn khoa học nông nghiệp | Mùa Vàng",
+      "desc": "Tư vấn về khoa học nông nghiệp, giống cây trồng và các vấn đề kỹ thuật trong quá trình canh tác.",
+      "lang": "vi"
+    },
+    {
+      "kind": "page",
+      "id": 83052,
+      "slug": "dich-vu",
+      "path": "/dich-vu",
+      "title": "Dịch vụ nông nghiệp | Mùa Vàng",
+      "desc": "Tư vấn khoa học, sách kỹ thuật nông nghiệp, khuyến nông và chăm sóc cây cảnh.",
+      "lang": "vi"
+    },
+    {
+      "kind": "page",
+      "id": 83040,
+      "slug": "lien-he",
+      "path": "/lien-he",
+      "title": "Liên hệ | Công ty Cổ phần Giống Cây Trồng Mùa Vàng",
+      "desc": "Liên hệ Mùa Vàng để được tư vấn giống cây trồng, kỹ thuật canh tác, đặt hàng và hợp tác phân phối. Gửi lời nhắn hoặc liên hệ qua điện thoại, Zalo và email.",
+      "lang": "vi"
+    },
+    {
+      "kind": "page",
+      "id": 83033,
+      "slug": "gioi-thieu",
+      "path": "/gioi-thieu",
+      "title": "Giới thiệu | Mùa Vàng",
+      "desc": "Tìm hiểu Công ty Cổ phần Giống Cây Trồng Mùa Vàng, sứ mệnh, giá trị cốt lõi, đội ngũ sáng lập và những dấu mốc phát triển.",
+      "lang": "vi"
+    },
+    {
+      "kind": "page",
+      "id": 82993,
+      "slug": "trang-chu",
+      "path": "/",
+      "title": "Mùa Vàng – Hạt giống cây trồng & vật tư nông nghiệp",
+      "desc": "Khám phá hạt giống bắp, lúa, rau, hoa, phân bón và vật tư nông nghiệp của Mùa Vàng. Tìm sản phẩm phù hợp và liên hệ tư vấn kỹ thuật canh tác.",
+      "lang": "vi"
+    },
+    {
+      "kind": "page",
+      "id": 82902,
+      "slug": "privacy-policy",
+      "path": "/privacy-policy",
+      "title": "Privacy policy | Mùa Vàng",
+      "desc": "Learn how Mùa Vàng collects, uses and protects personal data and the rights relating to that data.",
+      "lang": "en"
+    },
+    {
+      "kind": "page",
+      "id": 82901,
+      "slug": "chinh-sach-bao-mat",
+      "path": "/chinh-sach-bao-mat",
+      "title": "Chính sách bảo mật và dữ liệu cá nhân | Mùa Vàng",
+      "desc": "Tìm hiểu cách Mùa Vàng thu thập, sử dụng và bảo vệ dữ liệu cá nhân của người truy cập, khách hàng và quyền liên quan đến thông tin.",
+      "lang": "vi"
+    },
+    {
+      "kind": "page",
+      "id": 82900,
+      "slug": "terms-and-conditions",
+      "path": "/terms-and-conditions",
+      "title": "General terms | Mùa Vàng",
+      "desc": "Learn about Mùa Vàng's terms for ordering, payment, delivery, returns and customer support.",
+      "lang": "en"
+    },
+    {
+      "kind": "page",
+      "id": 82899,
+      "slug": "chinh-sach-quy-dinh-chung",
+      "path": "/chinh-sach-quy-dinh-chung",
+      "title": "Quy định chung về đặt hàng và thanh toán | Mùa Vàng",
+      "desc": "Tìm hiểu quy định của Mùa Vàng về yêu cầu đặt hàng, thanh toán, giao nhận, đổi trả và hỗ trợ khách hàng khi mua sản phẩm.",
+      "lang": "vi"
+    },
+    {
+      "kind": "page",
+      "id": 82894,
+      "slug": "reset-password",
+      "path": "/reset-password",
+      "title": "Reset Your Customer Account Password | Mua Vang",
+      "desc": "Set a new password for your Mua Vang customer account using a valid password recovery request.",
+      "lang": "en"
+    },
+    {
+      "kind": "page",
+      "id": 82891,
+      "slug": "dat-lai-mat-khau",
+      "path": "/dat-lai-mat-khau",
+      "title": "Đặt lại mật khẩu tài khoản khách hàng | Mùa Vàng",
+      "desc": "Sử dụng chức năng đặt lại mật khẩu của Mùa Vàng để tạo mật khẩu mới cho tài khoản khi có yêu cầu khôi phục hợp lệ.",
+      "lang": "vi"
+    },
+    {
+      "kind": "page",
+      "id": 82888,
+      "slug": "forgot-password",
+      "path": "/forgot-password",
+      "title": "Forgot Your Account Password? | Mua Vang",
+      "desc": "Request password recovery for your Mua Vang customer account when you need help regaining access.",
+      "lang": "en"
+    },
+    {
+      "kind": "page",
+      "id": 82885,
+      "slug": "quen-mat-khau",
+      "path": "/quen-mat-khau",
+      "title": "Quên mật khẩu tài khoản khách hàng | Mùa Vàng",
+      "desc": "Sử dụng chức năng quên mật khẩu của Mùa Vàng để yêu cầu khôi phục quyền truy cập vào tài khoản khách hàng của bạn.",
+      "lang": "vi"
+    },
+    {
+      "kind": "page",
+      "id": 82882,
+      "slug": "my-orders",
+      "path": "/my-orders",
+      "title": "My Orders – Order History | Mua Vang",
+      "desc": "Sign in to your Mua Vang account to view your own order history, ordered products and available order status information.",
+      "lang": "en"
+    },
+    {
+      "kind": "page",
+      "id": 82879,
+      "slug": "don-hang-cua-toi",
+      "path": "/don-hang-cua-toi",
+      "title": "Đơn hàng của tôi – Lịch sử đơn hàng | Mùa Vàng",
+      "desc": "Đăng nhập tài khoản Mùa Vàng để xem lịch sử đơn hàng của mình, thông tin sản phẩm đã đặt và tình trạng xử lý đơn.",
+      "lang": "vi"
+    },
+    {
+      "kind": "page",
+      "id": 82876,
+      "slug": "account",
+      "path": "/account",
+      "title": "Customer Account – Manage Your Details | Mua Vang",
+      "desc": "Access your Mua Vang customer account to sign in, manage your account information and review your own orders.",
+      "lang": "en"
+    },
+    {
+      "kind": "page",
+      "id": 82873,
+      "slug": "tai-khoan",
+      "path": "/tai-khoan",
+      "title": "Tài khoản khách hàng – Quản lý thông tin | Mùa Vàng",
+      "desc": "Truy cập tài khoản khách hàng Mùa Vàng để đăng nhập, quản lý thông tin cá nhân và xem các đơn hàng của mình.",
+      "lang": "vi"
+    },
+    {
+      "kind": "page",
+      "id": 82870,
+      "slug": "order-complete",
+      "path": "/order-complete",
+      "title": "Order Confirmation | Mua Vang",
+      "desc": "View confirmation of your Mua Vang order request, review order information and follow any applicable instructions for the next steps.",
+      "lang": "en"
+    },
+    {
+      "kind": "page",
+      "id": 82867,
+      "slug": "dat-hang-thanh-cong",
+      "path": "/dat-hang-thanh-cong",
+      "title": "Xác nhận đặt hàng | Mùa Vàng",
+      "desc": "Trang xác nhận yêu cầu đặt hàng tại Mùa Vàng, nơi khách hàng kiểm tra thông tin đơn hàng và hướng dẫn xử lý tiếp theo khi có.",
+      "lang": "vi"
+    },
+    {
+      "kind": "page",
+      "id": 82864,
+      "slug": "checkout",
+      "path": "/checkout",
+      "title": "Checkout – Review Order Details | Mua Vang",
+      "desc": "Review your contact information, selected products, delivery details and available payment method before submitting a Mua Vang order request.",
+      "lang": "en"
+    },
+    {
+      "kind": "page",
+      "id": 82861,
+      "slug": "thanh-toan",
+      "path": "/thanh-toan",
+      "title": "Thanh toán và xác nhận thông tin đặt hàng | Mùa Vàng",
+      "desc": "Kiểm tra thông tin liên hệ, sản phẩm và giao nhận của đơn đặt hàng Mùa Vàng trước khi gửi yêu cầu và lựa chọn phương thức thanh toán.",
+      "lang": "vi"
+    },
+    {
+      "kind": "page",
+      "id": 82858,
+      "slug": "cart",
+      "path": "/cart",
+      "title": "Shopping Cart – Review Selected Products | Mua Vang",
+      "desc": "Review the products and quantities in your Mua Vang shopping cart before proceeding to the ordering and checkout process.",
+      "lang": "en"
+    },
+    {
+      "kind": "page",
+      "id": 82855,
+      "slug": "gio-hang",
+      "path": "/gio-hang",
+      "title": "Giỏ hàng – Xem sản phẩm đã chọn | Mùa Vàng",
+      "desc": "Xem các sản phẩm đã chọn trong giỏ hàng Mùa Vàng, kiểm tra số lượng và thông tin sản phẩm trước khi tiếp tục đặt hàng.",
+      "lang": "vi"
+    },
+    {
+      "kind": "post",
+      "id": 83105,
+      "slug": "we-always-welcome-talented-candidates",
+      "path": "/we-always-welcome-talented-candidates",
+      "title": "WE ALWAYS WELCOME TALENTED CANDIDATES | Mùa Vàng",
+      "desc": "Mùa Vàng seeks to attract and develop people who contribute to the company's long-term growth.",
+      "lang": "en"
+    },
+    {
+      "kind": "post",
+      "id": 83068,
+      "slug": "chung-toi-luon-trai-tham-va-don-nhan-tai",
+      "path": "/chung-toi-luon-trai-tham-va-don-nhan-tai",
+      "title": "CHÚNG TÔI LUÔN TRẢI THẢM VÀ ĐÓN NHÂN TÀI | Mùa Vàng",
+      "desc": "Mùa Vàng mong muốn thu hút và phát triển nhân sự góp phần vào sự phát triển lâu dài của công ty.",
+      "lang": "vi"
+    },
+    {
+      "kind": "post",
+      "id": 83107,
+      "slug": "nhat-vang-f1-watermelon",
+      "path": "/nhat-vang-f1-watermelon",
+      "title": "NHAT VANG F1 WATERMELON | Mùa Vàng",
+      "desc": "A hybrid watermelon from Japan, suitable for year-round cultivation. Fruits weigh 2.5–3 kg, with pale yellow-orange flesh and a Brix of 12–13.",
+      "lang": "en"
+    },
+    {
+      "kind": "post",
+      "id": 83084,
+      "slug": "giong-dua-hau-nhat-vang-f1",
+      "path": "/giong-dua-hau-nhat-vang-f1",
+      "title": "GIỐNG DƯA HẤU NHẬT VÀNG F1 | Mùa Vàng",
+      "desc": "Dưa hấu lai có nguồn gốc Nhật Bản, thích hợp trồng quanh năm. Quả 2,5–3 kg, ruột vàng cam nhạt, độ Brix 12–13.",
+      "lang": "vi"
+    },
+    {
+      "kind": "post",
+      "id": 83109,
+      "slug": "thai-tu-f1-watermelon",
+      "path": "/thai-tu-f1-watermelon",
+      "title": "THAI TU F1 WATERMELON | Mùa Vàng",
+      "desc": "A watermelon variety from Thailand, with 3–5 kg fruits, red flesh and a Brix of 12–13.",
+      "lang": "en"
+    },
+    {
+      "kind": "post",
+      "id": 83086,
+      "slug": "giong-dua-hau-thai-tu-f1",
+      "path": "/giong-dua-hau-thai-tu-f1",
+      "title": "GIỐNG DƯA HẤU THÁI TỬ F1 | Mùa Vàng",
+      "desc": "Giống dưa hấu có nguồn gốc Thái Lan, quả 3–5 kg, ruột đỏ với độ Brix 12–13.",
+      "lang": "vi"
+    },
+    {
+      "kind": "post",
+      "id": 83111,
+      "slug": "tay-son-f1-watermelon",
+      "path": "/tay-son-f1-watermelon",
+      "title": "TAY SON F1 WATERMELON | Mùa Vàng",
+      "desc": "A vigorous variety from Thailand suitable for year-round cultivation. Fruits weigh 3.5–4.5 kg, with crisp, fragrant red flesh and a Brix of 12–13.",
+      "lang": "en"
+    },
+    {
+      "kind": "post",
+      "id": 83082,
+      "slug": "giong-dua-hau-tay-son-f1",
+      "path": "/giong-dua-hau-tay-son-f1",
+      "title": "GIỐNG DƯA HẤU TÂY SƠN F1 | Mùa Vàng",
+      "desc": "Giống có nguồn gốc Thái Lan, sinh trưởng mạnh, trồng quanh năm. Quả 3,5–4,5 kg, ruột đỏ, giòn thơm, độ Brix 12–13.",
+      "lang": "vi"
+    },
+    {
+      "kind": "post",
+      "id": 83113,
+      "slug": "thien-thanh-f1-mustard-greens",
+      "path": "/thien-thanh-f1-mustard-greens",
+      "title": "THIEN THANH F1 MUSTARD GREENS | Mùa Vàng",
+      "desc": "A dark-green hybrid mustard green, harvested 28–32 days after planting, weighing 0.8–1.2 kg per plant.",
+      "lang": "en"
+    },
+    {
+      "kind": "post",
+      "id": 83088,
+      "slug": "giong-cai-nhun-thien-thanh-f1",
+      "path": "/giong-cai-nhun-thien-thanh-f1",
+      "title": "GIỐNG CẢI NHÚN THIÊN THANH F1 | Mùa Vàng",
+      "desc": "Giống cải nhún lai màu xanh đậm, thu hoạch 28–32 ngày sau khi trồng, khối lượng 0,8–1,2 kg/cây.",
+      "lang": "vi"
+    },
+    {
+      "kind": "post",
+      "id": 83115,
+      "slug": "bach-van-f1-mustard-greens",
+      "path": "/bach-van-f1-mustard-greens",
+      "title": "BACH VAN F1 MUSTARD GREENS | Mùa Vàng",
+      "desc": "A light-green hybrid mustard green, harvested 28–32 days after planting, weighing 0.8–1.2 kg per plant.",
+      "lang": "en"
+    },
+    {
+      "kind": "post",
+      "id": 83090,
+      "slug": "giong-cai-nhun-bach-van-f1",
+      "path": "/giong-cai-nhun-bach-van-f1",
+      "title": "GIỐNG CẢI NHÚN BẠCH VÂN F1 | Mùa Vàng",
+      "desc": "Giống cải nhún lai màu xanh nhạt, thu hoạch 28–32 ngày sau khi trồng, khối lượng 0,8–1,2 kg/cây.",
+      "lang": "vi"
+    },
+    {
+      "kind": "product",
+      "id": 83126,
+      "slug": "vegetables-fruit-clean-and-organic-produce",
+      "path": "/products/vegetables-fruit-clean-and-organic-produce",
+      "title": "VEGETABLES, FRUIT, CLEAN AND ORGANIC AGRICULTURAL PRODUCE | Mùa Vàng",
+      "desc": "A range of vegetables, fruit and organic agricultural produce. Contact us to confirm available products and supply.",
+      "lang": "en"
+    },
+    {
+      "kind": "product",
+      "id": 83125,
+      "slug": "cam-tu-f1-hybrid-waxy-corn",
+      "path": "/products/cam-tu-f1-hybrid-waxy-corn",
+      "title": "CAM TU F1 HYBRID WAXY CORN | Mùa Vàng",
+      "desc": "A single-cross hybrid waxy corn. Contact us for advice on seasons and cultivation conditions.",
+      "lang": "en"
+    },
+    {
+      "kind": "product",
+      "id": 83124,
+      "slug": "thanh-bach-f1-waxy-corn",
+      "path": "/products/thanh-bach-f1-waxy-corn",
+      "title": "THANH BACH F1 WAXY CORN | Mùa Vàng",
+      "desc": "A single-cross hybrid waxy corn. Contact us for advice on seasons, cultivation conditions and seed supply.",
+      "lang": "en"
+    },
+    {
+      "kind": "product",
+      "id": 83122,
+      "slug": "bach-long-f1-hybrid-waxy-corn",
+      "path": "/products/bach-long-f1-hybrid-waxy-corn",
+      "title": "BACH LONG F1 HYBRID WAXY CORN | Mùa Vàng",
+      "desc": "A short-season hybrid waxy corn. Reference information indicates harvest around 65–67 days after sowing. Contact us for cultivation advice.",
+      "lang": "en"
+    },
+    {
+      "kind": "product",
+      "id": 83079,
+      "slug": "giong-bap-nep-lai-bach-long-f1",
+      "path": "/san-pham/giong-bap-nep-lai-bach-long-f1",
+      "title": "Giống bắp nếp lai Bạch Long F1 | Mùa Vàng",
+      "desc": "Giống bắp nếp lai ngắn ngày. Thông tin tham khảo ghi nhận thời điểm thu hoạch khoảng 65–67 ngày sau gieo. Liên hệ để được tư vấn điều kiện canh tác.",
+      "lang": "vi"
+    },
+    {
+      "kind": "product",
+      "id": 83077,
+      "slug": "giong-bap-nep-thanh-bach-f1",
+      "path": "/san-pham/giong-bap-nep-thanh-bach-f1",
+      "title": "Giống bắp nếp Thanh Bạch F1 | Mùa Vàng",
+      "desc": "Giống bắp nếp lai đơn. Liên hệ để được tư vấn thời vụ, điều kiện canh tác và nguồn giống.",
+      "lang": "vi"
+    },
+    {
+      "kind": "product",
+      "id": 83075,
+      "slug": "bap-nep-lai-cam-tu-f1",
+      "path": "/san-pham/bap-nep-lai-cam-tu-f1",
+      "title": "Bắp nếp lai Cẩm Tú F1 | Mùa Vàng",
+      "desc": "Giống bắp nếp lai đơn Cẩm Tú F1. Liên hệ Mùa Vàng để được tư vấn thời vụ, điều kiện canh tác và nguồn giống.",
+      "lang": "vi"
+    },
+    {
+      "kind": "product",
+      "id": 83072,
+      "slug": "cac-san-pham-rau-cu-qua-nong-san-sach-nong-san-huu-co",
+      "path": "/san-pham/cac-san-pham-rau-cu-qua-nong-san-sach-nong-san-huu-co",
+      "title": "Rau củ quả và nông sản hữu cơ | Mùa Vàng",
+      "desc": "Nhóm rau củ quả và nông sản hữu cơ. Liên hệ Mùa Vàng để xác nhận danh mục và nguồn cung.",
+      "lang": "vi"
+    },
+    {
+      "kind": "product_category",
+      "id": 1773,
+      "slug": "danh-muc-hat-giong",
+      "path": "/san-pham/danh-muc-hat-giong",
+      "title": "Danh mục hạt giống cây trồng | Mùa Vàng",
+      "desc": "Khám phá các nhóm hạt giống bắp, lúa, rau, hoa và cỏ của Mùa Vàng; xem thông tin từng giống và liên hệ tư vấn.",
+      "lang": "vi"
+    },
+    {
+      "kind": "product_category",
+      "id": 1774,
+      "slug": "danh-muc-san-pham",
+      "path": "/san-pham/danh-muc-san-pham",
+      "title": "Danh mục vật tư và nông sản | Mùa Vàng",
+      "desc": "Xem các nhóm phân bón, thuốc bảo vệ thực vật và nông sản hữu cơ trong danh mục sản phẩm của Mùa Vàng.",
+      "lang": "vi"
+    },
+    {
+      "kind": "product_category",
+      "id": 1777,
+      "slug": "hat-giong-bap-nep-lai",
+      "path": "/san-pham/hat-giong-bap-nep-lai",
+      "title": "Hạt giống bắp nếp lai | Mùa Vàng",
+      "desc": "Khám phá danh mục hạt giống bắp nếp lai của Mùa Vàng, xem thông tin từng giống và liên hệ tư vấn lựa chọn hạt giống phù hợp.",
+      "lang": "vi"
+    },
+    {
+      "kind": "product_category",
+      "id": 1778,
+      "slug": "hat-giong-bap-ngot-lai",
+      "path": "/san-pham/hat-giong-bap-ngot-lai",
+      "title": "Hạt giống bắp ngọt lai | Mùa Vàng",
+      "desc": "Tìm hiểu các giống bắp ngọt lai trong danh mục Mùa Vàng, thông tin sản phẩm và tư vấn lựa chọn giống phục vụ canh tác.",
+      "lang": "vi"
+    },
+    {
+      "kind": "product_category",
+      "id": 1779,
+      "slug": "hat-giong-co-cho-gia-suc",
+      "path": "/san-pham/hat-giong-co-cho-gia-suc",
+      "title": "Hạt giống cỏ cho gia súc | Mùa Vàng",
+      "desc": "Xem danh mục hạt giống cỏ dành cho chăn nuôi gia súc của Mùa Vàng và liên hệ để tìm hiểu thông tin giống cỏ.",
+      "lang": "vi"
+    },
+    {
+      "kind": "product_category",
+      "id": 1780,
+      "slug": "hat-giong-hoa-cao-cap",
+      "path": "/san-pham/hat-giong-hoa-cao-cap",
+      "title": "Hạt giống hoa cao cấp | Mùa Vàng",
+      "desc": "Khám phá danh mục hạt giống hoa cao cấp của Mùa Vàng, xem thông tin giống hoa và nhận tư vấn khi lựa chọn hạt giống.",
+      "lang": "vi"
+    },
+    {
+      "kind": "product_category",
+      "id": 1781,
+      "slug": "hat-giong-lua",
+      "path": "/san-pham/hat-giong-lua",
+      "title": "Hạt giống lúa | Mùa Vàng",
+      "desc": "Tìm hiểu danh mục hạt giống lúa của Mùa Vàng, thông tin từng giống và liên hệ tư vấn lựa chọn giống cho vụ canh tác.",
+      "lang": "vi"
+    },
+    {
+      "kind": "product_category",
+      "id": 1782,
+      "slug": "hat-giong-rau-lai-f1",
+      "path": "/san-pham/hat-giong-rau-lai-f1",
+      "title": "Hạt giống rau lai F1 | Mùa Vàng",
+      "desc": "Xem danh mục hạt giống rau lai F1 của Mùa Vàng, tìm hiểu đặc điểm sản phẩm và liên hệ tư vấn lựa chọn giống rau.",
+      "lang": "vi"
+    },
+    {
+      "kind": "product_category",
+      "id": 1783,
+      "slug": "high-quality-fertilizers",
+      "path": "/products/high-quality-fertilizers",
+      "title": "High Quality Fertilizers | Mua Vang",
+      "desc": "Browse Mua Vang’s fertilizer category, review individual product information and contact us for advice on appropriate use.",
+      "lang": "en"
+    },
+    {
+      "kind": "product_category",
+      "id": 1784,
+      "slug": "hybrid-flower-seeds",
+      "path": "/products/hybrid-flower-seeds",
+      "title": "Hybrid Flower Seeds | Mua Vang",
+      "desc": "Browse Mua Vang’s hybrid flower seed category, learn about the varieties and contact us for help choosing flower seeds.",
+      "lang": "en"
+    },
+    {
+      "kind": "product_category",
+      "id": 1785,
+      "slug": "hybrid-forage-seeds",
+      "path": "/products/hybrid-forage-seeds",
+      "title": "Hybrid Forage Seeds | Mua Vang",
+      "desc": "Discover Mua Vang’s hybrid forage seed category for livestock farming. Explore product information and contact us for seed advice.",
+      "lang": "en"
+    },
+    {
+      "kind": "product_category",
+      "id": 1786,
+      "slug": "hybrid-vegetable-seeds",
+      "path": "/products/hybrid-vegetable-seeds",
+      "title": "Hybrid Vegetable Seeds | Mua Vang",
+      "desc": "Discover Mua Vang’s hybrid vegetable seed category. Review information on individual products and contact us for cultivation advice.",
+      "lang": "en"
+    },
+    {
+      "kind": "product_category",
+      "id": 1775,
+      "slug": "input-products",
+      "path": "/products/input-products",
+      "title": "Agricultural Input Products | Mua Vang",
+      "desc": "Browse Mua Vang’s product categories for fertilizers, pesticides and organic agricultural produce, with product information and contact details.",
+      "lang": "en"
+    },
+    {
+      "kind": "product_category",
+      "id": 1787,
+      "slug": "nong-san-huu-co",
+      "path": "/san-pham/nong-san-huu-co",
+      "title": "Nông sản hữu cơ | Mùa Vàng",
+      "desc": "Khám phá danh mục nông sản hữu cơ của Mùa Vàng, tìm hiểu thông tin sản phẩm và liên hệ để được tư vấn thêm.",
+      "lang": "vi"
+    },
+    {
+      "kind": "product_category",
+      "id": 1788,
+      "slug": "organic-agricultural-produces",
+      "path": "/products/organic-agricultural-produces",
+      "title": "Organic Agricultural Produce | Mua Vang",
+      "desc": "Explore Mua Vang’s organic agricultural produce category, browse product information and contact our team for further details.",
+      "lang": "en"
+    },
+    {
+      "kind": "product_category",
+      "id": 1789,
+      "slug": "pesticides",
+      "path": "/products/pesticides",
+      "title": "Plant Protection Products | Mua Vang",
+      "desc": "Explore Mua Vang’s plant protection product category, review product information and contact us for guidance on appropriate use.",
+      "lang": "en"
+    },
+    {
+      "kind": "product_category",
+      "id": 1790,
+      "slug": "phan-bon-cao-cap",
+      "path": "/san-pham/phan-bon-cao-cap",
+      "title": "Phân bón cao cấp | Mùa Vàng",
+      "desc": "Xem danh mục phân bón cao cấp của Mùa Vàng, tìm hiểu thông tin từng sản phẩm và liên hệ tư vấn sử dụng phù hợp.",
+      "lang": "vi"
+    },
+    {
+      "kind": "product_category",
+      "id": 1770,
+      "slug": "products",
+      "path": "/products",
+      "title": "Products | Mùa Vàng",
+      "desc": "Explore Mùa Vàng's range of seeds, fertilizers and agricultural products.",
+      "lang": "en"
+    },
+    {
+      "kind": "product_category",
+      "id": 1791,
+      "slug": "rice-inbred-and-hybrid-seeds",
+      "path": "/products/rice-inbred-and-hybrid-seeds",
+      "title": "Inbred and Hybrid Rice Seeds | Mua Vang",
+      "desc": "Explore Mua Vang’s inbred and hybrid rice seed category, review variety details and ask for advice on seed selection.",
+      "lang": "en"
+    },
+    {
+      "kind": "product_category",
+      "id": 1769,
+      "slug": "san-pham",
+      "path": "/san-pham",
+      "title": "Sản phẩm | Mùa Vàng",
+      "desc": "Danh mục hạt giống, phân bón và sản phẩm nông nghiệp của Mùa Vàng.",
+      "lang": "vi"
+    },
+    {
+      "kind": "product_category",
+      "id": 1776,
+      "slug": "seed-portfolio",
+      "path": "/products/seed-portfolio",
+      "title": "Crop Seed Portfolio | Mua Vang",
+      "desc": "Explore Mua Vang’s crop seed categories, including corn, rice, vegetables, flowers and forage. Browse seed information and contact us for advice.",
+      "lang": "en"
+    },
+    {
+      "kind": "product_category",
+      "id": 1792,
+      "slug": "sweet-corn-hybrid-seeds",
+      "path": "/products/sweet-corn-hybrid-seeds",
+      "title": "Sweet Corn Hybrid Seeds | Mua Vang",
+      "desc": "Browse Mua Vang’s sweet corn hybrid seed category, review product details and contact us for advice on seed selection.",
+      "lang": "en"
+    },
+    {
+      "kind": "product_category",
+      "id": 1793,
+      "slug": "thuoc-bao-ve-thuc-vat",
+      "path": "/san-pham/thuoc-bao-ve-thuc-vat",
+      "title": "Thuốc bảo vệ thực vật | Mùa Vàng",
+      "desc": "Tìm hiểu danh mục thuốc bảo vệ thực vật của Mùa Vàng, xem thông tin sản phẩm và liên hệ tư vấn sử dụng theo hướng dẫn.",
+      "lang": "vi"
+    },
+    {
+      "kind": "product_category",
+      "id": 1794,
+      "slug": "waxy-corn-hybrid-seeds",
+      "path": "/products/waxy-corn-hybrid-seeds",
+      "title": "Waxy Corn Hybrid Seeds | Mua Vang",
+      "desc": "Explore Mua Vang’s waxy corn hybrid seed category, review variety information and contact us for help selecting seeds for cultivation.",
+      "lang": "en"
+    },
+    {
+      "kind": "post_category",
+      "id": 1798,
+      "slug": "careers",
+      "path": "/careers",
+      "title": "Careers | Mùa Vàng",
+      "desc": "Mùa Vàng welcomes talented candidates interested in careers in seeds and agriculture.",
+      "lang": "en"
+    },
+    {
+      "kind": "post_category",
+      "id": 1796,
+      "slug": "farming-knowledge",
+      "path": "/farming-knowledge",
+      "title": "Farming knowledge | Mùa Vàng",
+      "desc": "Cultivation information and farming knowledge from Mùa Vàng.",
+      "lang": "en"
+    },
+    {
+      "kind": "post_category",
+      "id": 1795,
+      "slug": "kien-thuc-nha-nong",
+      "path": "/kien-thuc-nha-nong",
+      "title": "Kiến thức nhà nông | Mùa Vàng",
+      "desc": "Thông tin và kiến thức canh tác dành cho nhà nông từ Mùa Vàng.",
+      "lang": "vi"
+    },
+    {
+      "kind": "post_category",
+      "id": 1772,
+      "slug": "news",
+      "path": "/news",
+      "title": "News | Mùa Vàng",
+      "desc": "Mùa Vàng news about crop varieties, products and agricultural activities.",
+      "lang": "en"
+    },
+    {
+      "kind": "post_category",
+      "id": 1771,
+      "slug": "tin-tuc",
+      "path": "/tin-tuc",
+      "title": "Tin tức | Mùa Vàng",
+      "desc": "Tin tức Mùa Vàng về giống cây trồng, sản phẩm và hoạt động nông nghiệp.",
+      "lang": "vi"
+    },
+    {
+      "kind": "post_category",
+      "id": 1799,
+      "slug": "viec-lam",
+      "path": "/viec-lam",
+      "title": "Việc làm | Mùa Vàng",
+      "desc": "Mùa Vàng chào đón ứng viên có năng lực, quan tâm đến phát triển nghề nghiệp trong lĩnh vực giống cây trồng và nông nghiệp.",
+      "lang": "vi"
+    }
+  ]
+}
