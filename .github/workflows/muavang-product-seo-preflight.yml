@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/muavangcom-astro
-          ref: fbe3a899529c26185d8f975830ec0a965271d847
+          ref: 30bf9092c979e892519032f75388c510741c9318
           token: ${{ secrets.SOURCE_REPO_PAT }}
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -23,15 +23,8 @@ jobs:
         with:
           version: 10
       - run: pnpm install --frozen-lockfile
-      - name: RED regression
-        run: |
-          set +e
-          pnpm exec vitest run src/lib/wordpress/products/detailFields.test.ts > test.log 2>&1
-          result=$?
-          cat test.log
-          test "$result" != 0
-          grep -F 'hydrates native SEO metadata without borrowing an unrelated translation' test.log
-          grep -F 'AssertionError' test.log
+      - name: GREEN regression and existing product tests
+        run: pnpm exec vitest run src/lib/wordpress/products
       - name: Verify public WP product SEO REST data
         run: |
           node --input-type=module <<'JS'
