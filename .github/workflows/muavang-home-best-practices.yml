@@ -1,0 +1,44 @@
+name: Mua Vang homepage Best Practices audit
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-home-best-practices.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mv-home-best-practices
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0 lighthouse@13.9.1
+      - name: Audit live homepage on mobile
+        run: |
+          mkdir -p evidence
+          export CHROME_PATH=$(node -e "console.log(require('playwright').chromium.executablePath())")
+          for lang in vi en; do
+            url=https://muavang.ap.vn/
+            if [ "$lang" = en ]; then url=https://muavang.ap.vn/en; fi
+            npx --no-install lighthouse "$url" --only-categories=best-practices --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" --output=json --output-path="evidence/$lang.json" --quiet
+          done
+          node - <<'JS'
+          const fs=require('fs');
+          for(const lang of ['vi','en']){
+            const r=JSON.parse(fs.readFileSync('evidence/'+lang+'.json'));
+            console.log('AUDIT',lang,r.finalDisplayedUrl,r.categories['best-practices'].score);
+            for(const a of Object.values(r.audits)) if(a.score!==null&&a.score<1) console.log(JSON.stringify({id:a.id,score:a.score,title:a.title,displayValue:a.displayValue,details:a.details}));
+          }
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mv-home-best-practices
+          path: evidence
+          retention-days: 7
