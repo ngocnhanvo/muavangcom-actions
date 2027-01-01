@@ -23,6 +23,15 @@ const origin='https://admin.muavang.ap.vn';
   await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);
   await p.locator('#wp-submit').click();
   await p.waitForURL(u=>u.origin===origin&&u.pathname.includes('/wp-admin/'),{timeout:45000,waitUntil:'commit'});
+  async function openNative(url, selector){
+    for(let attempt=0;attempt<3;attempt++){
+      try{
+        await p.goto(origin+url,{waitUntil:'commit',timeout:45000});
+        await p.locator(selector).waitFor({state:'attached',timeout:60000});
+        return;
+      }catch(e){if(attempt===2)throw e;console.log('NATIVE_GET_RETRY',attempt+1);await p.waitForTimeout(1000);}
+    }
+  }
   async function liveBuildState(){await p.goto(origin+'/wp-admin/options-general.php?page=esc-live-build',{waitUntil:'commit',timeout:90000});const c=p.locator('input[type=checkbox][name=muavang_live_build_enabled]');await c.waitFor({state:'attached',timeout:60000});return await c.isChecked();}
   const initialLiveBuild=await liveBuildState(); if(lang==='vi'&&!split)assert.equal(initialLiveBuild,false,'Live Build must remain OFF');
   let candidates=[], existingId=false;
@@ -63,7 +72,7 @@ const origin='https://admin.muavang.ap.vn';
       assert.deepEqual(wantedSchema.columns.map(c=>c.key),spec.data[0]);
       const expectedVisibility={rows:spec.data.map(()=>1),columns:baseline.visibility.columns};
       if(!eq(before.data,spec.data)||!eq(before.options.esc_column_schema,wantedSchema)){
-        await p.goto(origin+'/wp-admin/admin.php?page=tablepress&action=edit&table_id='+spec.id,{waitUntil:'domcontentloaded',timeout:90000});
+        await openNative('/wp-admin/admin.php?page=tablepress&action=edit&table_id='+spec.id,'#js_custom_component');
         await p.waitForFunction(()=>window.tp?.editor&&window.tp?.columnSchema?.revision&&window.escTableColumnEditor);
         const current=await p.evaluate(()=>({data:window.tp.editor.options.data.map(r=>r.map(v=>String(v??''))),schema:window.escTableColumnEditor.snapshot(),revision:window.tp.columnSchema.revision}));
         assert.deepEqual(current.data,before.data,'native editor data changed');
@@ -122,7 +131,7 @@ const origin='https://admin.muavang.ap.vn';
   }
   console.log('NATIVE_COMPONENT_EDIT');
   const nativeEdit='/wp-admin/admin.php?page=tablepress&action=edit&table_id='+spec.id;
-  await p.goto(origin+nativeEdit,{waitUntil:'domcontentloaded',timeout:90000});const component=p.locator('#js_custom_component');await component.waitFor({timeout:30000});
+  await openNative(nativeEdit,'#js_custom_component');const component=p.locator('#js_custom_component');await component.waitFor({timeout:30000});
   if(await component.inputValue()!=='FooterAssets'){
     await component.selectOption('FooterAssets');
     const buttons=p.getByRole('button',{name:/^(Save Changes|Lưu thay đổi|Lưu)$/i});
@@ -132,7 +141,7 @@ const origin='https://admin.muavang.ap.vn';
   }
   let source;for(let i=0;i<12;i++){const res=await ctx.request.get(origin+'/wp-json/tablepress/v1/table/'+spec.id+'?_='+Date.now());if(res.ok()){source=await res.json();if(source.component==='FooterAssets')break;}await p.waitForTimeout(1000);}
   assert.equal(source?.component,'FooterAssets','component did not persist');assert.equal(source.id,spec.id);assert.deepEqual(source.fields.map(x=>x.key),spec.data[0]);assert.deepEqual(source.items.map(x=>spec.data[0].map(k=>x[k])),spec.data.slice(2));
-  await p.goto(origin+nativeEdit,{waitUntil:'domcontentloaded',timeout:90000});await component.waitFor();assert.equal(await component.inputValue(),'FooterAssets');
+  await openNative(nativeEdit,'#js_custom_component');await component.waitFor();assert.equal(await component.inputValue(),'FooterAssets');
   assert.equal(await liveBuildState(),initialLiveBuild,'Live Build preference unexpectedly changed');
   if(lang==='en'){const afterVI=await retrieve(viSpec.id);assert.deepEqual(afterVI,sourceVI,'VI source changed unexpectedly');}
   fs.writeFileSync('evidence/native-footer.json',JSON.stringify({id:source.id,component:source.component,fields:source.fields,items:source.items,liveBuild:initialLiveBuild,nativeUI:true,locale:lang},null,2));console.log('NATIVE_FOOTER_READBACK_PASS');
