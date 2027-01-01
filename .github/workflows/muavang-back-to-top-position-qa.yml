@@ -1,0 +1,28 @@
+name: Mua Vang back-to-top geometry baseline (read-only)
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-back-to-top-position-qa.yml']
+permissions:
+  contents: read
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - run: node scripts/muavang-back-to-top-qa.cjs
+        env:
+          TOP_BASELINE: '1'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: back-to-top-baseline-evidence
+          path: back-to-top-evidence/
