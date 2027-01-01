@@ -1,0 +1,51 @@
+name: Mua Vang Footer Copyright year production verification
+# Resume after signed staging TLS timeout, without reapplying native data or release.
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-footer-year-verify.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: muavang-wp-php-release
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 5368266ff2f13c8983f705b02f4b8ea61b3ecf8d
+          persist-credentials: false
+      - name: Await the exact retried production run
+        run: |
+          python3 - <<'PY'
+          import os,json,time,urllib.request
+          url="https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/runs/53156858362"
+          for i in range(130):
+              request=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
+              with urllib.request.urlopen(request,timeout=20) as result: run=json.load(result)
+              assert run["head_sha"]=="5368266ff2f13c8983f705b02f4b8ea61b3ecf8d"
+              if run["run_attempt"]>=2 and run["status"]=="completed":
+                  assert run["conclusion"]=="success","Retried build failed"
+                  print("MUAVANG_NATIVE_FULL_BUILD_PASS="+str(run["id"]))
+                  break
+              time.sleep(8)
+          else: raise RuntimeError("Retried build timed out")
+          PY
+      - run: |
+          node --check harness/mv-original-home/footer-independent-fields-qa.cjs
+          mkdir -p evidence
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Verify direct selection in VI and EN (no customer content writes)
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+          MV_FOOTER_QA_COPYRIGHT: '1'
+          MV_FOOTER_QA_YEAR: '1'
+        run: node harness/mv-original-home/footer-independent-fields-qa.cjs
