@@ -1,0 +1,44 @@
+name: Mua Vang SEO product preflight
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-product-seo-preflight.yml']
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: fbe3a899529c26185d8f975830ec0a965271d847
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - run: pnpm install --frozen-lockfile
+      - name: RED regression
+        run: |
+          set +e
+          pnpm exec vitest run src/lib/wordpress/products/detailFields.test.ts > test.log 2>&1
+          result=$?
+          cat test.log
+          test "$result" != 0
+          grep -F 'hydrates native SEO metadata without borrowing an unrelated translation' test.log
+          grep -F 'AssertionError' test.log
+      - name: Verify public WP product SEO REST data
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          const ids=[83126,83125,83124,83122];
+          let rows;
+          for(let i=0;i<3;i++){try{const r=await fetch('https://admin.muavang.ap.vn/wp-json/wp/v2/product?include='+ids.join(',')+'&_fields=id,slug,acf,yoast_head_json',{signal:AbortSignal.timeout(30000)});assert.equal(r.status,200);rows=await r.json();break}catch(e){if(i===2)throw e}}
+          assert.equal(rows.length,4);
+          for(const p of rows){assert.ok(p.yoast_head_json?.title&&p.yoast_head_json?.description); console.log('REST_SEO',p.id,p.slug,p.yoast_head_json.title)}
+          JS
