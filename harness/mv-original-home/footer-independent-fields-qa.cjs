@@ -14,6 +14,12 @@ const assert=require('node:assert/strict');
     const pub=await browser.newPage();
     await pub.goto(web+route,{waitUntil:'domcontentloaded',timeout:90000});
     const publicText=(await pub.locator('#footer-contact').innerText()).replace(/\s+/g,' ');
+    if(process.env.MV_FOOTER_QA_COPYRIGHT==='1'){
+      const copyright=pub.locator('[data-footer-copyright]');
+      assert.equal(await copyright.count(),1);
+      assert.match((await copyright.innerText()).replace(/\s+/g,' '),/^Copyright © \d{4} .+\. All rights reserved\.$/);
+      assert.equal(await copyright.locator('[data-esc-vb-footer-asset-row]').count(),0,'public must not expose Builder metadata');
+    }
     const prefix=lang==='vi'?'Số ĐKKD':'Business Registration No.';
     assert.ok(publicText.includes(prefix+' 0311536347'),'registration text and spacing must be preserved');
     await pub.close();
@@ -52,7 +58,7 @@ const assert=require('node:assert/strict');
     const registration=await regValue.innerText();assert.match(registration,/^0311536347/);
     await cancelDraft(regLabel,'label',prefix);
     await cancelDraft(regValue,'value',registration);
-    const labels=frame.locator('span[data-esc-vb-footer-asset-row][data-esc-vb-footer-asset-label]');
+    const labels=frame.locator('.mv-original-footer-card span[data-esc-vb-footer-asset-row][data-esc-vb-footer-asset-label]');
     assert.equal(await labels.count(),6,'all contact labels must be independently selectable');
     const seen=[];
     for(let n=0;n<6;n++){
@@ -77,6 +83,23 @@ const assert=require('node:assert/strict');
       seen.push(canonical);
     }
     assert.deepEqual(seen.sort(),['diachihcm','domain','emailhcm','hotline','sodienthoaihcm','zalo'].sort());
+    if(process.env.MV_FOOTER_QA_COPYRIGHT==='1'){
+      const copyright=frame.locator('[data-footer-copyright]');
+      const copyrightLabel=copyright.locator('[data-esc-vb-footer-asset-label]');
+      const copyrightValue=copyright.locator('[data-esc-vb-footer-asset-value]');
+      await cancelDraft(copyrightLabel,'label','Copyright ©');
+      await cancelDraft(copyrightValue,'value','All rights reserved.');
+      const copyrightCompany=copyright.locator('[data-esc-vb-footer-field="tencongty"]');
+      await copyrightCompany.click();
+      await infoPanel.waitFor({state:'visible'});
+      await page.waitForFunction(()=>document.querySelector('#esc-vb-footer-editor select')?.value==='tencongty'&&!document.querySelector('#esc-vb-footer-value')?.disabled,{},{timeout:30000});
+      assert.equal(await copyrightCompany.getAttribute('data-esc-builder-selected'),'');
+      const old=await infoValue.inputValue();
+      await infoValue.fill(old+' QA draft');
+      await infoPanel.getByRole('button',{name:'Hủy thay đổi',exact:true}).click();
+      assert.equal(await infoValue.inputValue(),old);
+      console.log('FOOTER_COPYRIGHT_FIELDS_PASS',lang,'label=1 value=1 company=1 auto-year=true NO_TEST_WRITES=true');
+    }
     console.log('FOOTER_INDEPENDENT_FIELDS_PASS',lang,'registration=2 contact=12 NO_CMS_WRITE=true');
   }
   const denied=await page.request.post(admin+'/wp-json/esc-builder/v1/verify',{data:{page_id:82993,ticket:'bad'}});
