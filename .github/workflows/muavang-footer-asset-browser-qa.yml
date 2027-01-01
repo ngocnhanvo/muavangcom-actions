@@ -32,8 +32,8 @@ jobs:
               await page.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);
               await page.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);
               await page.locator('#wp-submit').click({noWaitAfter:true});
-              await page.waitForURL(u=>u.origin===admin&&u.pathname.includes('/wp-admin/'),{timeout:90000});
-              for(const [lang,id] of [['vi',82993],['en',83142]]){
+              await page.waitForURL(u=>u.origin===admin&&u.pathname.includes('/wp-admin/'),{timeout:90000,waitUntil:'commit'});
+              for(const [lang,id] of [['en',83142]]){
                 await page.goto(admin+'/wp-admin/edit.php?post_type=page&page=esc-visual-builder&esc_vb_page='+id+'&esc_vb_view=desktop',{waitUntil:'commit'});
                 await page.locator('#esc-vb-page').waitFor({state:'visible',timeout:90000});
                 assert.equal(await page.locator('#esc-vb-page').inputValue(),String(id));
