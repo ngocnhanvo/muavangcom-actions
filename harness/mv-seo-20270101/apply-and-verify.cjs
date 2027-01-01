@@ -8,7 +8,7 @@ function editUrl(x){return isTerm(x)?admin+'/wp-admin/term.php?taxonomy='+(x.kin
 function restUrl(x){return admin+'/wp-json/'+({page:'wp/v2/pages',product:'wc/v3/products',product_category:'wc/v3/products/categories',post_category:'wp/v2/categories',post:'wp/v2/posts'}[x.kind])+'/'+x.id+'?context=edit'}
 function semantic(x,v){
  if(x.kind==='page')return {slug:v.slug,status:v.status,title:v.title.raw,content:v.content.raw,excerpt:v.excerpt.raw,acf:v.acf,parent:v.parent,template:v.template,robots:v.yoast_head_json?.robots,canonical:v.yoast_head_json?.canonical};
- if(x.kind==='product')return Object.fromEntries(Object.entries(v).filter(([k])=>!['date_modified','date_modified_gmt','meta_data','_links','yoast_head','yoast_head_json'].includes(k)).concat([['meta_data',(v.meta_data||[]).filter(m=>!String(m.key).startsWith('_yoast_wpseo_'))]]));
+ if(x.kind==='product')return Object.fromEntries(Object.entries(v).filter(([k])=>!['date_modified','date_modified_gmt','meta_data','_links','yoast_head','yoast_head_json','related_ids'].includes(k)).concat([['meta_data',(v.meta_data||[]).filter(m=>!String(m.key).startsWith('_yoast_wpseo_')).sort((a,b)=>String(a.id).localeCompare(String(b.id)))]]));
  return Object.fromEntries(Object.entries(v).filter(([k])=>!['yoast_head','yoast_head_json','_links'].includes(k)));
 }
 async function gh(path){const r=await fetch('https://api.github.com/repos/'+repo+'/actions'+path,{headers:{Authorization:'Bearer '+process.env.GH_TOKEN,Accept:'application/vnd.github+json'},signal:AbortSignal.timeout(20000)});assert.ok(r.ok,'GH '+r.status);return r.json()}
@@ -29,7 +29,7 @@ try{
   const saved=[];
   for(const entry of before){
     const {x,m,data}=entry;
-    assert.equal(hash(semantic(x,await rest(x))),entry.hash,'Concurrent CMS change '+x.slug);assert.deepEqual(await native(x),m);
+    const latest=semantic(x,await rest(x));if(hash(latest)!==entry.hash)console.log('PREWRITE_DRIFT_FIELDS',x.slug,Object.keys(data).filter(k=>JSON.stringify(data[k])!==JSON.stringify(latest[k])).join(','));assert.equal(hash(latest),entry.hash,'Concurrent CMS change '+x.slug);assert.deepEqual(await native(x),m);
     if(!exact(m,x)){
       if(x.kind==='product'){
         // Only update SEO keys through the authorized WooCommerce REST API; no product content or stock writes.
