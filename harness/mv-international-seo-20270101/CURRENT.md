@@ -1,0 +1,8 @@
+# Mùa Vàng international SEO — 2027-01-01
+User approved correction of robots, WordPress sitemap and bilingual pairing. Project Page page_a8d422ec1d288191bcc4c53f0564ebde; frontend muavang.ap.vn; backend admin.muavang.ap.vn; production branches main; Knowledge 76f821e0adee053b3e17c77413f8baf2dac23af9.
+- Reproduced wrong PTSC sitemap reference, sitemap with one URL, missing rel=alternate, child category flags landing on generic product list. Independent QA oracle uses existing approved locale migration fixture (35 pairs/70 public canonical paths). Baseline workflow 53091564345; original manual checks already confirmed failures.
+- Combined PHP 1ff26de8af0eb82d91da868672f9afb9f58b1db8 (includes native WooCommerce category origin metadata/API, WordPress automation source, native Woo taxonomies available on restricted SEO endpoint). RED fixture 53091871578 and GREEN 53092143935; transport guard 53092143860 success.
+- PHP + native source configuration release run 53092350600 must pass before Astro build. The native settings switch sitemap auto and correct robots (retain rollback/manual and llms unchanged); category metadata must read back 12 native pairs.
+- Astro candidate 23bee8f4f7b2cfac2547158554fe8a833c3e78a4, shared locale route resolution, canonical, hreflang and header mapping, cache hydration. Exact source suite required before trigger.
+- Combined release workflow calls preexisting official native WordPress Build Website and checks exact deployed source SHA. Final QA verifies 70 canonical routes, reciprocal links, actual flags on desktop/mobile, exact sitemap loc vs canonical; do not report completion unless all pass.
+- Out-of-scope discovery: llms.txt still contains PTSC source content; not changed in this approved scope.

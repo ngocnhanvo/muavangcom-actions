@@ -39,8 +39,8 @@ const check=(ok,m)=>{if(!ok)errors.push(m)};
    async function qaWorker(){const p=await ctx.newPage();try{for(;;){const index=i++;if(index>=routePairs.length)return;const pair=routePairs[index];for(const [j,lang] of ['vi','en'].entries()){
      const path=pair[j],other=pair[1-j];
      try{
-       const r=await p.goto(origin+path,{waitUntil:'domcontentloaded',timeout:45000});
-       const got=await p.evaluate(()=>({lang:document.documentElement.lang,title:document.title,desc:document.querySelector('meta[name=description]')?.content,canonical:document.querySelector('link[rel=canonical]')?.href,alts:[...document.querySelectorAll('head link[rel=alternate][hreflang]')].map(n=>[n.hreflang,n.href]),flags:[...document.querySelectorAll('[data-mv-languages] a')].map(a=>({text:a.textContent.trim(),href:a.href}))}));
+       const r=await ctx.request.get(origin+path,{timeout:30000});
+       const got=await p.evaluate(({html,url})=>{const d=new DOMParser().parseFromString(html,'text/html'), absolute=v=>v?new URL(v,url).href:null;return {lang:d.documentElement.lang,title:d.title,desc:d.querySelector('meta[name=description]')?.content,canonical:absolute(d.querySelector('link[rel=canonical]')?.getAttribute('href')),alts:[...d.querySelectorAll('head link[rel=alternate][hreflang]')].map(n=>[n.hreflang,absolute(n.getAttribute('href'))]),flags:[...d.querySelectorAll('[data-mv-languages] a')].map(a=>({text:a.textContent.trim(),href:absolute(a.getAttribute('href'))}))}},{html:await r.text(),url:r.url()});
        const alt=Object.fromEntries(got.alts.map(([lang,url])=>[lang,url]));
        const target=got.flags.find(x=>x.text.includes(lang==='vi'?'English':'Vietnamese'));
        const valid=r?.ok()&&got.lang===lang&&got.title&&got.desc&&got.canonical&&new URL(got.canonical).origin===origin&&normalized(got.canonical)===path&&['vi','en'].every((l,k)=>alt[l]&&new URL(alt[l]).origin===origin&&normalized(alt[l])===pair[k])&&target&&new URL(target.href).origin===origin&&normalized(target.href)===other;
@@ -48,6 +48,18 @@ const check=(ok,m)=>{if(!ok)errors.push(m)};
      }catch(e){check(false,path+' '+e.message);result.pages.push({path,lang,pass:false,error:e.message});}
    }}}finally{await p.close()}}
    await Promise.all(Array.from({length:3},qaWorker));
+   const canonicals=new Map(result.pages.filter(p=>p.canonical).map(p=>[p.path,p.canonical]));
+   for(const pair of routePairs){
+     for(const path of pair){
+       const p=result.pages.find(x=>x.path===path);
+       if(!p?.alts)continue;
+       for(const [j,lang] of ['vi','en'].entries()){
+         const urls=p.alts.filter(x=>x[0]===lang).map(x=>x[1]);
+         check(urls.length===1&&urls[0]===canonicals.get(pair[j]),'Alternate not exact reciprocal canonical '+path+' '+lang);
+       }
+     }
+   }
+   for(const loc of urls){const expectedCanonical=canonicals.get(normalized(loc));if(expectedCanonical)check(loc===expectedCanonical,'Sitemap URL differs from page canonical '+loc+' != '+expectedCanonical)}
    // Confirm real click and roundtrip, desktop and mobile, for reported child category.
    for(const width of [1440,390]){
      await page.setViewportSize({width,height:900});

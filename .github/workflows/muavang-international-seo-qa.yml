@@ -1,8 +1,5 @@
 name: Mua Vang international SEO public read-only QA
 on:
-  push:
-    branches: [main]
-    paths: ['harness/mv-international-seo-20270101/production-qa.cjs']
   workflow_dispatch:
 permissions:
   contents: read
