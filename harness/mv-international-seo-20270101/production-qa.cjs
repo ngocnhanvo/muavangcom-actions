@@ -32,6 +32,7 @@ const check=(ok,m)=>{if(!ok)errors.push(m)};
    const forbidden=seo.filter(x=>x.kind==='page'&&!expected.has(x.path)).map(x=>x.path).filter(x=>urlPaths.includes(x));
    result.sitemap={count:urls.length,expected:expected.size,missing,forbidden,urls};
    check(missing.length===0,'Missing sitemap paths: '+missing.join(','));
+   check(urlPaths.length===expected.size,'Unexpected additional sitemap paths');
    check(forbidden.length===0,'Non-indexable customer/transaction URLs listed: '+forbidden.join(','));
    check(new Set(urlPaths).size===urlPaths.length,'Duplicate sitemap routes');
    // Independent route/locale oracle from approved bilingual migration map, not runtime function.
@@ -39,7 +40,7 @@ const check=(ok,m)=>{if(!ok)errors.push(m)};
    async function qaWorker(){const p=await ctx.newPage();try{for(;;){const index=i++;if(index>=routePairs.length)return;const pair=routePairs[index];for(const [j,lang] of ['vi','en'].entries()){
      const path=pair[j],other=pair[1-j];
      try{
-       const r=await ctx.request.get(origin+path,{timeout:30000});
+       const r=await ctx.request.get(origin+path,{timeout:30000,maxRetries:2});
        const got=await p.evaluate(({html,url})=>{const d=new DOMParser().parseFromString(html,'text/html'), absolute=v=>v?new URL(v,url).href:null;return {lang:d.documentElement.lang,title:d.title,desc:d.querySelector('meta[name=description]')?.content,canonical:absolute(d.querySelector('link[rel=canonical]')?.getAttribute('href')),alts:[...d.querySelectorAll('head link[rel=alternate][hreflang]')].map(n=>[n.hreflang,absolute(n.getAttribute('href'))]),flags:[...d.querySelectorAll('[data-mv-languages] a')].map(a=>({text:a.textContent.trim(),href:absolute(a.getAttribute('href'))}))}},{html:await r.text(),url:r.url()});
        const alt=Object.fromEntries(got.alts.map(([lang,url])=>[lang,url]));
        const target=got.flags.find(x=>x.text.includes(lang==='vi'?'English':'Vietnamese'));
