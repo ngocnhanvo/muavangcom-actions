@@ -153,7 +153,28 @@ const origin='https://admin.muavang.ap.vn';
     const saveResponse=p.waitForResponse(r=>r.request().method()==='POST'&&r.request().url().includes('admin-ajax.php')&&String(r.request().postData()||'').includes('action=tablepress_save_table'),{timeout:45000});
     await visible.first().click();assert.ok((await saveResponse).ok(),'native save HTTP failed');
   }
-  let source;for(let i=0;i<12;i++){const res=await ctx.request.get(origin+'/wp-json/tablepress/v1/table/'+spec.id+'?_='+Date.now());if(res.ok()){source=await res.json();if(source.component==='FooterAssets')break;}await p.waitForTimeout(1000);}
+  // Reuse the working public prefix API when the single-table cache-buster
+  // request is reset by the hosting network. Require the exact ID and full
+  // payload, and compare it to the native export below; no writes on retry.
+  let source;
+  for(let attempt=0;attempt<3;attempt++){
+    try{
+      for(let page=1;page<=20;page++){
+        const res=await ctx.request.get(origin+'/wp-json/tablepress/v1/tables/prefix/pub_?per_page=30&page='+page,{maxRetries:2,headers:{'Cache-Control':'no-cache'}});
+        assert(res.ok(),'public footer prefix readback unavailable');
+        const entries=await res.json();assert(Array.isArray(entries));
+        source=entries.find(t=>String(t.id)===spec.id);
+        if(source||page>=Number(res.headers()['x-wp-totalpages']||1))break;
+      }
+      if(source?.component==='FooterAssets'&&Array.isArray(source.fields)&&Array.isArray(source.items)){
+        const matching=JSON.stringify(source.items.map(x=>spec.data[0].map(k=>x[k])))===JSON.stringify(spec.data.slice(2));
+        if(matching)break;
+      }
+      const res=await ctx.request.get(origin+'/wp-json/tablepress/v1/table/'+spec.id,{maxRetries:2,headers:{'Cache-Control':'no-cache'}});
+      if(res.ok()){source=await res.json();if(source.component==='FooterAssets'&&JSON.stringify(source.items?.map(x=>spec.data[0].map(k=>x[k])))===JSON.stringify(spec.data.slice(2)))break;}
+    }catch(e){if(attempt===2)throw e;console.log('FOOTER_READBACK_RETRY',attempt+1,String(e.message).split('\n')[0]);}
+    await p.waitForTimeout(1500*(attempt+1));
+  }
   assert.equal(source?.component,'FooterAssets','component did not persist');assert.equal(source.id,spec.id);assert.deepEqual(source.fields.map(x=>x.key),spec.data[0]);assert.deepEqual(source.items.map(x=>spec.data[0].map(k=>x[k])),spec.data.slice(2));
   await openNative(nativeEdit,'#js_custom_component');await component.waitFor();assert.equal(await component.inputValue(),'FooterAssets');
   assert.equal(await liveBuildState(),initialLiveBuild,'Live Build preference unexpectedly changed');
