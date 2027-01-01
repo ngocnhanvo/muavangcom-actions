@@ -33,7 +33,9 @@ jobs:
               await page.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);
               await page.locator('#wp-submit').click({noWaitAfter:true});
               await page.waitForURL(u=>u.origin===admin&&u.pathname.includes('/wp-admin/'),{timeout:90000,waitUntil:'commit'});
-              for(const [lang,id] of [['en',83142]]){
+              for(const [lang,id] of [['vi',82993],['en',83142]]){
+                const pub=await browser.newPage();await pub.goto('https://muavang.ap.vn'+(lang==='en'?'/home':'/'),{waitUntil:'domcontentloaded',timeout:90000});
+                const footer=await pub.locator('footer').innerText();console.log('PUBLIC_FOOTER',lang,footer.includes('0311536347'),footer.includes(lang==='vi'?'Số ĐKKD':'Business Registration No.'));await pub.close();
                 await page.goto(admin+'/wp-admin/edit.php?post_type=page&page=esc-visual-builder&esc_vb_page='+id+'&esc_vb_view=desktop',{waitUntil:'commit'});
                 await page.locator('#esc-vb-page').waitFor({state:'visible',timeout:90000});
                 assert.equal(await page.locator('#esc-vb-page').inputValue(),String(id));
@@ -42,32 +44,18 @@ jobs:
                   const ticket=await window.escVBGetTicket(false);
                   const r=await fetch('/wp-json/esc-builder/v1/verify',{method:'POST',credentials:'omit',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({page_id:id,ticket})});
                   const d=await r.json();
-                  return {status:r.status,editable:d.shared_regions?.footer_assets_editable,version:!!/^[a-f0-9]{64}$/.test(d.shared_regions?.footer_assets_snapshot?.version||''),table:d.shared_regions?.footer_assets_snapshot?.table?.id||null};
+                  return {infoEditable:d.shared_regions?.footer_info_editable,status:r.status,editable:d.shared_regions?.footer_assets_editable,version:!!/^[a-f0-9]{64}$/.test(d.shared_regions?.footer_assets_snapshot?.version||''),table:d.shared_regions?.footer_assets_snapshot?.table?.id||null};
                 },id);
                 console.log('FOOTER_VERIFY',lang,JSON.stringify(verify));
                 assert.equal(verify.status,200);
-                if(!verify.editable){
-                  const why=await page.evaluate(async(id)=>{
-                    const ticket=await window.escVBGetTicket(false);
-                    const cfg=[...document.scripts].map(s=>s.textContent||'').find(s=>s.includes('esc-builder/v1/footer-asset')&&s.includes('nonce'));
-                    const nonce=cfg?.match(/"nonce"\s*:\s*"([^"]+)"/)?.[1]||window.wpApiSettings?.nonce||'';
-                    const r=await fetch('/wp-json/esc-builder/v1/footer-asset',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-WP-Nonce':nonce},body:JSON.stringify({page_id:id,ticket,row_index:0,table_id:'pub_original_footer_en',expected_version:'0'.repeat(64)})});
-                    const d=await r.json();
-                    return {status:r.status,code:d.code||null};
-                  },id);
-                  console.log('EN_SOURCE_DIAGNOSTIC',JSON.stringify(why));
-                  const list=await browser.newPage({storageState:await page.context().storageState()});
-                  await list.goto(admin+'/wp-admin/admin.php?page=tablepress',{waitUntil:'domcontentloaded'});
-                  console.log('NATIVE_FOOTER_IDS',JSON.stringify(await list.locator('a[href*="table_id="]').evaluateAll(xs=>[...new Set(xs.map(a=>new URL(a.href).searchParams.get('table_id')).filter(v=>v&&/^pub_.*footer/i.test(v)))])));
-                  await list.close();
-                  throw Error('EN Footer source unavailable');
-                }
+                assert.equal(verify.editable,true);
+                assert.equal(verify.table,'pub_original_footer_'+lang);
                 assert.equal(verify.version,true);
                 const frame=page.frameLocator('#esc-vb-frame');
                 const rows=frame.locator('[data-esc-vb-footer-asset-row]');
                 await rows.first().waitFor({state:'attached',timeout:60000});
                 const registration=rows.filter({hasText:'0311536347'}).first();
-                const target=lang==='vi'?registration:(await registration.count()?registration:rows.first());
+                const target=registration;
                 await target.waitFor({state:'visible',timeout:30000});
                 assert.equal(await target.getAttribute('data-esc-vb-region-state'),'editable');
                 assert.match(await target.getAttribute('data-esc-vb-footer-asset-version'),/^[a-f0-9]{64}$/);
@@ -79,7 +67,7 @@ jobs:
                 await field.selectOption('value',{timeout:30000});
                 const value=panel.locator('#esc-vb-footer-asset-value');
                 const original=await value.inputValue();
-                if(lang==='vi')assert.match(original,/0311536347/);
+                assert.match(original,lang==='vi'?/^Số ĐKKD 0311536347/:/^Business Registration No\. 0311536347/);
                 const save=panel.getByRole('button',{name:'Lưu ESC Table',exact:true});
                 assert.equal(await save.isEnabled(),false);
                 await value.fill(original+' QA draft');
@@ -88,6 +76,7 @@ jobs:
                 assert.equal(await value.inputValue(),original);
                 assert.equal(await save.isEnabled(),false);
                 console.log('FOOTER_ASSET_SELECT_CANCEL_PASS',lang,'NO_CMS_WRITE=true');
+
               }
               const denied=await page.request.post(admin+'/wp-json/esc-builder/v1/verify',{data:{page_id:82993,ticket:'bad'}});
               assert.equal(denied.status(),403);
