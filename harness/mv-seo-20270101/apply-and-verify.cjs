@@ -38,9 +38,14 @@ try{
         await p.goto(editUrl(x),{waitUntil:'domcontentloaded',timeout:45000});
         const selector=isTerm(x)?'#edittag':'#post';await p.locator(selector).waitFor({state:'attached'});
         const serialized=await p.evaluate(({selector,x,data,term})=>{const f=document.querySelector(selector);const t=f.querySelector(term?'[name=wpseo_title]':'[name=yoast_wpseo_title]'),d=f.querySelector(term?'[name=wpseo_desc]':'[name=yoast_wpseo_metadesc]');if(!t||!d)throw Error('Native SEO inputs missing');const body=new FormData(f);body.set(t.name,x.title);body.set(d.name,x.desc);for(const k of [...body.keys()])if(k==='acf'||k.startsWith('acf[')||k.startsWith('_acf_'))body.delete(k);if(!term){body.set('content',data.content);if(body.has('excerpt'))body.set('excerpt',data.excerpt);if(body.has('original_post_status'))body.set('post_status',data.status)}return {action:f.action,fields:[...body.entries()].filter(v=>typeof v[1]==='string')}},{selector,x,data,term:isTerm(x)});
-        assert.equal(new URL(serialized.action).origin,admin);assert.ok(new URL(serialized.action).pathname.startsWith('/wp-admin/'));
+        const fields=new URLSearchParams(serialized.fields);
+        assert.equal(fields.get('action'),isTerm(x)?'editedtag':'editpost','Native form action');
+        assert.equal(fields.get(isTerm(x)?'tag_ID':'post_ID'),String(x.id),'Native form identity');
+        assert.ok(fields.get('_wpnonce'),'Native form nonce missing');
+        const nativeEndpoint=admin+'/wp-admin/'+(isTerm(x)?'edit-tags.php':'post.php');
+        console.log('NATIVE_FORM',x.kind,x.slug,new URL(serialized.action).protocol,new URL(nativeEndpoint).pathname);
         // Native nonce and complete form serialization, preserving raw content and omitting unrelated ACF writes.
-        const r=await ctx.request.post(serialized.action,{headers:{'Content-Type':'application/x-www-form-urlencoded'},data:new URLSearchParams(serialized.fields).toString(),timeout:45000,maxRedirects:0});assert.ok(r.status()<400,'Native form submit '+x.slug+' HTTP '+r.status());
+        const r=await ctx.request.post(nativeEndpoint,{headers:{'Content-Type':'application/x-www-form-urlencoded'},data:new URLSearchParams(serialized.fields).toString(),timeout:45000,maxRedirects:0});assert.ok(r.status()<400,'Native form submit '+x.slug+' HTTP '+r.status());
       }
     }
     const v=await rest(x);
