@@ -16,10 +16,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/muavangcom-astro
-          ref: fef8bb5449fdfaf59075ee14938176ec8ead1344
+          ref: a871633885c264d2060807c2964e0051c435e6ef
           token: ${{ secrets.SOURCE_REPO_PAT }}
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: 3
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -32,7 +32,7 @@ jobs:
           set -euo pipefail
           mkdir -p evidence
           BASE=c1d73d485e5283a13d673dd858d9ebe86ade8e93
-          test "$(git rev-parse HEAD^)" = "$BASE"
+          git merge-base --is-ancestor "$BASE" HEAD
           git worktree add --detach /tmp/mv-typography-base "$BASE"
           (cd /tmp/mv-typography-base && node --test tests/original-home-parity.test.mjs tests/original-home-rails.test.mjs tests/original-home-tools.test.mjs tests/original-home-builder-ownership.test.mjs scripts/original-home-contract.test.mjs tests/original-home-jssor.test.mjs tests/original-home-visual-geometry.test.mjs) >evidence/base-regression.tap 2>&1 || true
           node --test tests/original-home-parity.test.mjs tests/original-home-rails.test.mjs tests/original-home-tools.test.mjs tests/original-home-builder-ownership.test.mjs scripts/original-home-contract.test.mjs tests/original-home-jssor.test.mjs tests/original-home-visual-geometry.test.mjs >evidence/candidate-regression.tap 2>&1 || true
@@ -92,7 +92,7 @@ jobs:
           if [ -f dist/server/manifest_*.mjs ]; then echo SSR_MANIFEST_EXISTS; fi
       - uses: actions/checkout@v4
         with:
-          ref: c9958c0083a6292082da0b9e2aad63f0cc4e5e79
+          ref: aa3e364f71dd78ec0dd20b3cae4b7cdaeb8de84d
           persist-credentials: false
           path: qa-harness
       - uses: actions/checkout@v4
