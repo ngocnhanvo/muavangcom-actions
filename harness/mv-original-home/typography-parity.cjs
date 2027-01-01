@@ -7,7 +7,7 @@ const errors=[];
 const pairs={
 heading:['.sanpham_left .tieude2:first-child span','[data-esc-builder-component="mv_original_seeds"] h2>span'],
 category:['.page_danhmuc6 .sp_name a','[data-esc-builder-component="mv_original_seeds"] article h3'],
-productTitle:['.page_danhmuc6 .sp_name a','[data-esc-builder-component="mv_original_products"] article h3'],
+productTitle:['.page_danhmuc7 .sp_name a','[data-esc-builder-component="mv_original_products"] article h3'],
 categoryImage:['.page_danhmuc6 .sp_img img','[data-esc-builder-component="mv_original_seeds"] article img'],
 categoryGrid:['.page_danhmuc6 ul','[data-esc-builder-component="mv_original_seeds"] .grid'],
 categoryCard:['.page_danhmuc6 .item','[data-esc-builder-component="mv_original_seeds"] article'],
@@ -47,7 +47,7 @@ for(const [locale,items] of [['vi',actual],['en',english]]){
  const news=items.newsTitle[0],ni=items.newsImage[0],rn=original.newsTitle[0],ri=original.newsImage[0];
  near('news image-to-title',news.y-ni.y-ni.h,rn.y-ri.y-ri.h);
  near('news rail minimum card height',parseFloat(items.newsCard[0].minHeight),parseFloat(original.newsCard[0].minHeight));
- if(w>=961)near('desktop news width',items.newsCard[0].w,original.newsCard[0].w);
+ near('news card width',items.newsCard[0].w,original.newsCard[0].w,1.5);
 }
 for(const p of [b,en]){
  const state=await p.evaluate(()=>({overflow:document.documentElement.scrollWidth>innerWidth+1,mounts:document.querySelectorAll('.mv-original-grid > [data-esc-builder-component]').length,fonts:[...document.fonts].filter(f=>/UTM Avo|UTM A&S Signwriter/.test(f.family)).map(f=>({family:f.family,status:f.status})),raw:/\[table id=/i.test(document.querySelector('main')?.innerText||'')}));
