@@ -49,6 +49,12 @@ jobs:
           php -l source-php/wp-content/plugins/github-trigger/vcs-build-trigger.php
           php -l source-php/wp-content/mu-plugins/esc-github-trigger-config.php
           php -l source-php/wp-content/mu-plugins/esc-seo-files.php
+          php -l source-php/wp-content/mu-plugins/disable-plugins-for-api.php
+          php -l source-php/wp-content/plugins/github-trigger/product-categories/endpoint.php
+          php -l source-php/wp-content/plugins/github-trigger/product-categories/hooks.php
+          php source-php/tests/muavang-sitemap-native.test.php
+          php source-php/tests/muavang-category-origin.test.php
+          php source-php/tests/muavang-product-category-journal.test.php
           php -l source-php/wp-content/mu-plugins/esc-security-hardening.php
           php source-php/tests/muavang-security-wordpress.test.php
           php source-php/tests/muavang-tenant-isolation.test.php

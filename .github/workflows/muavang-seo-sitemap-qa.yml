@@ -21,19 +21,19 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/muavangcom-php
-          ref: 7e7852191c77579aac4a1054672ec6a57047bdb7
+          ref: 1ff26de8af0eb82d91da868672f9afb9f58b1db8
           token: ${{ secrets.SOURCE_REPO_PAT }}
           path: source-php
           persist-credentials: false
-      - name: Confirm fixture detects the prior sitemap defect
+      - name: Verify exact candidate against native route inventory fixtures
         shell: bash
         run: |
           set -euo pipefail
           echo "PHP_SHA=$(git -C source-php rev-parse HEAD)"
-          set +e
-          php harness/mv-seo-sitemap-20270101/native-contract.php source-php/wp-content/mu-plugins/esc-seo-files.php 2>&1 | tee /tmp/sitemap-red.log
-          rc=${PIPESTATUS[0]}
-          set -e
-          test "$rc" = 42
-          grep -F 'actual=["\/"]' /tmp/sitemap-red.log
-          echo SITEMAP_RED_REPRODUCED
+          test "$(git -C source-php rev-parse HEAD)" = 1ff26de8af0eb82d91da868672f9afb9f58b1db8
+          php -l source-php/wp-content/mu-plugins/esc-seo-files.php
+          php -l source-php/wp-content/mu-plugins/disable-plugins-for-api.php
+          php source-php/tests/muavang-sitemap-native.test.php
+          php source-php/tests/muavang-tenant-isolation.test.php
+          php source-php/tests/muavang-category-origin.test.php
+          php source-php/tests/muavang-product-category-journal.test.php

@@ -2,7 +2,7 @@
 // Offline native CMS fixtures; no database, hosting, or network access.
 define('ABSPATH', __DIR__ . '/');
 function add_action(...$args) {}
-function get_option($key,$default=false) { return $default; }
+function get_option($key,$default=false) { return $key==='wpseo_taxonomy_meta' ? ['product_cat'=>[109=>['wpseo_noindex'=>'noindex']]] : $default; }
 function get_site_domain() { return 'example.test'; }
 function untrailingslashit($value) { return rtrim($value,'/'); }
 function apply_filters($hook,$value) { return $value; }
