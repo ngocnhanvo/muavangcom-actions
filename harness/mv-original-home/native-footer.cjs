@@ -48,24 +48,61 @@ const origin='https://admin.muavang.ap.vn';
     if(split){
       assert(table&&existingId,'Refuse migration if existing Footer cannot be exported');
       fs.writeFileSync('evidence/'+spec.id+'-before.json',JSON.stringify(table,null,2));
+      // Replace import explicitly rekeys the columns. Use the established
+      // native Save Changes request (nonce + current column revision) instead.
       const before=table;
-      if(JSON.stringify(table.data)!==JSON.stringify(spec.data)){
-        assert.deepEqual(table.data,originalData,'Footer changed since approved baseline; refusing to overwrite');
-        assert.equal(table.name,spec.title);
-        const v=await values('/wp-admin/admin.php?page=tablepress_import');assert.equal(v.action,'tablepress_import');
-        const reread=await retrieve(spec.id);assert.deepEqual(reread,before,'Footer changed after export');
-        const importForm=await values('/wp-admin/admin.php?page=tablepress_import');
-        const input={...before,data:spec.data,visibility:{...before.visibility,rows:[...before.visibility.rows,...keys.map(()=>1)]}};
-        const form={...importForm,'import[source]':'file-upload','import[type]':'replace','import[legacy_import]':'false','import[existing_table]':spec.id,'import_file_upload[]':{name:spec.id+'.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(input))}};
-        const res=await ctx.request.post(origin+'/wp-admin/admin-post.php',{multipart:form});
-        const url=new URL(res.url());assert.equal(url.searchParams.get('message'),'success_import','native replacement failed');
-        assert.equal(url.searchParams.get('table_id'),spec.id,'native importer changed table ID');
+      const priorFile='prior-footer/'+spec.id+'-before.json';
+      const baseline=fs.existsSync(priorFile)?JSON.parse(fs.readFileSync(priorFile,'utf8')):before;
+      const eq=(x,y)=>JSON.stringify(x)===JSON.stringify(y);
+      const withoutSchema=x=>Object.fromEntries(Object.entries(x).filter(([k])=>!['esc_column_schema','last_editor'].includes(k)).sort());
+      assert(eq(baseline.data,originalData)||eq(baseline.data,spec.data),'backup baseline data mismatch');
+      assert(eq(before.data,originalData)||eq(before.data,spec.data),'Footer changed since approved baseline; refuse overwrite');
+      assert.deepEqual(withoutSchema(before.options),withoutSchema(baseline.options),'non-schema options changed');
+      const wantedSchema=baseline.options.esc_column_schema;
+      assert(wantedSchema?.version===1&&wantedSchema.columns.length===spec.data[0].length);
+      assert.deepEqual(wantedSchema.columns.map(c=>c.key),spec.data[0]);
+      const expectedVisibility={rows:spec.data.map(()=>1),columns:baseline.visibility.columns};
+      if(!eq(before.data,spec.data)||!eq(before.options.esc_column_schema,wantedSchema)){
+        await p.goto(origin+'/wp-admin/admin.php?page=tablepress&action=edit&table_id='+spec.id,{waitUntil:'domcontentloaded',timeout:90000});
+        await p.waitForFunction(()=>window.tp?.editor&&window.tp?.columnSchema?.revision&&window.escTableColumnEditor);
+        const current=await p.evaluate(()=>({data:window.tp.editor.options.data.map(r=>r.map(v=>String(v??''))),schema:window.escTableColumnEditor.snapshot(),revision:window.tp.columnSchema.revision}));
+        assert.deepEqual(current.data,before.data,'native editor data changed');
+        assert.deepEqual(current.schema,before.options.esc_column_schema,'native editor column IDs changed');
+        let interceptionError, intercepted=false;
+        const routePattern='**/wp-admin/admin-ajax.php*';
+        const handler=async route=>{
+          const req=route.request(),payload=new URLSearchParams(req.postData()||'');
+          if(payload.get('action')!=='tablepress_save_table')return route.continue();
+          try{
+            assert(!intercepted,'unexpected second native save');
+            assert.equal(payload.get('tablepress[id]'),spec.id);
+            assert.equal(payload.get('esc_column_revision'),current.revision);
+            assert.deepEqual(JSON.parse(payload.get('tablepress[data]')),before.data);
+            const opts=JSON.parse(payload.get('tablepress[options]'));
+            assert.deepEqual(opts.esc_column_schema,before.options.esc_column_schema);
+            payload.set('tablepress[data]',JSON.stringify(spec.data));
+            payload.set('tablepress[visibility]',JSON.stringify(expectedVisibility));
+            opts.esc_column_schema=wantedSchema;
+            payload.set('tablepress[options]',JSON.stringify(opts));
+            intercepted=true;await route.continue({postData:payload.toString()});
+          }catch(e){interceptionError=e;await route.abort();}
+        };
+        await p.route(routePattern,handler);
+        await p.evaluate(()=>window.tp.helpers.unsaved_changes.set());
+        try{
+          const saveResponse=p.waitForResponse(r=>r.request().method()==='POST'&&r.request().url().includes('admin-ajax.php')&&String(r.request().postData()||'').includes('action=tablepress_save_table'),{timeout:45000});
+          await p.getByRole('button',{name:/^(Save Changes|Lưu thay đổi|Lưu)$/i}).filter({visible:true}).first().click();
+          const saved=await saveResponse;if(interceptionError)throw interceptionError;
+          assert(intercepted&&saved.ok(),'native Save request failed');
+          const result=await saved.json();assert.equal(result.success,true,result.error_details||'native Save rejected');
+        }finally{await p.unroute(routePattern,handler);}
         table=await retrieve(spec.id);assert(table,'migration readback failed');
-        assert.deepEqual(table.data,spec.data,'migrated rows differ');
-        assert.deepEqual(table.visibility,input.visibility,'visibility changed');
-        assert.deepEqual(table.options,before.options,'table options changed');
-        console.log('NATIVE_FOOTER_SPLIT_PASS',spec.id);
       }
+      assert.deepEqual(table.data,spec.data,'migrated rows differ');
+      assert.deepEqual(table.visibility,expectedVisibility,'visibility changed');
+      assert.deepEqual(withoutSchema(table.options),withoutSchema(baseline.options),'non-schema settings changed');
+      assert.deepEqual(table.options.esc_column_schema,wantedSchema,'stable column IDs not preserved');
+      console.log('NATIVE_FOOTER_SPLIT_PASS',spec.id);
     }else if(!table){
       assert.ok(!existingId,'target is listed but native export unavailable; refusing duplicate');
       console.log('IMPORT_START',spec.id);
