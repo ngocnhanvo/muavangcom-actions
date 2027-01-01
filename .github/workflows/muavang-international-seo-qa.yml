@@ -1,0 +1,28 @@
+name: Mua Vang international SEO public read-only QA
+on:
+  push:
+    branches: [main]
+    paths: ['harness/mv-international-seo-20270101/production-qa.cjs']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - run: node harness/mv-international-seo-20270101/production-qa.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mv-international-seo
+          path: evidence/international-seo.json
+          retention-days: 14
