@@ -25,7 +25,8 @@ jobs:
           export CHROME_PATH=$(node -e "console.log(require('playwright').chromium.executablePath())")
           for lang in vi en; do
             url=https://muavang.ap.vn/
-            if [ "$lang" = en ]; then url=https://muavang.ap.vn/en; fi
+            if [ "$lang" = en ]; then url=https://muavang.ap.vn/home; fi
+            echo "AUDIT_URL $url"
             npx --no-install lighthouse "$url" --only-categories=best-practices --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" --output=json --output-path="evidence/$lang.json" --quiet
           done
           node - <<'JS'
