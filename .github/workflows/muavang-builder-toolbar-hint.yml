@@ -1,0 +1,241 @@
+name: Mua Vang Builder toolbar and footer hint release
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-builder-toolbar-hint.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: muavang-original-home-cms
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.repository == 'ngocnhanvo/muavangcom-actions' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+      EXPECTED_SOURCE: 3f3e259ed8e2fd6e6df271173d1457b5886cb8d5
+      EXPECTED_PHP: 8eb428bdcfc7ee14a0d68363b440e61a199cd991
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: main
+          fetch-depth: 2
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+          path: app
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-php
+          ref: main
+          fetch-depth: 2
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+          path: source-php
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - name: Verify exact candidate and test PHP before and after
+        run: |
+          set -euo pipefail
+          test "$(git -C app rev-parse HEAD)" = "$EXPECTED_SOURCE"
+          test "$(git -C source-php rev-parse HEAD)" = "$EXPECTED_PHP"
+          cd source-php
+          file=wp-content/plugins/esc-visual-builder/esc-visual-builder.php
+          test=wp-content/plugins/esc-visual-builder/tests/toolbar-controls.test.php
+          git show HEAD^:"$file" > "$file"
+          if php "$test" > "$RUNNER_TEMP/toolbar-red.log" 2>&1; then exit 1; fi
+          grep -q 'Redundant Visual Builder language selector remains' "$RUNNER_TEMP/toolbar-red.log"
+          git restore "$file"
+          php "$test"
+      - name: Astro regression before and after
+        working-directory: app
+        run: |
+          set -euo pipefail
+          pnpm install --frozen-lockfile
+          file=src/lib/wordpress/builderEditabilityCues.ts
+          git show HEAD^:"$file" > "$file"
+          if pnpm exec vitest run src/lib/wordpress/builderEditabilityCues.test.ts > "$RUNNER_TEMP/footer-red.log" 2>&1; then exit 1; fi
+          grep -q 'hides only the generic Footer hint' "$RUNNER_TEMP/footer-red.log"
+          git restore "$file"
+          pnpm exec vitest run src/lib/wordpress/builderEditabilityCues.test.ts src/lib/wordpress/builderFooterSelection.test.ts src/lib/wordpress/builderPreviewControls.test.ts
+      - name: PHP syntax and tenant isolation
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "MUAVANG_RELEASED_PHP_SOURCE=$(git -C source-php rev-parse HEAD)"
+          for f in storefront-proof account-login lostpass; do php -l "source-php/wp-content/themes/vibe-code-theme/inc/user/$f.php"; done
+          php -l source-php/wp-content/themes/vibe-code-theme/inc/checkout/checkout_endpoint.php
+          php source-php/tests/storefront-proof-fixture.php
+          php -l source-php/muavang-image-delta.php
+          php -l source-php/muavang-unzip.php
+          php source-php/tests/muavang-image-delta.php
+          php source-php/tests/muavang-static-delta.php
+          php source-php/tests/muavang-ftps-chunks.test.php | tee "$RUNNER_TEMP/muavang-ftps-chunk-test.log"
+          grep -q MUAVANG_FTPS_CHUNK_MERGE_PASS "$RUNNER_TEMP/muavang-ftps-chunk-test.log"
+          php source-php/tests/muavang-mini-events.test.php
+          php source-php/tests/muavang-live-build.test.php
+          for file in source-php/wp-content/plugins/github-trigger/esc-live-*.php; do php -l "$file"; done
+          php -l source-php/wp-content/plugins/github-trigger/vcs-build-trigger.php
+          php -l source-php/wp-content/mu-plugins/esc-github-trigger-config.php
+          php -l source-php/wp-content/mu-plugins/esc-seo-files.php
+          php -l source-php/wp-content/mu-plugins/disable-plugins-for-api.php
+          php -l source-php/wp-content/plugins/github-trigger/product-categories/endpoint.php
+          php -l source-php/wp-content/plugins/github-trigger/product-categories/hooks.php
+          php source-php/tests/muavang-sitemap-native.test.php
+          php source-php/tests/muavang-category-origin.test.php
+          php source-php/tests/muavang-product-category-journal.test.php
+          php -l source-php/wp-content/mu-plugins/esc-security-hardening.php
+          php source-php/tests/muavang-security-wordpress.test.php
+          php source-php/tests/muavang-tenant-isolation.test.php
+          php source-php/tests/muavang-agent-public-settings.test.php
+          php source-php/tests/muavang-ai-model-manager.test.php
+          php source-php/tests/muavang-editorial-ai.test.php
+          for f in source-php/wp-content/mu-plugins/muavang-ai-*.php; do php -l "$f"; done
+          php source-php/tests/muavang-agent-stream.test.php
+          php -l source-php/wp-content/mu-plugins/esc-zz-agent-rag.php
+          php -l source-php/wp-content/mu-plugins/esc-agent/src/Core/RagIndex.php
+          php -l source-php/wp-content/mu-plugins/muavang-rest-root-index-cache.php
+          php -l source-php/wp-content/mu-plugins/esc-product-media-revisions.php
+          php -l source-php/wp-content/mu-plugins/esc-product-preview-snapshot.php
+          php source-php/tests/muavang-local-rag.php
+          php -l source-php/wp-content/mu-plugins/esc-ai-connector.php
+          php -l source-php/wp-content/mu-plugins/esc-ai-oauth.php
+          php -l source-php/wp-content/mu-plugins/muavang-editorial-ai/actions.php
+          php -l source-php/wp-content/mu-plugins/muavang-editorial-ai/admin.php
+          php source-php/tests/muavang-mcp-connector.php
+          php source-php/tests/muavang-mcp-oauth.php
+          php source-php/tests/muavang-mcp-disabled.php
+          php source-php/tests/muavang-rest-product-parity.php
+          php source-php/tests/muavang-product-media-revisions.php
+          php source-php/tests/muavang-product-preview-snapshot.php
+          php -l source-php/wp-content/mu-plugins/esc-product-detail-fields.php
+          php source-php/tests/muavang-product-detail-fields.php
+          php source-php/wp-content/plugins/esc-table/tests/column-schema.test.php
+          php source-php/wp-content/plugins/esc-visual-builder/tests/item-fields-label.test.php
+          php -l source-php/wp-content/mu-plugins/esc-visual-builder-page-shortcut.php
+          php -l source-php/wp-content/mu-plugins/esc-multilingual-admin.php
+          php source-php/wp-content/mu-plugins/tests/muavang-builder-page-shortcut-regression.php
+          php source-php/wp-content/mu-plugins/tests/muavang-product-duplicate-language-regression.php
+          php source-php/wp-content/plugins/esc-visual-builder/tests/item-configured-input-types.test.php
+          php source-php/wp-content/plugins/esc-visual-builder/tests/section-visibility.test.php
+          php -l source-php/wp-content/plugins/esc-visual-builder/includes/page-fields.php
+          php -l source-php/wp-content/plugins/esc-visual-builder/includes/page-fields-ui.php
+          php source-php/wp-content/plugins/esc-visual-builder/tests/page-fields.test.php
+          php -l source-php/wp-content/plugins/esc-visual-builder/esc-visual-builder.php
+          php -l source-php/wp-content/plugins/esc-visual-builder/includes/item-section-ui.php
+          php -l source-php/wp-content/plugins/esc-visual-builder/includes/image-editor-ui.php
+          php -l source-php/wp-content/plugins/esc-visual-builder/includes/text-editor-ui.php
+          php -l source-php/wp-content/plugins/esc-visual-builder/includes/section-visibility.php
+          php source-php/wp-content/plugins/esc-visual-builder/tests/selection-skeleton.portable.test.php
+          node --test source-php/wp-content/plugins/esc-visual-builder/tests/loading-lifecycle.test.cjs
+          php source-php/wp-content/plugins/esc-visual-builder/tests/seasonal-settings-batch.php
+          php source-php/wp-content/plugins/esc-visual-builder/tests/seasonal-scheduler.test.php
+          php source-php/wp-content/plugins/esc-visual-builder/tests/entrypoint-includes.test.php
+          php source-php/wp-content/plugins/esc-visual-builder/tests/items-and-sections.test.php
+          php -l source-php/wp-content/plugins/github-trigger/tests/build-status-portable.test.php
+          php source-php/wp-content/plugins/github-trigger/tests/build-status-portable.test.php
+          test "$(cat source-php/muavang-unzip-v2.ready)" = 'MUAVANG_ASTRO_UNZIP_PROTOCOL=2'
+          python3 -m py_compile scripts/muavang-php-live-release.py
+      - name: Release only MUAVANG WordPress PHP files with protected FTPS
+        shell: bash
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          python3 scripts/muavang-php-live-release.py
+
+      - name: Prepare browser automation
+        run: |
+          mkdir -p evidence
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+          npx playwright install chromium
+
+      - name: Wait for WordPress REST connectivity before requesting a fresh build
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          const url='https://admin.muavang.ap.vn/wp-json/wp/v2/pages?status=publish&per_page=1&_fields=id';
+          let ok=false;
+          for(let i=0;i<10;i++){try{const r=await fetch(url,{signal:AbortSignal.timeout(10000)});assert.equal(r.status,200);assert.ok(Array.isArray(await r.json()));ok=true;break}catch(e){console.log('WP_REST_RETRY',i+1,e.cause?.code||e.name);await new Promise(r=>setTimeout(r,5000))}}
+          assert.ok(ok,'WordPress REST connectivity unavailable');
+          JS
+      - name: Recheck no active production build immediately before native trigger
+        run: |
+          python3 - <<'PY'
+          import json, os, datetime, urllib.request
+          url="https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/workflows/muavang-production-deploy.yml/runs?per_page=20"
+          req=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
+          with urllib.request.urlopen(req,timeout=20) as r: runs=json.load(r)["workflow_runs"]
+          assert not any(x["status"]!="completed" for x in runs),"Production build already active"
+          with open(os.environ["GITHUB_ENV"],"a") as f: f.write("MV_BUILD_START="+datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")+"\n")
+          PY
+      - name: Trigger native WordPress Build Website (with native lock)
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+          CODE_ONLY_REBUILD: '1'
+        run: node scripts/muavang-original-home-trigger-build.cjs
+      - name: Await real production build
+        run: |
+          python3 - <<'PY'
+          import os, json, time, urllib.request
+          url="https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/workflows/muavang-production-deploy.yml/runs?event=repository_dispatch&per_page=20"
+          for i in range(140):
+              req=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
+              with urllib.request.urlopen(req,timeout=20) as r: runs=json.load(r)["workflow_runs"]
+              matching=[x for x in runs if x["created_at"]>=os.environ["MV_BUILD_START"]]
+              if matching:
+                  assert len(matching)==1,"Ambiguous native build"
+                  run=matching[0]
+                  if run["status"]=="completed":
+                      assert run["conclusion"]=="success","Native build failed"
+                      print("MUAVANG_NATIVE_FULL_BUILD_PASS="+str(run["id"]))
+                      with open(os.environ["GITHUB_ENV"],"a") as f: f.write("MV_PROD_RUN="+str(run["id"])+"\n")
+                      break
+              time.sleep(8)
+          else: raise RuntimeError("Production build did not finish in time")
+          PY
+
+      - name: Confirm production deployed the exact tested source
+        run: |
+          python3 - <<'PY'
+          import io,json,os,urllib.request,zipfile,re
+          rid=os.environ['MV_PROD_RUN']
+          expected=os.environ['EXPECTED_SOURCE']
+          req=urllib.request.Request('https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/runs/'+rid+'/logs',headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json'})
+          with urllib.request.urlopen(req,timeout=60) as r: data=r.read()
+          z=zipfile.ZipFile(io.BytesIO(data))
+          found=set()
+          for name in z.namelist():
+              if name.endswith('.txt'):
+                  raw=z.read(name).decode('utf-8','replace')
+                  found.update(re.findall(r'MUAVANG_DEPLOY_COMMIT:\s*([0-9a-f]{40})',raw))
+          assert found=={expected},'Production source provenance mismatch'
+          print('PRODUCTION_SOURCE_VERIFIED',expected,rid)
+          open('evidence/deployed-source.json','w').write(json.dumps({'sha':expected,'run':rid}))
+          PY
+
+      - name: Verify actual native Builder in both languages and device views
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/muavang-builder-toolbar-hint-qa.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: builder-toolbar-hint-evidence
+          path: evidence/
+          retention-days: 14
