@@ -1,0 +1,68 @@
+name: Mua Vang Footer asset read-only diagnostic
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-footer-asset-diagnostic.yml']
+permissions:
+  contents: read
+concurrency:
+  group: muavang-original-home-cms
+  cancel-in-progress: false
+jobs:
+  diagnostic:
+    if: github.repository == 'ngocnhanvo/muavangcom-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - name: Prepare browser
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Check actual Footer asset in Builder without changing data
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright');
+          (async()=>{
+            const admin='https://admin.muavang.ap.vn';
+            const browser=await chromium.launch({headless:true});
+            try{
+              const page=await browser.newPage({viewport:{width:1440,height:980}});
+              await page.goto(admin+'/wp-login.php',{waitUntil:'commit'});
+              await page.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);
+              await page.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);
+              await page.locator('#wp-submit').click({noWaitAfter:true});
+              await page.waitForURL(u=>u.origin===admin&&u.pathname.includes('/wp-admin/'),{timeout:90000});
+              for(const [lang,id] of [['vi',82993],['en',83142]]){
+                await page.goto(admin+'/wp-admin/edit.php?post_type=page&page=esc-visual-builder&esc_vb_page='+id,{waitUntil:'commit'});
+                await page.locator('#esc-vb-page').waitFor({state:'visible',timeout:90000});
+                const frame=page.frameLocator('#esc-vb-frame');
+                const assets=frame.locator('#footer-contact [data-esc-vb-footer-asset-row]');
+                await assets.first().waitFor({state:'attached',timeout:90000});
+                const rows=await assets.evaluateAll(nodes=>nodes.map(el=>({row:Number(el.getAttribute('data-esc-vb-footer-asset-row')),table:el.getAttribute('data-esc-vb-footer-asset-table'),version:el.getAttribute('data-esc-vb-footer-asset-version'),state:el.getAttribute('data-esc-vb-region-state'),registration:/0311536347|ĐKKD|business registration/i.test(el.textContent||'')})));
+                const check=await page.evaluate(async({id,rows})=>{
+                  const ticket=await window.escVBGetTicket(false);
+                  const scripts=[...document.scripts].map(s=>s.textContent||'');
+                  const cfg=scripts.find(s=>s.includes('esc-builder/v1/footer-asset')&&s.includes('nonce'));
+                  const nonce=cfg?.match(/"nonce"\s*:\s*"([^"]+)"/)?.[1]||window.wpApiSettings?.nonce||'';
+                  const call=async(route,body,authed)=>{
+                    const r=await fetch('/wp-json/esc-builder/v1/'+route,{method:'POST',credentials:authed?'same-origin':'omit',cache:'no-store',headers:{'Content-Type':'application/json',...(authed?{'X-WP-Nonce':nonce}:{})},body:JSON.stringify({...body,page_id:id,ticket})});
+                    const d=await r.json().catch(()=>({}));
+                    return {status:r.status,code:d.code||null,assets:d.shared_regions?.footer_assets_editable,info:d.shared_regions?.footer_info_editable,source:d.source_kind||null,table:d.table_id||null,row:d.row_index??null,registration:/0311536347/.test(String(d.value||'')+String(d.label||''))};
+                  };
+                  const verify=await call('verify',{},false);
+                  const target=rows.find(r=>r.registration)||rows[0];
+                  const read=await call('footer-asset',{row_index:target.row,table_id:target.table,expected_version:target.version},true);
+                  return {nonceFound:!!nonce,verify,read};
+                },{id,rows});
+                const target=rows.find(r=>r.registration)||rows[0];
+                const native=await browser.newPage({storageState:await page.context().storageState()});
+                const nativePage=await native.goto(admin+'/wp-admin/admin.php?page=tablepress&action=edit&table_id='+encodeURIComponent(target.table),{waitUntil:'domcontentloaded',timeout:60000});
+                const nativeResult={status:nativePage.status(),editor:await native.locator('#tablepress-table-information-section').count(),table:target.table};
+                await native.close();
+                console.log('FOOTER_DIAGNOSTIC',JSON.stringify({lang,rows:rows.map(({version,...r})=>({...r,versionValid:/^[a-f0-9]{64}$/.test(version||'')})),check,nativeResult}));
+              }
+            }finally{await browser.close()}
+          })().catch(e=>{console.error('DIAGNOSTIC_FAILED',e.name);process.exitCode=1});
+          JS
