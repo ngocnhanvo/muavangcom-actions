@@ -1,0 +1,37 @@
+# Mùa Vàng
+
+> Website của Công ty Cổ phần Giống Cây Trồng Mùa Vàng, cung cấp thông tin về hạt giống, sản phẩm, dịch vụ và kiến thức nông nghiệp. Nội dung có hai ngôn ngữ: tiếng Việt và tiếng Anh.
+
+## Tiếng Việt
+
+- [Trang chủ](https://muavang.ap.vn/): Giới thiệu các sản phẩm hạt giống và dịch vụ nông nghiệp.
+- [Giới thiệu](https://muavang.ap.vn/gioi-thieu/): Thông tin công ty, sứ mệnh, giá trị và quá trình phát triển.
+- [Sản phẩm](https://muavang.ap.vn/san-pham): Danh mục hạt giống, phân bón và sản phẩm nông nghiệp.
+- [Danh mục hạt giống](https://muavang.ap.vn/san-pham/danh-muc-hat-giong): Các nhóm giống cây trồng.
+- [Danh mục sản phẩm](https://muavang.ap.vn/san-pham/danh-muc-san-pham): Các nhóm vật tư và sản phẩm nông nghiệp.
+- [Dịch vụ](https://muavang.ap.vn/dich-vu/): Tư vấn khoa học, sách nông nghiệp, truyền thông khuyến nông và chăm sóc cây cảnh.
+- [Tin tức](https://muavang.ap.vn/tin-tuc): Tin tức về giống cây trồng, sản phẩm và hoạt động nông nghiệp.
+- [Kiến thức nhà nông](https://muavang.ap.vn/kien-thuc-nha-nong): Thông tin, kiến thức canh tác.
+- [Việc làm](https://muavang.ap.vn/viec-lam): Thông tin tuyển dụng.
+- [Liên hệ](https://muavang.ap.vn/lien-he/): Kênh liên hệ công ty, tư vấn và phân phối.
+- [Quy định chung](https://muavang.ap.vn/chinh-sach-quy-dinh-chung/): Chính sách và quy định chung.
+- [Chính sách bảo mật](https://muavang.ap.vn/chinh-sach-bao-mat/): Chính sách bảo vệ thông tin.
+
+## English
+
+- [Home](https://muavang.ap.vn/home/): Seeds, agricultural products and services.
+- [About us](https://muavang.ap.vn/about-us/): Company profile, mission, core values and milestones.
+- [Products](https://muavang.ap.vn/products): Seeds, fertilizers and agricultural products.
+- [Seed portfolio](https://muavang.ap.vn/products/seed-portfolio): Crop seed categories.
+- [Input products](https://muavang.ap.vn/products/input-products): Agricultural input product categories.
+- [Services](https://muavang.ap.vn/services/): Agricultural science consulting, books, extension and ornamental plant care.
+- [News](https://muavang.ap.vn/news): News about crop varieties and agricultural activities.
+- [Farming knowledge](https://muavang.ap.vn/farming-knowledge): Cultivation information and farming knowledge.
+- [Careers](https://muavang.ap.vn/careers): Recruitment information.
+- [Contact](https://muavang.ap.vn/contact/): Company contact and support channels.
+- [Terms and conditions](https://muavang.ap.vn/terms-and-conditions/): General policies.
+- [Privacy policy](https://muavang.ap.vn/privacy-policy/): Information privacy policy.
+
+## Optional
+
+- [Sitemap](https://muavang.ap.vn/sitemap.xml): Danh sách URL công khai do WordPress quản lý.
