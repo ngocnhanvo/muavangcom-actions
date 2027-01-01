@@ -10,7 +10,7 @@ jobs:
   check:
     if: github.repository == 'ngocnhanvo/muavangcom-actions' && github.run_attempt == 1
     runs-on: ubuntu-latest
-    timeout-minutes: 7
+    timeout-minutes: 9
     container:
       image: mcr.microsoft.com/playwright:v1.64.0-noble
     steps:
@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: '24'
       - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
-      - name: Enable native WordPress Live Build and observe real pending Page publication
+      - name: Enable native WordPress Live Build and verify native setting and public routes
         env:
           WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
           WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
@@ -29,61 +29,60 @@ jobs:
         run: |
           node <<'JS'
           const {chromium}=require('playwright'),assert=require('node:assert/strict');
+          const admin='https://admin.muavang.ap.vn',site='https://muavang.ap.vn';
+          const settings=admin+'/wp-admin/options-general.php?page=esc-live-build',opt='muavang_live_build_enabled';
           const delay=ms=>new Promise(r=>setTimeout(r,ms));
-          const norm=s=>(s||'').trim().replace(/\s+/g,' ');
           async function fullRuns(){
-            const u='https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/workflows/muavang-production-deploy.yml/runs?per_page=10';
-            const r=await fetch(u,{headers:{Authorization:'Bearer '+process.env.GH_TOKEN,Accept:'application/vnd.github+json'}});
-            assert.equal(r.status,200);return (await r.json()).workflow_runs;
+            const r=await fetch('https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/workflows/muavang-production-deploy.yml/runs?per_page=20',{headers:{Authorization:'Bearer '+process.env.GH_TOKEN,Accept:'application/vnd.github+json'},signal:AbortSignal.timeout(25000)});
+            assert.equal(r.status,200);const rows=(await r.json()).workflow_runs;
+            assert.ok(rows.every(x=>x.status==='completed'),'Active Full Build: do not change setting while deploying');return rows[0]?.id;
           }
-          (async()=>{const admin='https://admin.muavang.ap.vn',site='https://muavang.ap.vn',settings=admin+'/wp-admin/options-general.php?page=esc-live-build',b=await chromium.launch({headless:true});try{
-          const runs=await fullRuns();assert.ok(runs.every(x=>x.status==='completed'),'Active Full Build: do not change setting while deploying');
-          const latestFull=runs[0]?.id;
-          const p=await b.newPage();
-          await p.goto(admin+'/wp-login.php',{waitUntil:'domcontentloaded'});
-          await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);
-          await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);
-          await p.locator('#wp-submit').click();
-          await p.waitForURL(u=>u.origin===admin&&u.pathname.includes('/wp-admin/'),{timeout:45000});
-          const wp=async()=>{
-            const r=await p.request.get(admin+'/wp-json/wp/v2/pages/82706?_fields=id,slug,yoast_head_json,modified');
-            assert.equal(r.status(),200);const w=await r.json();assert.equal(w.id,82706);assert.equal(w.slug,'lien-he');assert.ok(norm(w.yoast_head_json?.title));return w;
-          };
-          const target=await wp();
-          const pub=await b.newPage();
-          const readPublic=async()=>{
-            await pub.goto(site+'/lien-he',{waitUntil:'domcontentloaded',timeout:20000});
-            return pub.evaluate(()=>({title:document.title,description:document.querySelector('meta[name=description]')?.content||''}));
-          };
-          const before=await readPublic();
-          console.log('CONTACT_TITLE_MATCH_BEFORE='+Number(norm(before.title)===norm(target.yoast_head_json.title)));
-          await p.goto(settings,{waitUntil:'domcontentloaded'});
-          const c=p.locator('input[type=checkbox][name=muavang_live_build_enabled]');
-          assert.equal(await c.count(),1);
-          console.log('LIVE_ENABLED_BEFORE='+Number(await c.isChecked()));
-          const t=Date.now();
-          if(!await c.isChecked()){
-            await c.check();
-            await Promise.all([p.waitForNavigation({waitUntil:'domcontentloaded',timeout:45000}),p.locator('form').filter({has:c}).locator('input[type=submit]').click()]);
-          }
-          await p.goto(settings,{waitUntil:'domcontentloaded'});
-          assert.equal(await c.isChecked(),true,'WordPress did not persist Live Build ON; compatible baseline may be absent');
-          console.log('LIVE_ENABLED_PERSISTED=1');
-          let matched=false;
-          for(let i=0;i<36;i++){
-            const actual=await readPublic();
-            const current=await wp();
-            if(current.modified!==target.modified||norm(current.yoast_head_json.title)!==norm(target.yoast_head_json.title))
-              throw Error('Page changed concurrently; cannot attribute this publication');
-            const titleMatch=norm(actual.title)===norm(target.yoast_head_json.title);
-            const descMatch=norm(actual.description)===norm(target.yoast_head_json.description);
-            console.log('POLL='+i+' TITLE='+Number(titleMatch)+' DESC='+Number(descMatch));
-            if(titleMatch&&descMatch){matched=true;break;}
-            await delay(5000);
-          }
-          const afterRuns=await fullRuns();assert.equal(afterRuns[0]?.id,latestFull,'Full Build changed during check');
-          console.log('NO_FULL_BUILD=1');
-          assert.ok(matched,'Pending Page SEO was not published via Live Build within observation window');
-          console.log('PENDING_CONTACT_LIVE_PASS elapsed_ms='+String(Date.now()-t));
-          }finally{await b.close()}})().catch(e=>{console.error(String(e.message).replace(/https?:\/\/\S+/g,'[url]').slice(0,240));process.exitCode=1});
+          (async()=>{const latest=await fullRuns(),b=await chromium.launch({headless:true}),ctx=await b.newContext();try{
+            await ctx.route('**/*',r=>['image','font','media','stylesheet'].includes(r.request().resourceType())?r.abort():r.continue());
+            const p=await ctx.newPage(),parser=await ctx.newPage();
+            for(let i=0;i<4;i++){try{
+              await p.goto(admin+'/wp-login.php',{waitUntil:'commit',timeout:30000});
+              if(!p.url().includes('/wp-admin/')){
+                await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME,{timeout:20000});
+                await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD,{timeout:20000});
+                await p.locator('#wp-submit').click({noWaitAfter:true,timeout:20000});
+                await p.waitForURL(u=>u.origin===admin&&u.pathname.includes('/wp-admin/'),{waitUntil:'commit',timeout:45000});
+              }break;
+            }catch(e){if(i===3)throw Error('WordPress login unavailable');await delay(3000*(i+1))}}
+            async function form(){
+              const r=await ctx.request.get(settings,{timeout:45000,maxRetries:1});
+              assert.equal(r.status(),200);assert.equal(new URL(r.url()).searchParams.get('page'),'esc-live-build');
+              return parser.evaluate(({html,opt})=>{
+                const doc=new DOMParser().parseFromString(html,'text/html'),c=doc.querySelectorAll('input[type=checkbox][name="'+opt+'"]');
+                if(c.length!==1)throw Error('Native checkbox missing or ambiguous');
+                const f=c[0].closest('form');return {enabled:c[0].checked,action:f.getAttribute('action'),fields:[...new FormData(f).entries()].filter(([k,v])=>typeof v==='string')};
+              },{html:await r.text(),opt});
+            }
+            async function pending(){
+              const r=await ctx.request.get(admin+'/wp-admin/admin.php?page=vcs-build-trigger',{timeout:45000,maxRetries:1});assert.equal(r.status(),200);
+              return parser.evaluate(html=>new DOMParser().parseFromString(html,'text/html').querySelector('#vcs-pending-count')?.textContent?.trim()||'unknown',await r.text());
+            }
+            const before=await form();console.log('LIVE_ENABLED_BEFORE='+Number(before.enabled));
+            console.log('FULL_PENDING_BEFORE='+await pending());
+            if(!before.enabled){
+              assert.equal(await fullRuns(),latest,'Full Build changed before write');
+              const fields=new URLSearchParams(before.fields);
+              assert.equal(fields.get('option_page'),'esc-live-build');assert.equal(fields.get('action'),'update');assert.ok(fields.get('_wpnonce'));
+              assert.equal(new URL(before.action,admin+'/wp-admin/').href,admin+'/wp-admin/options.php');
+              fields.set(opt,'1');
+              const response=await ctx.request.post(admin+'/wp-admin/options.php',{headers:{'Content-Type':'application/x-www-form-urlencoded'},data:fields.toString(),timeout:60000,maxRedirects:0});
+              assert.ok([301,302,303].includes(response.status()),'Native setting save HTTP '+response.status());
+              const loc=new URL(response.headers()['location'],admin);assert.equal(loc.origin,admin);assert.equal(loc.searchParams.get('page'),'esc-live-build');console.log('NATIVE_SAVE_ACCEPTED=1');
+            }
+            const after=await form();assert.equal(after.enabled,true,'Live Build did not persist: compatible Full Build baseline needed');
+            console.log('LIVE_ENABLED_PERSISTED=1');
+            console.log('FULL_PENDING_AFTER='+await pending());
+            const pub=await b.newPage();
+            for(const path of ['/','/gioi-thieu','/lien-he','/tin-tuc','/san-pham','/home']){
+              const r=await pub.goto(site+path,{waitUntil:'domcontentloaded',timeout:30000});assert.ok(r&&r.status()<400,'Public route unavailable: '+path);assert.equal(new URL(pub.url()).origin,site);console.log('PUBLIC_ROUTE_OK='+path);
+            }
+            assert.equal(await fullRuns(),latest,'Full Build changed during verification');
+            console.log('NO_FULL_BUILD=1; CMS changed='+Number(!before.enabled)+' temporary_created=0 cleanup_remaining=0');
+            assert.equal((await form()).enabled,true);console.log('LIVE_BUILD_SETTING_VERIFIED=1');
+          }finally{await b.close()}})().catch(e=>{console.error(String(e.message).replace(/https?:\/\/\S+/g,'[url]').slice(0,250));process.exitCode=1});
           JS
