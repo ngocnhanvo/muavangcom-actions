@@ -1,0 +1,37 @@
+name: Mua Vang Info locale inventory
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-info-locale-inventory.yml']
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Inspect native Info records and English Footer
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict');
+          const admin='https://admin.muavang.ap.vn';
+          (async()=>{const b=await chromium.launch();try{
+            const ctx=await b.newContext(),p=await ctx.newPage();
+            await p.goto(admin+'/wp-login.php',{waitUntil:'domcontentloaded'});await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);await p.locator('#wp-submit').click({noWaitAfter:true});await p.waitForURL(u=>u.origin===admin&&u.pathname.includes('/wp-admin/'),{timeout:90000,waitUntil:'commit'});
+            const nonce=(await (await ctx.request.get(admin+'/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();assert(/^[a-zA-Z0-9]{10}$/.test(nonce));
+            const get=async route=>{const r=await ctx.request.get(admin+'/wp-json/'+route,{headers:{'X-WP-Nonce':nonce},maxRetries:2});assert(r.ok(),route+' HTTP '+r.status());return await r.json()};
+            const type=await get('wp/v2/types/thong-tin-chung?context=edit');console.log('INFO_TYPE',JSON.stringify({rest_base:type.rest_base,rest_namespace:type.rest_namespace}));
+            const typeRoute=(type.rest_namespace||'wp/v2')+'/'+type.rest_base;
+            const info=await get(typeRoute+'?context=edit&status=publish,draft,pending,private&per_page=100&_fields=id,slug,status,title,acf');
+            const publicKeys=['product_lang','origin_info_id','tencongty','domain','diachihcm','diachihanoi','emailhcm','emailhanoi','hotline','sodienthoaihcm','sodienthoaihanoi','faxhcm','faxhanoi','googlemaphcm','googlemaphanoi','facebook','twitter','tiktok','youtube','instagram','linkedin','zalo','link_bocongthuong','motaseo','logo','favicon','image','bocongthuong'];
+            for(const i of info){const fields={};for(const k of publicKeys){let v=i.acf?.[k];if(['logo','favicon','image','bocongthuong'].includes(k)&&v&&typeof v==='object')v={id:v.ID||v.id||null,url:v.url||null};fields[k]=v??null}console.log('INFO_RECORD',JSON.stringify({id:i.id,slug:i.slug,status:i.status,title:i.title?.raw,keys:Object.keys(i.acf||{}),fields}));}
+            const opts=await ctx.request.fetch(admin+'/wp-json/'+typeRoute,{method:'OPTIONS',headers:{'X-WP-Nonce':nonce}});const schema=await opts.json();console.log('INFO_ACF_SCHEMA',JSON.stringify(schema.schema?.properties?.acf?.properties||{}).slice(0,16000));
+            const footer=await get('tablepress/v1/table/pub_original_footer_vi');console.log('FOOTER_VI',JSON.stringify({component:footer.component,fields:footer.fields?.map(f=>f.key),items:footer.items}));
+            for(const path of ['/','/home']){const web=await b.newPage();await web.goto('https://muavang.ap.vn'+path,{waitUntil:'domcontentloaded',timeout:60000});console.log('PUBLIC_FOOTER',path,JSON.stringify({lang:await web.locator('html').getAttribute('lang'),text:(await web.locator('#footer-contact').innerText()).slice(0,1000)}));await web.close();}
+          }finally{await b.close()}})().catch(e=>{console.error('INVENTORY_FAILED',String(e.message).slice(0,300));process.exitCode=1});
+          JS
