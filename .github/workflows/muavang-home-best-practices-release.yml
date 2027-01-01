@@ -1,0 +1,197 @@
+name: Mua Vang homepage Best Practices release
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-home-best-practices-release.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: muavang-original-home-cms
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.repository == 'ngocnhanvo/muavangcom-actions' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      EXPECTED_SOURCE: 6ce0befc3a1e01d8fb747dd5b528441b6a9cd8f0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: main
+          fetch-depth: 2
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+          path: app
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - name: Verify exact preflight source
+        run: |
+          test "$(git -C app rev-parse HEAD)" = "$EXPECTED_SOURCE"
+      - name: Require passed responsive banner browser regression
+        run: |
+          python3 - <<'PY'
+          import os, json, time, urllib.request
+          url="https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/runs/53081428117"
+          for i in range(100):
+              req=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
+              with urllib.request.urlopen(req,timeout=20) as r: run=json.load(r)
+              if run["status"]=="completed":
+                  assert run["conclusion"]=="success","Browser regression failed; no deployment"
+                  break
+              time.sleep(8)
+          else: raise RuntimeError("Browser regression still pending; no deployment")
+          PY
+      - name: Prepare browser automation
+        run: |
+          mkdir -p evidence
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+          npx playwright install chromium
+      - name: Wait for WordPress REST connectivity before requesting a fresh build
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          const url='https://admin.muavang.ap.vn/wp-json/wp/v2/pages?status=publish&per_page=1&_fields=id';
+          let ok=false;
+          for(let i=0;i<10;i++){try{const r=await fetch(url,{signal:AbortSignal.timeout(10000)});assert.equal(r.status,200);assert.ok(Array.isArray(await r.json()));ok=true;break}catch(e){console.log('WP_REST_RETRY',i+1,e.cause?.code||e.name);await new Promise(r=>setTimeout(r,5000))}}
+          assert.ok(ok,'WordPress REST connectivity unavailable');
+          JS
+      - name: Recheck no active production build immediately before native trigger
+        run: |
+          python3 - <<'PY'
+          import json, os, datetime, urllib.request
+          url="https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/workflows/muavang-production-deploy.yml/runs?per_page=20"
+          req=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
+          with urllib.request.urlopen(req,timeout=20) as r: runs=json.load(r)["workflow_runs"]
+          assert not any(x["status"]!="completed" for x in runs),"Production build already active"
+          with open(os.environ["GITHUB_ENV"],"a") as f: f.write("MV_BUILD_START="+datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")+"\n")
+          PY
+      - name: Trigger native WordPress Build Website (with native lock)
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+          CODE_ONLY_REBUILD: '1'
+        run: node scripts/muavang-original-home-trigger-build.cjs
+      - name: Await real production build
+        run: |
+          python3 - <<'PY'
+          import os, json, time, urllib.request
+          url="https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/workflows/muavang-production-deploy.yml/runs?event=repository_dispatch&per_page=20"
+          for i in range(140):
+              req=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
+              with urllib.request.urlopen(req,timeout=20) as r: runs=json.load(r)["workflow_runs"]
+              matching=[x for x in runs if x["created_at"]>=os.environ["MV_BUILD_START"]]
+              if matching:
+                  assert len(matching)==1,"Ambiguous native build"
+                  run=matching[0]
+                  if run["status"]=="completed":
+                      assert run["conclusion"]=="success","Native build failed"
+                      print("MUAVANG_NATIVE_FULL_BUILD_PASS="+str(run["id"]))
+                      with open(os.environ["GITHUB_ENV"],"a") as f: f.write("MV_PROD_RUN="+str(run["id"])+"\n")
+                      break
+              time.sleep(8)
+          else: raise RuntimeError("Production build did not finish in time")
+          PY
+
+      - name: Confirm production deployed the exact tested source
+        run: |
+          python3 - <<'PY'
+          import io,json,os,urllib.request,zipfile,re
+          rid=os.environ['MV_PROD_RUN']
+          expected=os.environ['EXPECTED_SOURCE']
+          req=urllib.request.Request('https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/runs/'+rid+'/logs',headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json'})
+          with urllib.request.urlopen(req,timeout=60) as r: data=r.read()
+          z=zipfile.ZipFile(io.BytesIO(data))
+          found=set()
+          for name in z.namelist():
+              if name.endswith('.txt'):
+                  raw=z.read(name).decode('utf-8','replace')
+                  found.update(re.findall(r'MUAVANG_DEPLOY_COMMIT:\s*([0-9a-f]{40})',raw))
+          assert found=={expected},'Production source provenance mismatch'
+          print('PRODUCTION_SOURCE_VERIFIED',expected,rid)
+          open('evidence/deployed-source.json','w').write(json.dumps({'sha':expected,'run':rid}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: muavang-banner-production-provenance
+          path: evidence/
+          retention-days: 14
+  audit:
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0 lighthouse@13.9.1
+      - name: Confirm real responsive banner geometry
+        run: |
+          mkdir -p evidence
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {chromium} from 'playwright';
+          const browser=await chromium.launch({args:['--no-sandbox']});
+          for(const [lang,path] of [['vi','/'],['en','/home']]){
+            for(const width of [320,390,412,1440]){
+              const page=await browser.newPage({viewport:{width,height:900},deviceScaleFactor:width<640?2:1});
+              await page.goto('https://muavang.ap.vn'+path,{waitUntil:'domcontentloaded'});
+              const slider=page.locator('[data-mv-jssor="ready"]:visible').first();
+              await slider.waitFor({timeout:30000});
+              await slider.hover();
+              await page.waitForFunction(()=>[...document.querySelectorAll('[data-mv-jssor="ready"] .mv-jssor-stage img[u=image]')].some(i=>i.naturalWidth>0&&i.getBoundingClientRect().width>0));
+              const result=await slider.evaluate(s=>{
+                const b=s.getBoundingClientRect();
+                return [...s.querySelectorAll('.mv-jssor-stage img[u=image]')].filter(i=>i.naturalWidth>0&&i.getBoundingClientRect().width>0).map(i=>{
+                  const r=i.getBoundingClientRect(),style=getComputedStyle(i);return {fit:style.objectFit,position:style.objectPosition,width:r.width,height:r.height,bw:b.width,bh:b.height,src:i.currentSrc,nw:i.naturalWidth,nh:i.naturalHeight};
+                });
+              });
+              console.log('LIVE_GEOMETRY',lang,width,JSON.stringify(result));
+              assert.ok(result.length>0);
+              for(const i of result){assert.equal(i.fit,'cover');assert.equal(i.position,'50% 50%');assert.ok(Math.abs(i.width-i.bw)<=2&&Math.abs(i.height-i.bh)<=2);}
+              await slider.screenshot({path:'evidence/'+lang+'-'+width+'.png'});
+              await page.close();
+            }
+          }
+          await browser.close();
+          JS
+      - name: Audit live homepage on mobile
+        run: |
+          mkdir -p evidence
+          export CHROME_PATH=$(node -e "console.log(require('playwright').chromium.executablePath())")
+          for lang in vi en; do
+            url=https://muavang.ap.vn/
+            if [ "$lang" = en ]; then url=https://muavang.ap.vn/home; fi
+            echo "AUDIT_URL $url"
+            npx --no-install lighthouse "$url" --only-categories=best-practices --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" --output=json --output-path="evidence/$lang.json" --quiet
+          done
+          node - <<'JS'
+          const fs=require('fs');const assert=require('node:assert/strict');
+          let failures=0;
+          for(const lang of ['vi','en']){
+            const r=JSON.parse(fs.readFileSync('evidence/'+lang+'.json'));
+            console.log('AUDIT',lang,r.finalDisplayedUrl,r.categories['best-practices'].score);
+            for(const key of ['image-aspect-ratio','image-size-responsive']) if(r.audits[key]?.score!==1) {console.error('TARGET_FAIL',lang,key);failures++}
+            if(r.categories['best-practices'].score!==1) failures++;
+            for(const a of Object.values(r.audits)) if(a.score!==null&&a.score<1) console.log(JSON.stringify({id:a.id,score:a.score,title:a.title,displayValue:a.displayValue,details:a.details}));
+          }
+          assert.equal(failures,0,'Mobile Best Practices regression');
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mv-home-best-practices
+          path: evidence
+          retention-days: 7
