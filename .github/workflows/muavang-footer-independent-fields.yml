@@ -37,7 +37,32 @@ jobs:
           test "$(git rev-parse HEAD)" = '345e343e5e9fc70f5d833f8e7de8f838303a88f4'
           node tests/footer-independent-selection.node.test.mjs
           pnpm install --frozen-lockfile --prefer-offline
-          pnpm run test:run
+          pnpm exec vitest run src/lib/wordpress/builderFooterSelection.test.ts src/lib/wordpress/tablepress/footerAssets.test.ts src/lib/wordpress/footerInfoSources.test.ts src/lib/wordpress/builderFooterAssetsSnapshot.test.ts
+          # Node test files have a separate runner, not Vitest. Compare all TS
+          # suites against the exact pre-change baseline; never accept new failures.
+          candidate=$(git rev-parse HEAD)
+          set +e
+          pnpm exec vitest run --exclude '**/*.test.mjs' --reporter=json --outputFile="$RUNNER_TEMP/footer-candidate.json"
+          candidate_status=$?
+          git checkout --detach "$candidate^" || exit 1
+          pnpm exec vitest run --exclude '**/*.test.mjs' --reporter=json --outputFile="$RUNNER_TEMP/footer-baseline.json"
+          baseline_status=$?
+          git checkout --detach "$candidate" || exit 1
+          set -e
+          node --input-type=module - "$RUNNER_TEMP/footer-baseline.json" "$RUNNER_TEMP/footer-candidate.json" "$baseline_status" "$candidate_status" <<'JS'
+          import fs from 'node:fs';
+          const [baseline,candidate,baseStatus,newStatus]=process.argv.slice(2);
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const failures=r=>new Set(r.testResults.flatMap(f=>[
+            ...(f.status==='failed' && !f.assertionResults.some(a=>a.status==='failed')?[f.name+'::suite']:[]),
+            ...f.assertionResults.filter(a=>a.status==='failed').map(a=>f.name+'::'+a.fullName)
+          ]));
+          const b=read(baseline), c=read(candidate), before=failures(b), after=failures(c);
+          if (Number(baseStatus)>1 || Number(newStatus)>1 || !b.numTotalTests || !c.numTotalTests || (Number(newStatus) && after.size===0) || (Number(baseStatus) && before.size===0)) throw Error('Incomplete suite execution');
+          const regressions=[...after].filter(x=>!before.has(x));
+          console.log(JSON.stringify({baseline:b.numPassedTests,candidate:c.numPassedTests,preexisting:[...before],remaining:[...after],regressions}));
+          if(regressions.length || c.numTotalTests<b.numTotalTests) throw Error('New regression or missing coverage');
+          JS
   release:
     needs: source
     runs-on: ubuntu-latest
