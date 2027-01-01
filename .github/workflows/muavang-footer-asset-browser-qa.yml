@@ -1,0 +1,79 @@
+name: Mua Vang Footer real browser acceptance
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-footer-asset-browser-qa.yml']
+permissions:
+  contents: read
+concurrency:
+  group: muavang-wp-php-release
+  cancel-in-progress: false
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Real Footer selection and draft cancellation (no CMS writes)
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          (async()=>{
+            const admin='https://admin.muavang.ap.vn';
+            const browser=await chromium.launch({headless:true});
+            try{
+              const page=await browser.newPage({viewport:{width:1440,height:980}});
+              await page.goto(admin+'/wp-login.php',{waitUntil:'commit'});
+              await page.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);
+              await page.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);
+              await page.locator('#wp-submit').click({noWaitAfter:true});
+              await page.waitForURL(u=>u.origin===admin&&u.pathname.includes('/wp-admin/'),{timeout:90000});
+              for(const [lang,id] of [['vi',82993],['en',83142]]){
+                await page.goto(admin+'/wp-admin/edit.php?post_type=page&page=esc-visual-builder&esc_vb_page='+id+'&esc_vb_view=desktop',{waitUntil:'commit'});
+                await page.locator('#esc-vb-page').waitFor({state:'visible',timeout:90000});
+                assert.equal(await page.locator('#esc-vb-page').inputValue(),String(id));
+                await page.waitForFunction(()=>typeof window.escVBGetTicket==='function',{},{timeout:60000});
+                const verify=await page.evaluate(async(id)=>{
+                  const ticket=await window.escVBGetTicket(false);
+                  const r=await fetch('/wp-json/esc-builder/v1/verify',{method:'POST',credentials:'omit',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({page_id:id,ticket})});
+                  const d=await r.json();
+                  return {status:r.status,editable:d.shared_regions?.footer_assets_editable,version:!!/^[a-f0-9]{64}$/.test(d.shared_regions?.footer_assets_snapshot?.version||''),table:d.shared_regions?.footer_assets_snapshot?.table?.id||null};
+                },id);
+                console.log('FOOTER_VERIFY',lang,JSON.stringify(verify));
+                assert.equal(verify.status,200);assert.equal(verify.editable,true);assert.equal(verify.version,true);
+                const frame=page.frameLocator('#esc-vb-frame');
+                const rows=frame.locator('[data-esc-vb-footer-asset-row]');
+                await rows.first().waitFor({state:'attached',timeout:60000});
+                const registration=rows.filter({hasText:'0311536347'}).first();
+                const target=lang==='vi'?registration:(await registration.count()?registration:rows.first());
+                await target.waitFor({state:'visible',timeout:30000});
+                assert.equal(await target.getAttribute('data-esc-vb-region-state'),'editable');
+                assert.match(await target.getAttribute('data-esc-vb-footer-asset-version'),/^[a-f0-9]{64}$/);
+                await target.scrollIntoViewIfNeeded();
+                await target.click({timeout:15000});
+                const panel=page.locator('#esc-vb-footer-assets-editor');
+                await panel.waitFor({state:'visible',timeout:30000});
+                const field=panel.locator('#esc-vb-footer-asset-field');
+                await field.selectOption('value',{timeout:30000});
+                const value=panel.locator('#esc-vb-footer-asset-value');
+                const original=await value.inputValue();
+                if(lang==='vi')assert.match(original,/0311536347/);
+                const save=panel.getByRole('button',{name:'Lưu ESC Table',exact:true});
+                assert.equal(await save.isEnabled(),false);
+                await value.fill(original+' QA draft');
+                assert.equal(await save.isEnabled(),true);
+                await panel.getByRole('button',{name:'Hủy thay đổi',exact:true}).click();
+                assert.equal(await value.inputValue(),original);
+                assert.equal(await save.isEnabled(),false);
+                console.log('FOOTER_ASSET_SELECT_CANCEL_PASS',lang,'NO_CMS_WRITE=true');
+              }
+              const denied=await page.request.post(admin+'/wp-json/esc-builder/v1/verify',{data:{page_id:82993,ticket:'bad'}});
+              assert.equal(denied.status(),403);
+            }finally{await browser.close()}
+          })().catch(e=>{console.error('FOOTER_QA_FAILED',String(e.message).slice(0,250));process.exitCode=1});
+          JS
