@@ -37,6 +37,14 @@ const origin='https://admin.muavang.ap.vn';
   const report=[];
   for(const spec of specs){
     let table=await retrieve(spec.id);
+    if(process.env.MV_FOOTER_DIAG==='1'){
+      assert(table,'current native Footer unavailable');
+      const prior=JSON.parse(fs.readFileSync('prior-footer/'+spec.id+'-before.json','utf8'));
+      const changed=Object.keys({...prior.options,...table.options}).filter(k=>JSON.stringify(prior.options[k])!==JSON.stringify(table.options[k]));
+      console.log('FOOTER_OPTION_DIFF',JSON.stringify(changed.map(k=>({key:k,before:prior.options[k],after:table.options[k]}))));
+      console.log('FOOTER_DATA_STATE',JSON.stringify({dataMatches:JSON.stringify(table.data)===JSON.stringify(spec.data),visibility:table.visibility,priorVisibility:prior.visibility}));
+      fs.writeFileSync('evidence/'+spec.id+'-current.json',JSON.stringify(table,null,2));return;
+    }
     if(split){
       assert(table&&existingId,'Refuse migration if existing Footer cannot be exported');
       fs.writeFileSync('evidence/'+spec.id+'-before.json',JSON.stringify(table,null,2));
