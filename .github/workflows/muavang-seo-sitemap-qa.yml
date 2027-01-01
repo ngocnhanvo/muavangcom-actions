@@ -1,0 +1,39 @@
+name: MuaVang WordPress sitemap fixture QA (NO DEPLOY)
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/muavang-seo-sitemap-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mv-wp-sitemap-fixture
+  cancel-in-progress: false
+jobs:
+  native-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-php
+          ref: 7e7852191c77579aac4a1054672ec6a57047bdb7
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: source-php
+          persist-credentials: false
+      - name: Confirm fixture detects the prior sitemap defect
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "PHP_SHA=$(git -C source-php rev-parse HEAD)"
+          set +e
+          php harness/mv-seo-sitemap-20270101/native-contract.php source-php/wp-content/mu-plugins/esc-seo-files.php 2>&1 | tee /tmp/sitemap-red.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          test "$rc" = 42
+          grep -F 'actual=["\/"]' /tmp/sitemap-red.log
+          echo SITEMAP_RED_REPRODUCED
