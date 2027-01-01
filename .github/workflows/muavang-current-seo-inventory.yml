@@ -1,0 +1,76 @@
+name: Mua Vang current SEO inventory (read only)
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-current-seo-inventory.yml']
+permissions:
+  contents: read
+concurrency:
+  group: muavang-seo-inventory
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container: mcr.microsoft.com/playwright:v1.64.0-noble
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Inventory actual published records and frontend metadata without edits
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
+          const admin='https://admin.muavang.ap.vn',site='https://muavang.ap.vn';
+          const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+          async function pool(items,fn,n=4){const out=Array(items.length);let i=0;await Promise.all(Array.from({length:Math.min(n,items.length)},async()=>{for(;;){const k=i++;if(k>=items.length)return;try{out[k]=await fn(items[k])}catch(e){out[k]={id:items[k].id,slug:items[k].slug,kind:items[k].kind,error:String(e.message).slice(0,150)}}}}));return out}
+          (async()=>{const b=await chromium.launch();try{
+          const ctx=await b.newContext(),p=await ctx.newPage(),parser=await b.newPage();
+          await ctx.route('**/*',r=>['image','font','media','stylesheet'].includes(r.request().resourceType())?r.abort():r.continue());
+          await p.goto(admin+'/wp-login.php',{waitUntil:'domcontentloaded'});await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);await p.locator('#wp-submit').click();await p.waitForURL(u=>u.origin===admin&&u.pathname.includes('/wp-admin/'),{timeout:90000});
+          const nonce=(await(await ctx.request.get(admin+'/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();assert.match(nonce,/^[a-f0-9]{10}$/i);const headers={'X-WP-Nonce':nonce};
+          async function get(url,opts={}){for(let i=0;i<3;i++){try{const r=await ctx.request.get(url,{timeout:30000,maxRetries:1,...opts});if([429,502,503,504].includes(r.status()))throw Error('HTTP '+r.status());return r}catch(e){if(i===2)throw e;await sleep(800*(i+1))}}}
+          async function all(path){let rows=[],pages=1;for(let i=1;i<=pages;i++){const r=await get(admin+'/wp-json/'+path+'&per_page=100&page='+i,{headers});assert.equal(r.status(),200,path);pages=Number(r.headers()['x-wp-totalpages']||1);const v=await r.json();assert.ok(Array.isArray(v));rows.push(...v)}return rows}
+          const fields='id,slug,title,acf,yoast_head_json,parent,categories';
+          const [pages,posts,terms,products,pcats]=await Promise.all([
+          all('wp/v2/pages?context=edit&status=publish&_fields='+fields),
+          all('wp/v2/posts?context=edit&status=publish&_fields='+fields),
+          all('wp/v2/categories?context=edit&hide_empty=false&_fields=id,slug,name,parent,count,acf,yoast_head_json'),
+          all('wc/v3/products?status=publish&_fields=id,slug,name,categories'),
+          all('wc/v3/products/categories?hide_empty=false&_fields=id,slug,name,parent,count')]);
+          const custom=await get(admin+'/wp-json/astro/v1/get-product-categories',{headers});assert.equal(custom.status(),200);const flat=await custom.json();assert(Array.isArray(flat));
+          const lang=x=>x.acf?.product_lang?.value??x.acf?.product_lang??null;
+          function root(t,list){const seen=new Set;while(t?.parent&&!seen.has(t.id)){seen.add(t.id);t=list.find(x=>x.id===t.parent)}return t}
+          const rows=[
+          ...pages.map(x=>({kind:'page',id:x.id,slug:x.slug,lang:lang(x),key:x.acf?.key||null,action:x.acf?.action||null,expected:x.yoast_head_json?.title??null,expectedDesc:x.yoast_head_json?.description??null,path:x.slug==='trang-chu'?'/':'/'+x.slug})),
+          ...posts.map(x=>({kind:'post',id:x.id,slug:x.slug,lang:lang(x),expected:x.yoast_head_json?.title??null,expectedDesc:x.yoast_head_json?.description??null,path:'/'+x.slug})),
+          ...products.map(x=>({kind:'product',id:x.id,slug:x.slug,root:root(pcats.find(y=>y.id===x.categories?.[0]?.id),pcats)?.slug,path:'/'+(root(pcats.find(y=>y.id===x.categories?.[0]?.id),pcats)?.slug||'san-pham')+'/'+x.slug})),
+          ...pcats.map(x=>{const r=root(x,pcats),c=flat.find(y=>y.id===x.id);return {kind:'product_category',id:x.id,slug:x.slug,parent:x.parent,count:x.count,root:r?.slug,expected:c?.seoTitle??null,expectedDesc:c?.seoDescription??null,path:['san-pham','products'].includes(r?.slug)?'/'+r.slug+(r.id===x.id?'':'/'+x.slug):null}}),
+          ...terms.map(x=>({kind:'post_category',id:x.id,slug:x.slug,parent:x.parent,count:x.count,lang:lang(x),expected:x.yoast_head_json?.title??null,expectedDesc:x.yoast_head_json?.description??null,path:pages.some(y=>y.slug===x.slug)?'/'+x.slug:null}))];
+          // Read the actual native inputs, not just Yoast's rendered defaults. No edit POST or build.
+          const audited=await pool(rows,async x=>{
+            const term=x.kind.endsWith('_category');
+            const url=term?admin+'/wp-admin/term.php?taxonomy='+(x.kind==='product_category'?'product_cat':'category')+'&tag_ID='+x.id+'&post_type='+(x.kind==='product_category'?'product':'post'):admin+'/wp-admin/post.php?post='+x.id+'&action=edit';
+            const r=await get(url);let native=null;
+            if(r.ok())native=await parser.evaluate(({html,term})=>{const d=new DOMParser().parseFromString(html,'text/html');let t=d.querySelector(term?'[name=wpseo_title]':'[name=yoast_wpseo_title]'),m=d.querySelector(term?'[name=wpseo_desc]':'[name=yoast_wpseo_metadesc]');return {title:t?.value??null,description:m?.value??null}}, {html:await r.text(),term});
+            let pub=null;
+            if(x.path){const h=await get(site+x.path);pub=await parser.evaluate(({html,status,url})=>{const d=new DOMParser().parseFromString(html,'text/html');return {status,url,lang:d.documentElement.lang,title:d.title,description:d.querySelector('meta[name=description]')?.content??null,canonical:d.querySelector('link[rel=canonical]')?.href??null,robots:d.querySelector('meta[name=robots]')?.content??null}}, {html:await h.text(),status:h.status(),url:h.url()});}
+            return {...x,native,pub};
+          });
+          fs.mkdirSync('evidence',{recursive:true});fs.writeFileSync('evidence/current-seo.json',JSON.stringify(audited,null,2));
+          const populated=v=>typeof v==='string'&&v.trim().length>0;
+          for(const x of audited)console.log('SEO_ROW',JSON.stringify(x));
+          for(const kind of [...new Set(rows.map(x=>x.kind))]){const a=audited.filter(x=>x.kind===kind),native=a.filter(x=>populated(x.native?.title)&&populated(x.native?.description)),pub=a.filter(x=>x.path&&x.pub?.status===200&&populated(x.pub.title)&&populated(x.pub.description));console.log('SEO_TOTAL',JSON.stringify({kind,count:a.length,nativeBoth:native.length,nativeMissing:a.filter(x=>!native.includes(x)).map(x=>x.slug),publicRoutes:a.filter(x=>x.path).length,publicBoth:pub.length,publicMissing:a.filter(x=>x.path&&!pub.includes(x)).map(x=>x.slug),errors:a.filter(x=>x.error).map(x=>x.slug)}))}
+          console.log('SEO_INVENTORY_COMPLETE',audited.length);
+          }finally{await b.close()}})().catch(e=>{console.error('SEO_AUDIT_ERROR',String(e.message).slice(0,300));process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: current-seo-inventory
+          path: evidence/
+          retention-days: 14
