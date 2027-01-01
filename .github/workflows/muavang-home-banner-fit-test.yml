@@ -1,0 +1,85 @@
+name: Mua Vang banner image geometry regression
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-home-banner-fit-test.yml']
+permissions:
+  contents: read
+concurrency:
+  group: mv-home-banner-fit
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/muavangcom-astro
+          ref: 30bf9092c979e892519032f75388c510741c9318
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+          path: app
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Test real Jssor adapter at six screen sizes with landscape and portrait photos
+        run: |
+          mkdir -p evidence
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import {stripTypeScriptTypes} from 'node:module';
+          import {chromium} from 'playwright';
+          const adapter=stripTypeScriptTypes(fs.readFileSync('app/src/lib/ui/originalHomeJssor.ts','utf8'),{mode:'transform'});
+          const images=['https://muavang.ap.vn/images/pages/dsc9333-1755-768w.webp','https://muavang.ap.vn/images/pages/dsc2525-4852-2560w.webp'];
+          const browser=await chromium.launch({args:['--no-sandbox']});
+          let failures=0;
+          for(const width of [320,390,412,768,1440,1920]){
+            const page=await browser.newPage({viewport:{width,height:900},deviceScaleFactor:width<640?2:1});
+            // Real vendor and adapter; independent fixture with the exact photos reported by Lighthouse.
+            await page.route('https://fixture.invalid/**',async route=>{
+              const path=new URL(route.request().url()).pathname;
+              if(path==='/')return route.fulfill({contentType:'text/html',body:'<!doctype html><html><body style="margin:0"><div id="s" data-mv-original-slider="yes" style="position:relative;width:100%;aspect-ratio:1920/843;overflow:hidden"><div data-esc-builder-slide-host>'+images.map((url,i)=>'<figure data-home-slide data-mv-jssor-src="'+url+'"><img src="'+url+'" alt="banner '+i+'"></figure>').join('')+'</div><p data-slider-status></p></div><script type="module" src="/adapter.js"></script></body></html>'});
+              if(path==='/adapter.js')return route.fulfill({contentType:'application/javascript',body:adapter+'\nwindow.enhanceOriginalHomeSlider=enhanceOriginalHomeSlider; enhanceOriginalHomeSlider(document.getElementById("s"));'});
+              if(path.startsWith('/vendor/original-home/'))return route.fulfill({contentType:'application/javascript',body:fs.readFileSync('app/public'+path)});
+              return route.abort();
+            });
+            await page.goto('https://fixture.invalid/',{waitUntil:'domcontentloaded'});
+            await page.waitForSelector('#s[data-mv-jssor=ready]',{timeout:30000});
+            await page.locator('#s').hover();
+            await page.waitForFunction(()=>[...document.querySelectorAll('.mv-jssor-stage img')].some(i=>i.naturalWidth>0));
+            const results=await page.evaluate(()=>{
+              const stage=document.querySelector('#s');const s=stage.getBoundingClientRect();
+              return [...stage.querySelectorAll('.mv-jssor-stage img[u=image]')].filter(i=>i.naturalWidth>0).map(i=>{
+                const r=i.getBoundingClientRect(),st=getComputedStyle(i);
+                return {src:i.currentSrc,fit:st.objectFit,position:st.objectPosition,w:r.width,h:r.height,stageWidth:s.width,stageHeight:s.height,naturalWidth:i.naturalWidth,naturalHeight:i.naturalHeight};
+              });
+            });
+            console.log('GEOMETRY',width,JSON.stringify(results));
+            try {
+              assert.ok(results.length>0,'No real image decoded');
+              for(const row of results){
+                assert.equal(row.fit,'cover','Banner must use native aspect-preserving object-fit cover');
+                assert.ok(Math.abs(row.w-row.stageWidth)<=2 && Math.abs(row.h-row.stageHeight)<=2,'Image box must match actual slide, not oversized and clipped');
+                assert.equal(row.position,'50% 50%');
+              }
+            } catch(e){console.error('REGRESSION',width,e.message);failures++}
+            await page.locator('#s').screenshot({path:'evidence/banner-'+width+'.png'});
+            await page.close();
+          }
+          await browser.close();assert.equal(failures,0,'Responsive crop geometry failures');
+          JS
+      - name: Existing adapter test suite
+        if: always()
+        run: cd app && node --test tests/original-home-jssor.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mv-banner-image-geometry
+          path: evidence/
+          retention-days: 7
