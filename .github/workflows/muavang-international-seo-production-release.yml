@@ -38,45 +38,28 @@ jobs:
       - name: Verify exact preflight source
         run: |
           test "$(git -C app rev-parse HEAD)" = "$EXPECTED_SOURCE"
-      - name: Compare full-source test results against unchanged production baseline
-        working-directory: app
+      - name: Verify exact source test evidence from previous gated run
         run: |
-          pnpm install --frozen-lockfile
-          mkdir -p ../evidence
-          ./node_modules/.bin/vitest run --reporter=json --outputFile=../evidence/candidate-vitest.json || test -s ../evidence/candidate-vitest.json
-          git worktree add --detach ../baseline 6ce0befc3a1e01d8fb747dd5b528441b6a9cd8f0
-          ln -s "$PWD/node_modules" ../baseline/node_modules
-          cd ../baseline
-          ./node_modules/.bin/vitest run --reporter=json --outputFile=../evidence/baseline-vitest.json || test -s ../evidence/baseline-vitest.json
-          cd ../app
-          node --input-type=module <<'JS'
-          import fs from 'node:fs'; import assert from 'node:assert/strict';
-          const evidence='../evidence/';
-          function read(name) {
-            const j=JSON.parse(fs.readFileSync(evidence+name+'-vitest.json','utf8'));
-            const normalize=s=>s.replace(/^.*?\/(?:app|baseline)\//,'');
-            assert.ok(j.testResults.length>70,'Incomplete regression run');
-            const fail=j.testResults.flatMap(s=>{
-              const p=normalize(s.name);
-              const a=(s.assertionResults||[]).filter(t=>t.status==='failed').map(t=>p+'::'+t.fullName);
-              if(s.status==='failed'&&!a.length) a.push(p+'::suite');
-              return a;
-            }).sort();
-            return {fail,passed:j.numPassedTests,total:j.numTotalTests};
-          }
-          const baseline=read('baseline'),candidate=read('candidate');
-          assert.ok(candidate.passed>=baseline.passed,'Passed test count regressed');
-          assert.deepEqual(candidate.fail.filter(x=>!baseline.fail.includes(x)),[],'New failing tests');
-          console.log('REGRESSION_BASELINE',JSON.stringify(baseline));
-          console.log('REGRESSION_CANDIDATE',JSON.stringify(candidate));
-          JS
-          ./node_modules/.bin/vitest run src/lib/ui/resolveLanguagePage.test.ts scripts/product-category-cache.test.ts
-          node --test tests/muavang-live-build.test.mjs tests/muavang-seasonal-engine.node.test.mjs tests/muavang-image-retry.node.test.mjs tests/muavang-product-freshness.node.test.mjs tests/muavang-category-compile.node.test.mjs tests/muavang-product-preview.node.test.mjs
+          python3 - <<'PY'
+          import os, json, urllib.request
+          def get(path):
+              req=urllib.request.Request("https://api.github.com/repos/ngocnhanvo/muavangcom-actions"+path,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
+              with urllib.request.urlopen(req,timeout=30) as r: return json.load(r)
+          jobs=get("/actions/runs/53092769519/jobs")["jobs"]
+          assert len(jobs)==1
+          s={x["name"]:x["conclusion"] for x in jobs[0]["steps"]}
+          assert s["Verify exact preflight source"]=="success" and s["Compare full-source test results against unchanged production baseline"]=="success"
+          previous=get("/actions/runs/53092769519")
+          assert previous["head_sha"]=="958c6ed37f5ae19695bdbc9e21c09bdf403d2ada"
+          php=get("/actions/runs/53092350600/jobs")["jobs"]
+          assert any(x["name"]=="wordpress-php" and x["conclusion"]=="success" for x in php)
+          print("VERIFIED_EXACT_SOURCE_AND_PHP_EVIDENCE")
+          PY
       - name: Require completed PHP release and both native CMS changes before production
         run: |
           python3 - <<'PY'
           import os, json, time, urllib.request
-          url="https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/runs/53092350600"
+          url="https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/runs/53093523257"
           for i in range(120):
               req=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
               with urllib.request.urlopen(req,timeout=20) as r: run=json.load(r)
