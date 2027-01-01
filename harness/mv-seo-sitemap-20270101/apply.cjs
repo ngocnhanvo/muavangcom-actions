@@ -34,36 +34,71 @@ async function noBuild(){
  assert.ok(!(await r.json()).workflow_runs.some(x=>x.status!=='completed'),'Production build underway: no CMS writes');
 }
 async function login(p){
- for(let i=0;i<4;i++){
+ for(let i=0;i<5;i++){
+  let stage='navigation';
   try{
-   const r=await p.goto(admin+'/wp-login.php',{waitUntil:'domcontentloaded',timeout:30000});
-   assert.ok(r&&r.status()<400);
+   const r=await p.goto(admin+'/wp-login.php',{waitUntil:'commit',timeout:30000});
+   assert.ok(r&&r.status()<400,'login HTTP '+r?.status());
    if(!p.url().includes('/wp-admin/')){
+    stage='form';
     await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME,{timeout:20000});
     await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD,{timeout:20000});
-    await Promise.all([p.waitForURL(u=>u.origin===admin&&u.pathname.includes('/wp-admin/'),{waitUntil:'commit',timeout:45000}),p.locator('#wp-submit').click()]);
+    stage='submit';
+    await p.locator('#wp-submit').click({timeout:20000,noWaitAfter:true});
+    stage='redirect';
+    await p.waitForURL(u=>u.origin===admin&&u.pathname.includes('/wp-admin/'),{waitUntil:'commit',timeout:45000});
    }
-   return;
-  }catch(e){if(i===3)throw Error('WordPress login not available');console.log('LOGIN_RETRY',i+1,String(e.name));await delay(2000)}
+   console.log('NATIVE_AUTH_PASS');return;
+  }catch(e){console.log('LOGIN_RETRY',i+1,stage,new URL(p.url()).pathname,String(e.name));if(i===4)throw Error('WordPress login not available');await delay(3000*(i+1))}
  }
 }
-async function form(p,tab){
- const r=await p.goto(native(tab),{waitUntil:'domcontentloaded',timeout:45000});
- assert.ok(r&&r.status()<400,'Native SEO Files page unavailable');
- assert.equal(new URL(p.url()).origin,admin);
- assert.ok(new URL(p.url()).searchParams.get('page')==='esc-seo-files','wrong native screen');
- const f=p.locator('form').filter({has:p.locator('input[name=action][value=esc_seo_files_save]')});
- assert.equal(await f.count(),1);
- assert.equal(await f.locator('input[name=tab]').inputValue(),tab);
- assert.ok(await f.locator('input[name=_wpnonce]').inputValue());
- const action=await f.getAttribute('action');
- assert.equal(new URL(action,p.url()).href,admin+'/wp-admin/admin-post.php');
+async function form(ctx,parser,tab){
+ let html;
+ for(let i=0;i<3;i++){
+   try{
+     const r=await ctx.request.get(native(tab),{timeout:45000,maxRetries:1});
+     assert.equal(r.status(),200,'Native SEO Files page unavailable');
+     assert.equal(new URL(r.url()).origin,admin);
+     assert.equal(new URL(r.url()).searchParams.get('page'),'esc-seo-files');
+     html=await r.text();break;
+   }catch(e){if(i===2)throw e;await delay(1000*(i+1))}
+ }
+ const f=await parser.evaluate(({html,tab})=>{
+   const d=new DOMParser().parseFromString(html,'text/html');
+   const forms=[...d.querySelectorAll('form')].filter(f=>f.querySelector('input[name=action][value=esc_seo_files_save]'));
+   if(forms.length!==1)throw Error('Native SEO form missing');
+   const f=forms[0],input=n=>f.querySelector('[name="'+n+'"]');
+   return {
+    action:f.getAttribute('action'),
+    mode:f.querySelector('input[name=sitemap_mode]:checked')?.value??null,
+    manual:input('sitemap_manual')?.value??null,
+    extra:input('sitemap_extra')?.value??null,
+    exclude:input('sitemap_exclude')?.value??null,
+    robots:input('robots')?.value??null,
+    restore:d.querySelectorAll('form input[name=action][value=esc_seo_files_restore]').length,
+    fields:[...new FormData(f).entries()].filter(([k,v])=>typeof v==='string'),
+   }
+ },{html,tab});
+ assert.equal(new URL(f.action,native(tab)).href,admin+'/wp-admin/admin-post.php');
+ const fields=new URLSearchParams(f.fields);
+ assert.equal(fields.get('tab'),tab);
+ assert.equal(fields.get('action'),'esc_seo_files_save');
+ assert.ok(fields.get('_wpnonce'),'Native nonce missing');
+ console.log('NATIVE_FORM_VALIDATED',tab);
  return f;
 }
-async function save(p,f){
- const button=f.locator('input[type=submit],button[type=submit]');
- assert.equal(await button.count(),1);
- await Promise.all([p.waitForURL(u=>u.origin===admin&&u.searchParams.get('page')==='esc-seo-files'&&u.searchParams.get('updated')==='1',{waitUntil:'domcontentloaded',timeout:60000}),button.click()]);
+async function save(ctx, f, updates){
+ const fields=new URLSearchParams(f.fields);
+ for(const [k,v] of Object.entries(updates))fields.set(k,v);
+ const r=await ctx.request.post(admin+'/wp-admin/admin-post.php',{
+   headers:{'Content-Type':'application/x-www-form-urlencoded'},
+   data:fields.toString(),timeout:60000,maxRedirects:0,
+ });
+ assert.ok([301,302,303].includes(r.status()),'Native form submit HTTP '+r.status());
+ const loc=new URL(r.headers()['location'],admin);
+ assert.equal(loc.origin,admin);assert.equal(loc.searchParams.get('page'),'esc-seo-files');
+ assert.equal(loc.searchParams.get('updated'),'1','Native update receipt missing');
+ console.log('NATIVE_SAVE_ACCEPTED',fields.get('tab'));
 }
 (async()=>{
  fs.mkdirSync('evidence',{recursive:true});
@@ -71,39 +106,34 @@ async function save(p,f){
  assert.ok(before.robots===oldRobots||before.robots===desiredRobots,'Unexpected robots content; no overwrite');
  assert.deepEqual(before.sitemap.extra,[]); assert.deepEqual(before.sitemap.exclude,[]);
  assert.ok(before.sitemap.mode==='auto'||before.sitemap.mode==='manual'&&JSON.stringify(locs(before))===JSON.stringify([site+'/']),'Unexpected manual sitemap; no overwrite');
- evidence('seo-files-before',{site:before.site,sitemap:before.sitemap,robots:before.robots,llmsUnchangedVerification:'sha256 in final receipt only'});
+ evidence('seo-files-before',{site:before.site,sitemap:before.sitemap,robots:before.robots,llmsUnchangedVerification:'exact equality in final receipt'});
  await noBuild();
  const b=await chromium.launch();
  const ctx=await b.newContext();
  try {
    await ctx.route('**/*',r=>['image','font','media','stylesheet'].includes(r.request().resourceType())?r.abort():r.continue());
-   const p=await ctx.newPage();await login(p);
+   const p=await ctx.newPage(),parser=await ctx.newPage();await login(p);
    let changed=0;
    if(before.sitemap.mode==='manual'){
-     const f=await form(p,'sitemap');
-     const mode=f.locator('input[name=sitemap_mode][value=manual]');
-     assert.ok(await mode.isChecked(),'Native mode drift');
-     const oldManual=await f.locator('#esc-seo-xml').inputValue();
+     const f=await form(ctx,parser,'sitemap');
+     assert.equal(f.mode,'manual','Native mode drift');
+     const oldManual=f.manual;
      assert.deepEqual(locs({sitemap:{xml:oldManual}}).map(x=>new URL(x).pathname),['/'],'Native source manual baseline differs');
-     assert.equal(await f.locator('#esc-seo-extra').inputValue(),'');
-     assert.equal(await f.locator('#esc-seo-exclude').inputValue(),'');
-     await f.locator('input[name=sitemap_mode][value=auto]').check();
+     assert.equal(f.extra,'');
+     assert.equal(f.exclude,'');
      await noBuild();
-     await save(p,f);changed++;
+     await save(ctx,f,{sitemap_mode:'auto'});changed++;
      try{
        validate(await source());
-       const afterForm=await form(p,'sitemap');
-       assert.ok(await afterForm.locator('input[name=sitemap_mode][value=auto]').isChecked());
-       assert.equal(await afterForm.locator('#esc-seo-xml').inputValue(),oldManual,'Prior manual content was overwritten');
-       assert.equal(await p.locator('form input[name=action][value=esc_seo_files_restore]').count(),1,'Native restore button missing');
+       const afterForm=await form(ctx,parser,'sitemap');
+       assert.equal(afterForm.mode,'auto');
+       assert.equal(afterForm.manual,oldManual,'Prior manual content was overwritten');
+       assert.equal(afterForm.restore,1,'Native restore button missing');
      }catch(e){
        // Restore the exact previous native mode if generation/readback fails.
        // Never leave a known broken auto source for the combined build.
-       const rollback=await form(p,'sitemap');
-       await rollback.locator('input[name=sitemap_mode][value=manual]').check();
-       await rollback.locator('#esc-seo-xml').fill(oldManual);
-       await rollback.locator('#esc-seo-confirm-drop').check();
-       await save(p,rollback);
+       const rollback=await form(ctx,parser,'sitemap');
+       await save(ctx,rollback,{sitemap_mode:'manual',sitemap_manual:oldManual,confirm_large_drop:'1'});
        const restored=await source();
        assert.equal(restored.sitemap.mode,'manual','Rollback mode failed');
        assert.deepEqual(locs(restored),locs(before),'Rollback sitemap differs');
@@ -114,16 +144,15 @@ async function save(p,f){
    validate(current);
    if(current.robots!==desiredRobots){
      assert.equal(current.robots,oldRobots,'Native robots drift');
-     const f=await form(p,'robots');
-     assert.equal(await f.locator('#esc-seo-robots').inputValue(),oldRobots);
-     await f.locator('#esc-seo-robots').fill(desiredRobots);
+     const f=await form(ctx,parser,'robots');
+     assert.equal(f.robots,oldRobots);
      await noBuild();
-     await save(p,f);changed++;
+     await save(ctx,f,{robots:desiredRobots});changed++;
    }
    const final=await source();validate(final);
    assert.equal(final.robots,desiredRobots);
    assert.equal(final.llms,before.llms,'Unrelated llms.txt changed');
-   const robotsForm=await form(p,'robots');assert.equal(await robotsForm.locator('#esc-seo-robots').inputValue(),desiredRobots);
+   const robotsForm=await form(ctx,parser,'robots');assert.equal(robotsForm.robots,desiredRobots);
    evidence('seo-files-after',{site:final.site,mode:final.sitemap.mode,urls:locs(final),robots:final.robots,llmsUnchanged:true,changed,temporary_created:0,cleanup_remaining:0});
    console.log('NATIVE_SEO_FILES_PASS',JSON.stringify({mode:final.sitemap.mode,urls:locs(final).length,robots:'current-site',changed,llmsUnchanged:true}));
  }finally{await b.close()}

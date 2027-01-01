@@ -10,12 +10,27 @@ const pairs = Object.entries(manifest.productCategories).map(([vi,en])=>[Number(
   const browser = await chromium.launch();
   try {
     const ctx = await browser.newContext();
+    await ctx.route('**/*',r=>['image','font','media','stylesheet'].includes(r.request().resourceType())?r.abort():r.continue());
     const page = await ctx.newPage();
-    await page.goto(admin+'/wp-login.php',{waitUntil:'domcontentloaded',timeout:90000});
-    await page.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);
-    await page.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);
-    await page.locator('#wp-submit').click();
-    await page.waitForURL(u=>u.origin===admin&&u.pathname.includes('/wp-admin/'),{timeout:90000});
+    let logged=false;
+    for(let i=0;i<5;i++){
+      let stage='navigation';
+      try {
+        const r=await page.goto(admin+'/wp-login.php',{waitUntil:'commit',timeout:30000});
+        assert.ok(r&&r.status()<400);
+        if(!page.url().includes('/wp-admin/')){
+          stage='form';
+          await page.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME,{timeout:20000});
+          await page.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD,{timeout:20000});
+          stage='submit';
+          await page.locator('#wp-submit').click({timeout:20000,noWaitAfter:true});
+          stage='redirect';
+          await page.waitForURL(u=>u.origin===admin&&u.pathname.includes('/wp-admin/'),{waitUntil:'commit',timeout:45000});
+        }
+        logged=true;break;
+      } catch(e){console.log('CATEGORY_LOGIN_RETRY',i+1,stage,new URL(page.url()).pathname,String(e.name));await new Promise(r=>setTimeout(r,3000*(i+1)));}
+    }
+    assert.ok(logged,'Category native WP login failed');
     const nonce=(await(await ctx.request.get(admin+'/wp-admin/admin-ajax.php?action=rest-nonce',{maxRetries:3})).text()).trim();
     assert.match(nonce,/^[a-zA-Z0-9]{10}$/);
     const headers={'X-WP-Nonce':nonce};

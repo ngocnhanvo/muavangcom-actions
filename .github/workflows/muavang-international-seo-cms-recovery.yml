@@ -1,0 +1,60 @@
+name: MuaVang SEO native CMS recovery (NO PHP UPLOAD OR ASTRO BUILD)
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-international-seo-cms-recovery.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: muavang-wp-php-release
+  cancel-in-progress: false
+jobs:
+  native-cms:
+    if: github.repository == 'ngocnhanvo/muavangcom-actions' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify exact prior PHP deployment without uploading again
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node <<'JS'
+          const assert=require('node:assert/strict');
+          (async()=>{
+            const h={Authorization:'Bearer '+process.env.GH_TOKEN,Accept:'application/vnd.github+json'};
+            const r=await fetch('https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/runs/53092350600/jobs',{headers:h,signal:AbortSignal.timeout(20000)});
+            assert.equal(r.status,200);
+            const j=(await r.json()).jobs.find(x=>x.name==='wordpress-php');
+            assert.equal(j.conclusion,'success');
+            console.log('Verified prior PHP release job',j.id,'SHA 1ff26de8af0eb82d91da868672f9afb9f58b1db8');
+          })().catch(e=>{console.error(e.message);process.exitCode=1})
+          JS
+      - name: Install matching Playwright driver
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Save native SEO settings through authenticated WordPress forms
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node harness/mv-seo-sitemap-20270101/apply.cjs
+      - name: Populate verified localized native category origin metadata
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node harness/mv-locale-seo/category-origin.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: muavang-native-seo-recovery
+          path: evidence/
+          retention-days: 14
