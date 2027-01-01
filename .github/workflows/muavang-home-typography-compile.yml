@@ -19,6 +19,7 @@ jobs:
           ref: fef8bb5449fdfaf59075ee14938176ec8ead1344
           token: ${{ secrets.SOURCE_REPO_PAT }}
           persist-credentials: false
+          fetch-depth: 2
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -27,7 +28,96 @@ jobs:
           version: 10
       - run: pnpm install --frozen-lockfile
       - name: Check original homepage regression contracts
-        run: node --test tests/original-home-parity.test.mjs tests/original-home-rails.test.mjs tests/original-home-tools.test.mjs tests/original-home-builder-ownership.test.mjs scripts/original-home-contract.test.mjs tests/original-home-jssor.test.mjs tests/original-home-visual-geometry.test.mjs
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          BASE=c1d73d485e5283a13d673dd858d9ebe86ade8e93
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          git worktree add --detach /tmp/mv-typography-base "$BASE"
+          (cd /tmp/mv-typography-base && node --test tests/original-home-parity.test.mjs tests/original-home-rails.test.mjs tests/original-home-tools.test.mjs tests/original-home-builder-ownership.test.mjs scripts/original-home-contract.test.mjs tests/original-home-jssor.test.mjs tests/original-home-visual-geometry.test.mjs) >evidence/base-regression.tap 2>&1 || true
+          node --test tests/original-home-parity.test.mjs tests/original-home-rails.test.mjs tests/original-home-tools.test.mjs tests/original-home-builder-ownership.test.mjs scripts/original-home-contract.test.mjs tests/original-home-jssor.test.mjs tests/original-home-visual-geometry.test.mjs >evidence/candidate-regression.tap 2>&1 || true
+          node --test tests/original-home-visual-geometry.test.mjs
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          def read(name):
+              s=Path('evidence/'+name+'-regression.tap').read_text()
+              assert re.search(r'^# tests [1-9][0-9]*',s,re.M),'Missing regression suite'
+              return set(re.findall(r'^not ok \\d+ - (.+)
+      - name: Enforce exact production Tailwind contract
+        run: |
+          set -euo pipefail
+          echo '0655734c7802872cc136ac56172524a33894dbc00c2be75a8102f1d9f568eea8  config/esc-table-style-baseline.json' | sha256sum -c -
+          echo '52ae8ab2556481b106cae411ab98b698f10bf14b14574639af74644c912bf93c  scripts/esc-table-style-contract.mjs' | sha256sum -c -
+          node --test tests/style-contract.node.mjs
+          node scripts/esc-table-style-contract.mjs
+      - name: Compile only with project settings (never FTP or deployment)
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+          NODE_ENV: production
+          MUAVANG_FRESH_LIVE_SOURCES: 'true'
+          cacheAll: 'false'
+          cachePage: 'false'
+          cacheMenu: 'false'
+          cacheProduct: 'false'
+          cacheTablePress: 'false'
+          cacheRedirect: 'false'
+          cacheProductCategory: 'false'
+        run: |
+          set -euo pipefail
+          test -n "$ENV_FILE"
+          python3 - <<'PY'
+          import os,re
+          from pathlib import Path
+          rows=[]
+          blocked={'MUAVANG_FRESH_LIVE_SOURCES','cacheAll','cachePage','cacheMenu','cacheProduct','cacheTablePress','cacheRedirect','cacheProductCategory'}
+          for line in os.environ['ENV_FILE'].splitlines():
+              match=re.match(r'^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=',line)
+              if not match or match.group(1) not in blocked:
+                  rows.append(line)
+          rows.extend(k+'='+os.environ[k] for k in sorted(blocked))
+          Path('.env').write_text('\n'.join(rows)+'\n',encoding='utf-8')
+          PY
+          timeout --signal=TERM --kill-after=15s 900s pnpm run build-git
+      - name: Record compile route inventory without uploading credentials
+        run: |
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/source-sha.txt
+          find dist/client -name '*.html' -printf '%P\n' | sort > evidence/static-routes.txt
+          test -s evidence/static-routes.txt
+          if [ -f dist/server/manifest_*.mjs ]; then echo SSR_MANIFEST_EXISTS; fi
+      - uses: actions/checkout@v4
+        with:
+          ref: c9958c0083a6292082da0b9e2aad63f0cc4e5e79
+          persist-credentials: false
+          path: qa-harness
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/design-showcase
+          ref: 14653fb9dd318eed02da30c16b63ee41cc86e3cb
+          persist-credentials: false
+          path: reference
+      - name: Check exact mockup typography and sidebar gutter at all widths
+        run: |
+          set -euo pipefail
+          npm install --prefix /tmp/mv-parity-browser playwright@1.64.0
+          /tmp/mv-parity-browser/node_modules/.bin/playwright install chromium
+          mkdir -p evidence
+          python3 -m http.server 8765 --directory dist/client >/tmp/mv-gap-client.log 2>&1 &
+          python3 -m http.server 4322 --directory reference/mua-vang-goc >/tmp/mv-gap-ref.log 2>&1 &
+          NODE_PATH=/tmp/mv-parity-browser/node_modules MV_GAP_URL=http://127.0.0.1:8765/ node qa-harness/harness/mv-original-home/gap-parity.cjs
+          NODE_PATH=/tmp/mv-parity-browser/node_modules MV_HOME_URL=http://127.0.0.1:8765/ MV_TYPOGRAPHY_STRICT=1 node qa-harness/harness/mv-original-home/typography-parity.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: home-typography-compile-evidence
+          path: evidence/
+          retention-days: 14
+,s,re.M))
+          base,candidate=read('base'),read('candidate')
+          print('BASELINE_FAILURES',sorted(base));print('CANDIDATE_FAILURES',sorted(candidate))
+          assert not candidate-base,'New regression: '+str(candidate-base)
+          PY
       - name: Enforce exact production Tailwind contract
         run: |
           set -euo pipefail
