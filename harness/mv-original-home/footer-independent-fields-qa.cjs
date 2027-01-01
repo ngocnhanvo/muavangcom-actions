@@ -86,7 +86,7 @@ const assert=require('node:assert/strict');
     if(process.env.MV_FOOTER_QA_COPYRIGHT==='1'){
       const copyright=frame.locator('[data-footer-copyright]');
       const copyrightLabel=copyright.locator('[data-esc-vb-footer-asset-label]');
-      const copyrightValue=copyright.locator('[data-esc-vb-footer-asset-value]');
+      const copyrightValue=copyright.locator('[data-esc-vb-footer-asset-value]:not([data-footer-copyright-year])');
       await cancelDraft(copyrightLabel,'label','Copyright ©');
       await cancelDraft(copyrightValue,'value','All rights reserved.');
       const copyrightCompany=copyright.locator('[data-esc-vb-footer-field="tencongty"]');
@@ -98,6 +98,26 @@ const assert=require('node:assert/strict');
       await infoValue.fill(old+' QA draft');
       await infoPanel.getByRole('button',{name:'Hủy thay đổi',exact:true}).click();
       assert.equal(await infoValue.inputValue(),old);
+      if(process.env.MV_FOOTER_QA_YEAR==='1'){
+        const year=copyright.locator('[data-footer-copyright-year]');
+        const displayed=await year.innerText();
+        assert.match(displayed,/^[0-9]{4}$/);
+        await year.click();
+        await panel.waitFor({state:'visible'});
+        await page.waitForFunction(()=>document.querySelector('#esc-vb-footer-asset-field')?.value==='value'&&!document.querySelector('#esc-vb-footer-asset-value')?.disabled,{},{timeout:30000});
+        assert.equal(await year.getAttribute('data-esc-builder-selected'),'');
+        const raw=await value.inputValue();
+        assert.equal(displayed,raw||String(new Date().getFullYear()));
+        assert.equal(await field.isDisabled(),true);
+        assert.equal(await value.getAttribute('maxlength'),'4');
+        assert.match(await value.getAttribute('placeholder'),/tự động/);
+        await value.fill(displayed==='2026'?'2028':'2026');
+        assert.equal(await save.isEnabled(),true);
+        await panel.getByRole('button',{name:'Hủy thay đổi',exact:true}).click();
+        assert.equal(await value.inputValue(),raw);
+        assert.equal(await save.isEnabled(),false);
+        console.log('FOOTER_YEAR_FIELDS_PASS',lang,'selected=1 draft=1 cancel=1 auto-default='+String(raw===''));
+      }
       console.log('FOOTER_COPYRIGHT_FIELDS_PASS',lang,'label=1 value=1 company=1 auto-year=true NO_TEST_WRITES=true');
     }
     console.log('FOOTER_INDEPENDENT_FIELDS_PASS',lang,'registration=2 contact=12 NO_CMS_WRITE=true');
