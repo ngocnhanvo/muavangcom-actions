@@ -45,7 +45,24 @@ jobs:
                   return {status:r.status,editable:d.shared_regions?.footer_assets_editable,version:!!/^[a-f0-9]{64}$/.test(d.shared_regions?.footer_assets_snapshot?.version||''),table:d.shared_regions?.footer_assets_snapshot?.table?.id||null};
                 },id);
                 console.log('FOOTER_VERIFY',lang,JSON.stringify(verify));
-                assert.equal(verify.status,200);assert.equal(verify.editable,true);assert.equal(verify.version,true);
+                assert.equal(verify.status,200);
+                if(!verify.editable){
+                  const why=await page.evaluate(async(id)=>{
+                    const ticket=await window.escVBGetTicket(false);
+                    const cfg=[...document.scripts].map(s=>s.textContent||'').find(s=>s.includes('esc-builder/v1/footer-asset')&&s.includes('nonce'));
+                    const nonce=cfg?.match(/"nonce"\s*:\s*"([^"]+)"/)?.[1]||window.wpApiSettings?.nonce||'';
+                    const r=await fetch('/wp-json/esc-builder/v1/footer-asset',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-WP-Nonce':nonce},body:JSON.stringify({page_id:id,ticket,row_index:0,table_id:'pub_original_footer_en',expected_version:'0'.repeat(64)})});
+                    const d=await r.json();
+                    return {status:r.status,code:d.code||null};
+                  },id);
+                  console.log('EN_SOURCE_DIAGNOSTIC',JSON.stringify(why));
+                  const list=await browser.newPage({storageState:await page.context().storageState()});
+                  await list.goto(admin+'/wp-admin/admin.php?page=tablepress',{waitUntil:'domcontentloaded'});
+                  console.log('NATIVE_FOOTER_IDS',JSON.stringify(await list.locator('a[href*="table_id="]').evaluateAll(xs=>[...new Set(xs.map(a=>new URL(a.href).searchParams.get('table_id')).filter(v=>v&&/^pub_.*footer/i.test(v)))])));
+                  await list.close();
+                  throw Error('EN Footer source unavailable');
+                }
+                assert.equal(verify.version,true);
                 const frame=page.frameLocator('#esc-vb-frame');
                 const rows=frame.locator('[data-esc-vb-footer-asset-row]');
                 await rows.first().waitFor({state:'attached',timeout:60000});
