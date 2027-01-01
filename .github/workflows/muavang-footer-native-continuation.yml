@@ -31,7 +31,7 @@ jobs:
           node --check harness/mv-original-home/footer-independent-fields-qa.cjs
           mkdir -p evidence
           npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
-      - name: Resume guarded native Footer migration and verification
+      - name: Verify VI and save EN with exact native table dimensions
         env:
           WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
           WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
