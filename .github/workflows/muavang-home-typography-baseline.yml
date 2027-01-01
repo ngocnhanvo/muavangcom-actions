@@ -1,0 +1,37 @@
+name: Original homepage typography baseline
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-home-typography-baseline.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/design-showcase
+          ref: 14653fb9dd318eed02da30c16b63ee41cc86e3cb
+          persist-credentials: false
+          path: reference
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Compare actual typography against approved reference (read-only)
+        run: |
+          python3 -m http.server 4322 --bind 127.0.0.1 --directory reference/mua-vang-goc >/tmp/mv-typography-reference.log 2>&1 &
+          node harness/mv-original-home/typography-parity.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: home-typography-baseline
+          path: evidence/
+          retention-days: 14
