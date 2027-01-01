@@ -1,0 +1,90 @@
+name: Mua Vang publish localized Footer data
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/muavang-footer-en-publish.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: muavang-original-home-cms
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'ngocnhanvo/muavangcom-actions' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+          npx playwright install chromium
+      - name: Check whether Live Build already published English footer
+        id: public_before
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict');
+          (async()=>{const b=await chromium.launch();try{const p=await b.newPage();
+          await p.goto('https://muavang.ap.vn/home',{waitUntil:'domcontentloaded',timeout:90000});
+          const footer=await p.locator('footer').innerText();
+          const present=footer.includes('Business Registration No. 0311536347');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT,'needs_build='+(present?'0':'1')+'\n');
+          console.log('PUBLIC_EN_BEFORE',present);
+          }finally{await b.close()}})().catch(e=>{console.error(e.message);process.exitCode=1});
+          JS
+      - name: Recheck no active production build immediately before native trigger
+        if: steps.public_before.outputs.needs_build == '1'
+        run: |
+          python3 - <<'PY'
+          import json, os, datetime, urllib.request
+          url="https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/workflows/muavang-production-deploy.yml/runs?per_page=20"
+          req=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
+          with urllib.request.urlopen(req,timeout=20) as r: runs=json.load(r)["workflow_runs"]
+          assert not any(x["status"]!="completed" for x in runs),"Production build already active"
+          with open(os.environ["GITHUB_ENV"],"a") as f: f.write("MV_BUILD_START="+datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")+"\n")
+          PY
+      - name: Trigger native WordPress Build Website (with native lock)
+        if: steps.public_before.outputs.needs_build == '1'
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+          CODE_ONLY_REBUILD: '1'
+        run: node scripts/muavang-original-home-trigger-build.cjs
+      - name: Await real production build
+        if: steps.public_before.outputs.needs_build == '1'
+        run: |
+          python3 - <<'PY'
+          import os, json, time, urllib.request
+          url="https://api.github.com/repos/ngocnhanvo/muavangcom-actions/actions/workflows/muavang-production-deploy.yml/runs?event=repository_dispatch&per_page=20"
+          for i in range(140):
+              req=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
+              with urllib.request.urlopen(req,timeout=20) as r: runs=json.load(r)["workflow_runs"]
+              matching=[x for x in runs if x["created_at"]>=os.environ["MV_BUILD_START"]]
+              if matching:
+                  assert len(matching)==1,"Ambiguous native build"
+                  run=matching[0]
+                  if run["status"]=="completed":
+                      assert run["conclusion"]=="success","Native build failed"
+                      print("MUAVANG_NATIVE_FULL_BUILD_PASS="+str(run["id"]))
+                      with open(os.environ["GITHUB_ENV"],"a") as f: f.write("MV_PROD_RUN="+str(run["id"])+"\n")
+                      break
+              time.sleep(8)
+          else: raise RuntimeError("Production build did not finish in time")
+          PY
+
+      - name: Verify both public footer locales after publish
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict');
+          (async()=>{const b=await chromium.launch();try{
+          for(const [lang,route,expected,forbidden] of [['vi','/','Số ĐKKD 0311536347','Business Registration No.'],['en','/home','Business Registration No. 0311536347','Số ĐKKD']]){
+          const p=await b.newPage();let footer='';
+          for(let i=0;i<8;i++){await p.goto('https://muavang.ap.vn'+route+'?footerverify='+Date.now(),{waitUntil:'domcontentloaded',timeout:90000});footer=await p.locator('footer').innerText();if(footer.includes(expected))break;await p.waitForTimeout(5000);}
+          assert.ok(footer.includes(expected),lang+' registration not published');assert.ok(!footer.includes(forbidden),lang+' cross-locale leakage');console.log('PUBLIC_FOOTER_LOCALE_PASS',lang);await p.close();
+          }
+          }finally{await b.close()}})().catch(e=>{console.error(e.message);process.exitCode=1});
+          JS
